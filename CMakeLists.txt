@@ -49,6 +49,10 @@ endif(NOT DEFINED CMAKE_CXX_STANDARD)
 set(CMAKE_XCODE_ATTRIBUTE_CLANG_CXX_LIBRARY "libc++")
 
 # https://github.com/boostorg/boost/releases
+set(BOOST_INCLUDE_LIBRARIES
+    "system;signals2;range;multiprecision;date_time;test;program_options"
+    CACHE STRING "Boost libraries used by ASL")
+
 CPMAddPackage(
     NAME Boost
     VERSION 1.91.0-1
