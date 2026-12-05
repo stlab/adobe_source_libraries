@@ -12,6 +12,7 @@
 
 #include <algorithm>
 #include <functional>
+#include <iterator>
 #include <vector>
 
 #include <boost/range/begin.hpp>
@@ -235,12 +236,12 @@ inline bool selection_includes(S1 s1_first, S1 s1_last, S2 s2_first, S2 s2_last,
 
         return std::equal(s2_first, s2_last, result.begin());
     } else if (s1_inside) {
-        return selection_includes(boost::next(s1_first), s1_last, s2_first, s2_last, comp,
+        return selection_includes(std::next(s1_first), s1_last, s2_first, s2_last, comp,
                                   !s1_inside, s2_inside);
     }
 
     // s2_inside == true
-    return selection_includes(s1_first, s1_last, boost::next(s2_first), s2_last, comp, s1_inside,
+    return selection_includes(s1_first, s1_last, std::next(s2_first), s2_last, comp, s1_inside,
                               !s2_inside);
 }
 
@@ -399,7 +400,7 @@ typename boost::range_size<Selection>::type size(const Selection& x, const Forwa
     selection_const_iterator s_last(boost::end(x));
 
     range_const_iterator prev(boost::begin(range));
-    range_const_iterator iter(boost::next(prev, *s_iter));
+    range_const_iterator iter(std::next(prev, *s_iter));
     range_const_iterator last(boost::end(range));
 
     selection_size_type result(0);
@@ -414,7 +415,7 @@ typename boost::range_size<Selection>::type size(const Selection& x, const Forwa
 
         prev = iter;
 
-        iter = ++s_iter == s_last ? last : boost::next(boost::begin(range), *s_iter);
+        iter = ++s_iter == s_last ? last : std::next(boost::begin(range), *s_iter);
 
         inside = !inside;
     }
@@ -462,7 +463,7 @@ OutputIterator selection_copy(const Selection& x, const ForwardRange& range,
     range_const_iterator last(boost::end(range));
 
     while (iter != last) {
-        if (s_iter != s_last && iter == boost::next(boost::begin(range), *s_iter)) {
+        if (s_iter != s_last && iter == std::next(boost::begin(range), *s_iter)) {
             ++s_iter;
 
             inside = !inside;
@@ -505,7 +506,7 @@ std::pair<O1, O2> selection_partition_copy(const Selection& selection, ForwardRa
     while (true) {
         range_iterator copy_last(selection_first == selection_last
                                      ? last
-                                     : boost::next(boost::begin(range), *selection_first));
+                                     : std::next(boost::begin(range), *selection_first));
 
         // REVISIT (fbrereto) : It'd be nice to collapse the following into ? :
         //                      notation, but some compilers require that the
@@ -547,7 +548,7 @@ UnaryFunction selection_foreach(const Selection& x, const ForwardRange& range, U
     range_const_iterator last(boost::end(range));
 
     while (iter != last) {
-        if (s_iter != s_last && iter == boost::next(boost::begin(range), *s_iter)) {
+        if (s_iter != s_last && iter == std::next(boost::begin(range), *s_iter)) {
             ++s_iter;
 
             inside = !inside;
@@ -687,13 +688,13 @@ RangeIterator selection_stable_partition(SelectionIterator selection_first,
         return boundary_count % 2 ? range_first : range_last;
 
     std::size_t half(n / 2);
-    SelectionIterator selection_middle(boost::next(selection_first, half));
-    RangeIterator range_middle(boost::next(first, *selection_middle));
+    SelectionIterator selection_middle(std::next(selection_first, half));
+    RangeIterator range_middle(std::next(first, *selection_middle));
 
     RangeIterator i(selection_stable_partition(selection_first, selection_middle, first,
                                                range_first, range_middle, boundary_count));
 
-    RangeIterator j(selection_stable_partition(boost::next(selection_middle), selection_last, first,
+    RangeIterator j(selection_stable_partition(std::next(selection_middle), selection_last, first,
                                                range_middle, range_last,
                                                boundary_count + half + 1));
 
@@ -764,7 +765,7 @@ selection_stable_partition_about(
         adobe::selection_find_boundary(selection, p);
 
     range_iterator first(boost::begin(range));
-    range_iterator range_p(boost::next(first, p));
+    range_iterator range_p(std::next(first, p));
     range_iterator last(boost::end(range));
 
     range_iterator i(selection_stable_partition(boost::begin(selection), selection_split.first,
