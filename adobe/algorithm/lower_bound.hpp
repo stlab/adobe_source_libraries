@@ -15,7 +15,6 @@
 #include <iterator>
 #include <type_traits>
 
-#include <boost/next_prior.hpp>
 #include <boost/range/begin.hpp>
 #include <boost/range/end.hpp>
 #include <boost/utility/enable_if.hpp>
@@ -38,10 +37,10 @@ template <typename I, // I models ForwardIterator
 I lower_bound_n_(I f, N n, const T& x, C c, P p) {
     while (n != 0) {
         N h = n >> 1;
-        I m = boost::next(f, h);
+        I m = std::next(f, h);
 
         if (c(p(*m), x)) {
-            f = boost::next(m);
+            f = std::next(m);
             n -= h + N(1);
         } else {
             n = h;

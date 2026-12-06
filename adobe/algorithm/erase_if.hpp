@@ -11,8 +11,8 @@
 #include <adobe/config.hpp>
 
 #include <cassert>
+#include <iterator>
 
-#include <boost/next_prior.hpp>
 #include <boost/range/begin.hpp>
 #include <boost/range/end.hpp>
 
@@ -85,7 +85,7 @@ typename T::iterator erase(T& x, const R& r) {
 template <typename T> // T models Container
 typename T::iterator erase(T& x, typename T::iterator f) {
     assert(f != end(x) && "FATAL (sparent) : Attempt to erase the end of a container.");
-    return erase(x, f, boost::next(f));
+    return erase(x, f, std::next(f));
 }
 
 /**************************************************************************************************/

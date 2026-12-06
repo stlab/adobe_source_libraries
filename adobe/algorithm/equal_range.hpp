@@ -13,10 +13,10 @@
 #include <algorithm>
 #include <cassert>
 #include <functional>
+#include <iterator>
 #include <type_traits>
 #include <utility>
 
-#include <boost/next_prior.hpp>
 #include <boost/range/begin.hpp>
 #include <boost/range/end.hpp>
 
@@ -52,17 +52,17 @@ std::pair<I, I> equal_range_n(I f, N n, const T& x, C c, P p) {
 
     while (n != 0) {
         N h = n >> 1;
-        I m = boost::next(f, h);
+        I m = std::next(f, h);
 
         if (c(p(*m), x)) {
-            f = boost::next(m);
+            f = std::next(m);
             n -= h + 1;
         } else if (c(x, p(*m))) {
             n = h;
         } else {
             return std::make_pair(
                 implementation::lower_bound_n_(f, h, x, c, p),
-                implementation::upper_bound_n(boost::next(m), n - (h + 1), x, c, p));
+                implementation::upper_bound_n(std::next(m), n - (h + 1), x, c, p));
         }
     }
     return std::make_pair(f, f);

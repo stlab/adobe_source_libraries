@@ -12,9 +12,9 @@
 
 #include <algorithm>
 #include <functional>
+#include <iterator>
 #include <utility>
 
-#include <boost/next_prior.hpp>
 #include <boost/range/begin.hpp>
 #include <boost/range/end.hpp>
 
@@ -198,7 +198,7 @@ template <typename I, // I models ForwardIterator
 std::pair<I, I> find_range(I f, I l, const T& x) {
     f = std::find(f, l, x);
     if (f != l)
-        l = find_not(boost::next(f), l, x);
+        l = find_not(std::next(f), l, x);
     return std::make_pair(f, l);
 }
 
@@ -212,7 +212,7 @@ template <typename I, // I models ForwardIterator
 std::pair<I, I> find_range_if(I f, I l, P p) {
     f = adobe::find_if(f, l, p);
     if (f != l)
-        l = adobe::find_if_not(boost::next(f), l, p);
+        l = adobe::find_if_not(std::next(f), l, p);
     return std::make_pair(f, l);
 }
 

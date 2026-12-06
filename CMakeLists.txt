@@ -49,6 +49,15 @@ endif(NOT DEFINED CMAKE_CXX_STANDARD)
 set(CMAKE_XCODE_ATTRIBUTE_CLANG_CXX_LIBRARY "libc++")
 
 # https://github.com/boostorg/boost/releases
+if(PROJECT_IS_TOP_LEVEL)
+    # Avoid Boost.Locale's CMake 4.5 source_group error in standalone builds.
+    # https://github.com/boostorg/locale/issues/274
+    # Remove this restriction after upgrading to Boost 1.93 and verifying configuration.
+    set(BOOST_INCLUDE_LIBRARIES
+        "system;signals2;range;multiprecision;date_time;test;program_options"
+        CACHE STRING "Boost libraries used by ASL")
+endif()
+
 CPMAddPackage(
     NAME Boost
     VERSION 1.91.0-1
