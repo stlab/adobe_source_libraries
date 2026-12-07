@@ -7,7 +7,7 @@ include(cmake/CPM.cmake)
 #     NAME cpp-library
 #     SOURCE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../cpp-library"
 # )
-CPMAddPackage("gh:stlab/cpp-library@5.4.1")
+CPMAddPackage("gh:stlab/cpp-library@7.0.0")
 include(${cpp-library_SOURCE_DIR}/cpp-library.cmake)
 
 project(adobe-source-libraries CXX)

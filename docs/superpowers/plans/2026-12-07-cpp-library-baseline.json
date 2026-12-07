@@ -1,0 +1,1469 @@
+{
+  "schemaVersion": 1,
+  "capturedDate": "2026-12-07",
+  "sourceRevision": "d773f04695b5df74feda622dee456027fdaf3350",
+  "migrationMinimumCppStandard": 20,
+  "scope": "Task 1 baseline only; no product build/source changes",
+  "pathPlaceholders": {
+    "<SOURCE_DIR>": "ASL checkout",
+    "<BINARY_DIR>": "the selected configuration build directory"
+  },
+  "tools": {
+    "cmake": "4.3.1-msvc1",
+    "ninja": "1.13.2",
+    "compiler": "MSVC 19.52.37029.0",
+    "architecture": "x64"
+  },
+  "cppLibrary": {
+    "pinnedVersion": "5.4.1",
+    "pinnedCommit": "9750aa5e283f3fbeb209806808802afa4a610de4",
+    "referenceCommit": "b0b096964a93561c7dd1586fa7b0efdf5f077aab",
+    "referenceWorkflowBlob": "e76aba3399780ca59f598a782969ca9f98c0a4c4"
+  },
+  "unindexedInputs": {
+    "adobe/config.hpp.in": {
+      "blob": "8374445b0d5e10eaaf08c13b0a95076c66900931",
+      "source": "versioned GitHub content, matching local git index"
+    },
+    "documentation/doxyfile.in": {
+      "blob": "c3484d3695b20355575564593fabf9a04e4f33cf",
+      "source": "versioned GitHub content, matching local git index"
+    }
+  },
+  "asl": {
+    "type": "STATIC_LIBRARY",
+    "configuredCommands": [
+      {
+        "command": "target_include_directories",
+        "arguments": [
+          "PUBLIC",
+          "$<BUILD_INTERFACE:<BINARY_DIR>>",
+          "$<BUILD_INTERFACE:<SOURCE_DIR>/source/..>"
+        ]
+      },
+      {
+        "command": "target_compile_definitions",
+        "arguments": [
+          "PUBLIC",
+          "ADOBE_STD_SERIALIZATION"
+        ]
+      },
+      {
+        "command": "target_compile_definitions",
+        "arguments": [
+          "PUBLIC",
+          "-DBOOST_RANGE_ENABLE_CONCEPT_ASSERT=0"
+        ]
+      },
+      {
+        "command": "target_compile_definitions",
+        "arguments": [
+          "PUBLIC",
+          "ADOBE_STD_THREAD_LOCAL"
+        ]
+      },
+      {
+        "command": "target_compile_options",
+        "arguments": [
+          "PUBLIC",
+          "/DNOMINMAX"
+        ]
+      },
+      {
+        "command": "target_compile_options",
+        "arguments": [
+          "PUBLIC",
+          "/permissive-"
+        ]
+      },
+      {
+        "command": "target_compile_options",
+        "arguments": [
+          "PUBLIC",
+          "/Zc:__cplusplus"
+        ]
+      },
+      {
+        "command": "target_compile_options",
+        "arguments": [
+          "PRIVATE",
+          "/W4"
+        ]
+      },
+      {
+        "command": "target_compile_options",
+        "arguments": [
+          "PRIVATE",
+          "/WX"
+        ]
+      },
+      {
+        "command": "target_link_libraries",
+        "arguments": [
+          "PUBLIC",
+          "Boost::system"
+        ]
+      },
+      {
+        "command": "target_link_libraries",
+        "arguments": [
+          "PUBLIC",
+          "Boost::signals2"
+        ]
+      },
+      {
+        "command": "target_link_libraries",
+        "arguments": [
+          "PUBLIC",
+          "Boost::range"
+        ]
+      },
+      {
+        "command": "target_link_libraries",
+        "arguments": [
+          "PUBLIC",
+          "Boost::multiprecision"
+        ]
+      },
+      {
+        "command": "target_link_libraries",
+        "arguments": [
+          "PUBLIC",
+          "Boost::date_time"
+        ]
+      },
+      {
+        "command": "target_link_libraries",
+        "arguments": [
+          "PUBLIC",
+          "stlab::copy-on-write"
+        ]
+      },
+      {
+        "command": "target_link_libraries",
+        "arguments": [
+          "PUBLIC",
+          "stlab::enum-ops"
+        ]
+      },
+      {
+        "command": "target_link_libraries",
+        "arguments": [
+          "PUBLIC",
+          ""
+        ]
+      }
+    ],
+    "compilationUnits": [
+      "source/adam.cpp",
+      "source/adam_evaluate.cpp",
+      "source/adam_parser.cpp",
+      "source/any_regular.cpp",
+      "source/empty.cpp",
+      "source/eve.cpp",
+      "source/eve_evaluate.cpp",
+      "source/eve_parser.cpp",
+      "source/exception.cpp",
+      "source/expression_filter.cpp",
+      "source/expression_parser.cpp",
+      "source/extents.cpp",
+      "source/external_model.cpp",
+      "source/future.cpp",
+      "source/iomanip.cpp",
+      "source/iomanip_asl_cel.cpp",
+      "source/iomanip_javascript.cpp",
+      "source/iomanip_pdf.cpp",
+      "source/iomanip_xml.cpp",
+      "source/istream.cpp",
+      "source/lex_shared.cpp",
+      "source/lex_stream.cpp",
+      "source/localization.cpp",
+      "source/md5.cpp",
+      "source/memory.cpp",
+      "source/name.cpp",
+      "source/parser_shared.cpp",
+      "source/string.cpp",
+      "source/string_pool.cpp",
+      "source/thread_id.cpp",
+      "source/token.cpp",
+      "source/typeinfo.cpp",
+      "source/unicode.cpp",
+      "source/virtual_machine.cpp",
+      "source/xml_lex.cpp",
+      "source/xml_parser.cpp",
+      "source/xml_token.cpp",
+      "source/xstring.cpp",
+      "source/zuid.cpp",
+      "source/zuid_sys_dep.cpp",
+      "source/zuid_uuid.cpp"
+    ],
+    "versionMacros": {
+      "ADOBE_VERSION_MAJOR": 2,
+      "ADOBE_VERSION_MINOR": 0,
+      "ADOBE_VERSION_SUBMINOR": 5,
+      "ADOBE_VERSION": 200005
+    }
+  },
+  "ownedTargets": [
+    {
+      "name": "adam_smoke_test",
+      "type": "EXECUTABLE",
+      "sourceDirectory": "test/adam_smoke"
+    },
+    {
+      "name": "adam_tutorial",
+      "type": "EXECUTABLE",
+      "sourceDirectory": "test/adam_tutorial"
+    },
+    {
+      "name": "any_regular_serialization_test",
+      "type": "EXECUTABLE",
+      "sourceDirectory": "test/any_regular"
+    },
+    {
+      "name": "any_regular_test",
+      "type": "EXECUTABLE",
+      "sourceDirectory": "test/any_regular"
+    },
+    {
+      "name": "arg_stream",
+      "type": "EXECUTABLE",
+      "sourceDirectory": "test/arg_stream"
+    },
+    {
+      "name": "asl",
+      "type": "STATIC_LIBRARY",
+      "sourceDirectory": "source"
+    },
+    {
+      "name": "check_md5",
+      "type": "EXECUTABLE",
+      "sourceDirectory": "test/md5"
+    },
+    {
+      "name": "clamp_test",
+      "type": "EXECUTABLE",
+      "sourceDirectory": "test/algorithm/clamp"
+    },
+    {
+      "name": "closed_hash",
+      "type": "EXECUTABLE",
+      "sourceDirectory": "test/closed_hash"
+    },
+    {
+      "name": "cmath",
+      "type": "EXECUTABLE",
+      "sourceDirectory": "test/cmath"
+    },
+    {
+      "name": "conversion_test",
+      "type": "EXECUTABLE",
+      "sourceDirectory": "test/conversion"
+    },
+    {
+      "name": "cow_test",
+      "type": "EXECUTABLE",
+      "sourceDirectory": "test/copy_on_write"
+    },
+    {
+      "name": "dictionary_benchmark",
+      "type": "EXECUTABLE",
+      "sourceDirectory": "test/dictionary_benchmark"
+    },
+    {
+      "name": "enum_ops_test",
+      "type": "EXECUTABLE",
+      "sourceDirectory": "test/enum_ops"
+    },
+    {
+      "name": "equal_range_test",
+      "type": "EXECUTABLE",
+      "sourceDirectory": "test/equal_range"
+    },
+    {
+      "name": "erase_test",
+      "type": "EXECUTABLE",
+      "sourceDirectory": "test/erase"
+    },
+    {
+      "name": "eve_smoke",
+      "type": "EXECUTABLE",
+      "sourceDirectory": "test/eve_smoke"
+    },
+    {
+      "name": "expression_parser_test",
+      "type": "EXECUTABLE",
+      "sourceDirectory": "test/expression_parser"
+    },
+    {
+      "name": "fnv",
+      "type": "EXECUTABLE",
+      "sourceDirectory": "test/fnv"
+    },
+    {
+      "name": "forest_smoke_test",
+      "type": "EXECUTABLE",
+      "sourceDirectory": "test/forest_smoke"
+    },
+    {
+      "name": "forest_test",
+      "type": "EXECUTABLE",
+      "sourceDirectory": "test/forest"
+    },
+    {
+      "name": "functional_transpose",
+      "type": "EXECUTABLE",
+      "sourceDirectory": "test/functional"
+    },
+    {
+      "name": "iterator_operations_test",
+      "type": "EXECUTABLE",
+      "sourceDirectory": "test/algorithm/iterator_operations"
+    },
+    {
+      "name": "json",
+      "type": "EXECUTABLE",
+      "sourceDirectory": "test/json"
+    },
+    {
+      "name": "lex_stream_test",
+      "type": "EXECUTABLE",
+      "sourceDirectory": "test/lex_stream"
+    },
+    {
+      "name": "lower_bound_test",
+      "type": "EXECUTABLE",
+      "sourceDirectory": "test/lower_bound"
+    },
+    {
+      "name": "median_test",
+      "type": "EXECUTABLE",
+      "sourceDirectory": "test/algorithm/median"
+    },
+    {
+      "name": "minmax_test",
+      "type": "EXECUTABLE",
+      "sourceDirectory": "test/algorithm/minmax"
+    },
+    {
+      "name": "n_queens",
+      "type": "EXECUTABLE",
+      "sourceDirectory": "test/n_queens"
+    },
+    {
+      "name": "name_test",
+      "type": "EXECUTABLE",
+      "sourceDirectory": "test/name"
+    },
+    {
+      "name": "poly_test",
+      "type": "EXECUTABLE",
+      "sourceDirectory": "test/poly"
+    },
+    {
+      "name": "property_model_eval",
+      "type": "EXECUTABLE",
+      "sourceDirectory": "test/property_model_eval"
+    },
+    {
+      "name": "reduction",
+      "type": "EXECUTABLE",
+      "sourceDirectory": "test/reduction"
+    },
+    {
+      "name": "select_test",
+      "type": "EXECUTABLE",
+      "sourceDirectory": "test/algorithm/select"
+    },
+    {
+      "name": "selection",
+      "type": "EXECUTABLE",
+      "sourceDirectory": "test/selection"
+    },
+    {
+      "name": "serialization",
+      "type": "EXECUTABLE",
+      "sourceDirectory": "test/serialization"
+    },
+    {
+      "name": "sha_benchmark",
+      "type": "EXECUTABLE",
+      "sourceDirectory": "test/sha"
+    },
+    {
+      "name": "sha_shavs",
+      "type": "EXECUTABLE",
+      "sourceDirectory": "test/sha"
+    },
+    {
+      "name": "sha_smoketest",
+      "type": "EXECUTABLE",
+      "sourceDirectory": "test/sha"
+    },
+    {
+      "name": "smoke",
+      "type": "EXECUTABLE",
+      "sourceDirectory": "test/name"
+    },
+    {
+      "name": "stable_partition_selection",
+      "type": "EXECUTABLE",
+      "sourceDirectory": "test/stable_partition_selection"
+    },
+    {
+      "name": "to_string",
+      "type": "EXECUTABLE",
+      "sourceDirectory": "test/to_string"
+    },
+    {
+      "name": "unicode",
+      "type": "EXECUTABLE",
+      "sourceDirectory": "test/unicode"
+    },
+    {
+      "name": "virtual_machine",
+      "type": "EXECUTABLE",
+      "sourceDirectory": "test/virtual_machine"
+    },
+    {
+      "name": "xml_parser",
+      "type": "EXECUTABLE",
+      "sourceDirectory": "test/xml_parser"
+    },
+    {
+      "name": "zuidgen",
+      "type": "EXECUTABLE",
+      "sourceDirectory": "test/zuidgen"
+    }
+  ],
+  "jsonExecutableCompilationUnits": [
+    "test/json/any_json_helper.cpp",
+    "test/json/asl_json_helper.cpp"
+  ],
+  "tests": {
+    "common": {
+      "adam_smoke_test_rtd": {
+        "command": [
+          "<BINARY_DIR>/test/adam_smoke/adam_smoke_test.exe",
+          "<SOURCE_DIR>/test/adam_smoke/rtd.adm"
+        ],
+        "properties": [
+          {
+            "name": "WORKING_DIRECTORY",
+            "value": "<BINARY_DIR>/test/adam_smoke"
+          }
+        ]
+      },
+      "clamp_test": {
+        "command": [
+          "<BINARY_DIR>/test/algorithm/clamp/clamp_test.exe"
+        ],
+        "properties": [
+          {
+            "name": "WORKING_DIRECTORY",
+            "value": "<BINARY_DIR>/test/algorithm/clamp"
+          }
+        ]
+      },
+      "median_test": {
+        "command": [
+          "<BINARY_DIR>/test/algorithm/median/median_test.exe"
+        ],
+        "properties": [
+          {
+            "name": "WORKING_DIRECTORY",
+            "value": "<BINARY_DIR>/test/algorithm/median"
+          }
+        ]
+      },
+      "minmax_test": {
+        "command": [
+          "<BINARY_DIR>/test/algorithm/minmax/minmax_test.exe"
+        ],
+        "properties": [
+          {
+            "name": "WORKING_DIRECTORY",
+            "value": "<BINARY_DIR>/test/algorithm/minmax"
+          }
+        ]
+      },
+      "select_test": {
+        "command": [
+          "<BINARY_DIR>/test/algorithm/select/select_test.exe"
+        ],
+        "properties": [
+          {
+            "name": "WORKING_DIRECTORY",
+            "value": "<BINARY_DIR>/test/algorithm/select"
+          }
+        ]
+      },
+      "iterator_operations_test": {
+        "command": [
+          "<BINARY_DIR>/test/algorithm/iterator_operations/iterator_operations_test.exe"
+        ],
+        "properties": [
+          {
+            "name": "WORKING_DIRECTORY",
+            "value": "<BINARY_DIR>/test/algorithm/iterator_operations"
+          }
+        ]
+      },
+      "any_regular_test": {
+        "command": [
+          "<BINARY_DIR>/test/any_regular/any_regular_test.exe"
+        ],
+        "properties": [
+          {
+            "name": "WORKING_DIRECTORY",
+            "value": "<BINARY_DIR>/test/any_regular"
+          }
+        ]
+      },
+      "any_regular_serialization_test": {
+        "command": [
+          "<BINARY_DIR>/test/any_regular/any_regular_serialization_test.exe"
+        ],
+        "properties": [
+          {
+            "name": "WORKING_DIRECTORY",
+            "value": "<BINARY_DIR>/test/any_regular"
+          }
+        ]
+      },
+      "arg_stream": {
+        "command": [
+          "<BINARY_DIR>/test/arg_stream/arg_stream.exe"
+        ],
+        "properties": [
+          {
+            "name": "WORKING_DIRECTORY",
+            "value": "<BINARY_DIR>/test/arg_stream"
+          }
+        ]
+      },
+      "closed_hash": {
+        "command": [
+          "<BINARY_DIR>/test/closed_hash/closed_hash.exe"
+        ],
+        "properties": [
+          {
+            "name": "WORKING_DIRECTORY",
+            "value": "<BINARY_DIR>/test/closed_hash"
+          }
+        ]
+      },
+      "cmath": {
+        "command": [
+          "<BINARY_DIR>/test/cmath/cmath.exe"
+        ],
+        "properties": [
+          {
+            "name": "WORKING_DIRECTORY",
+            "value": "<BINARY_DIR>/test/cmath"
+          }
+        ]
+      },
+      "conversion_test": {
+        "command": [
+          "<BINARY_DIR>/test/conversion/conversion_test.exe"
+        ],
+        "properties": [
+          {
+            "name": "WORKING_DIRECTORY",
+            "value": "<BINARY_DIR>/test/conversion"
+          }
+        ]
+      },
+      "cow_test": {
+        "command": [
+          "<BINARY_DIR>/test/copy_on_write/cow_test.exe"
+        ],
+        "properties": [
+          {
+            "name": "WORKING_DIRECTORY",
+            "value": "<BINARY_DIR>/test/copy_on_write"
+          }
+        ]
+      },
+      "enum_ops_test": {
+        "command": [
+          "<BINARY_DIR>/test/enum_ops/enum_ops_test.exe"
+        ],
+        "properties": [
+          {
+            "name": "WORKING_DIRECTORY",
+            "value": "<BINARY_DIR>/test/enum_ops"
+          }
+        ]
+      },
+      "equal_range_test": {
+        "command": [
+          "<BINARY_DIR>/test/equal_range/equal_range_test.exe"
+        ],
+        "properties": [
+          {
+            "name": "WORKING_DIRECTORY",
+            "value": "<BINARY_DIR>/test/equal_range"
+          }
+        ]
+      },
+      "erase_test": {
+        "command": [
+          "<BINARY_DIR>/test/erase/erase_test.exe"
+        ],
+        "properties": [
+          {
+            "name": "WORKING_DIRECTORY",
+            "value": "<BINARY_DIR>/test/erase"
+          }
+        ]
+      },
+      "eve_smoke": {
+        "command": [
+          "<BINARY_DIR>/test/eve_smoke/eve_smoke.exe",
+          "<SOURCE_DIR>/test/eve_smoke/default.eve"
+        ],
+        "properties": [
+          {
+            "name": "WORKING_DIRECTORY",
+            "value": "<BINARY_DIR>/test/eve_smoke"
+          }
+        ]
+      },
+      "expression_parser_test": {
+        "command": [
+          "<BINARY_DIR>/test/expression_parser/expression_parser_test.exe"
+        ],
+        "properties": [
+          {
+            "name": "WORKING_DIRECTORY",
+            "value": "<BINARY_DIR>/test/expression_parser"
+          }
+        ]
+      },
+      "fnv": {
+        "command": [
+          "<BINARY_DIR>/test/fnv/fnv.exe"
+        ],
+        "properties": [
+          {
+            "name": "WORKING_DIRECTORY",
+            "value": "<BINARY_DIR>/test/fnv"
+          }
+        ]
+      },
+      "forest_smoke_test": {
+        "command": [
+          "<BINARY_DIR>/test/forest_smoke/forest_smoke_test.exe"
+        ],
+        "properties": [
+          {
+            "name": "WORKING_DIRECTORY",
+            "value": "<BINARY_DIR>/test/forest_smoke"
+          }
+        ]
+      },
+      "forest_test": {
+        "command": [
+          "<BINARY_DIR>/test/forest/forest_test.exe"
+        ],
+        "properties": [
+          {
+            "name": "WORKING_DIRECTORY",
+            "value": "<BINARY_DIR>/test/forest"
+          }
+        ]
+      },
+      "functional_transpose": {
+        "command": [
+          "<BINARY_DIR>/test/functional/functional_transpose.exe"
+        ],
+        "properties": [
+          {
+            "name": "WORKING_DIRECTORY",
+            "value": "<BINARY_DIR>/test/functional"
+          }
+        ]
+      },
+      "json": {
+        "command": [
+          "<BINARY_DIR>/test/json/json.exe"
+        ],
+        "properties": [
+          {
+            "name": "WORKING_DIRECTORY",
+            "value": "<BINARY_DIR>/test/json"
+          }
+        ]
+      },
+      "lex_stream_test": {
+        "command": [
+          "<BINARY_DIR>/test/lex_stream/lex_stream_test.exe"
+        ],
+        "properties": [
+          {
+            "name": "WORKING_DIRECTORY",
+            "value": "<BINARY_DIR>/test/lex_stream"
+          }
+        ]
+      },
+      "lower_bound_test": {
+        "command": [
+          "<BINARY_DIR>/test/lower_bound/lower_bound_test.exe"
+        ],
+        "properties": [
+          {
+            "name": "WORKING_DIRECTORY",
+            "value": "<BINARY_DIR>/test/lower_bound"
+          }
+        ]
+      },
+      "check_md5": {
+        "command": [
+          "<BINARY_DIR>/test/md5/check_md5.exe",
+          "aa42bedacf55a7377a2218da00cd8b1b",
+          "<SOURCE_DIR>/test/md5/binary_test"
+        ],
+        "properties": [
+          {
+            "name": "WORKING_DIRECTORY",
+            "value": "<BINARY_DIR>/test/md5"
+          }
+        ]
+      },
+      "n_queens": {
+        "command": [
+          "<BINARY_DIR>/test/n_queens/n_queens.exe"
+        ],
+        "properties": [
+          {
+            "name": "WORKING_DIRECTORY",
+            "value": "<BINARY_DIR>/test/n_queens"
+          }
+        ]
+      },
+      "name_test": {
+        "command": [
+          "<BINARY_DIR>/test/name/name_test.exe"
+        ],
+        "properties": [
+          {
+            "name": "WORKING_DIRECTORY",
+            "value": "<BINARY_DIR>/test/name"
+          }
+        ]
+      },
+      "smoke": {
+        "command": [
+          "<BINARY_DIR>/test/name/smoke.exe"
+        ],
+        "properties": [
+          {
+            "name": "WORKING_DIRECTORY",
+            "value": "<BINARY_DIR>/test/name"
+          }
+        ]
+      },
+      "poly_test": {
+        "command": [
+          "<BINARY_DIR>/test/poly/poly_test.exe"
+        ],
+        "properties": [
+          {
+            "name": "WORKING_DIRECTORY",
+            "value": "<BINARY_DIR>/test/poly"
+          }
+        ]
+      },
+      "property_model_eval": {
+        "command": [
+          "<BINARY_DIR>/test/property_model_eval/property_model_eval.exe",
+          "<SOURCE_DIR>/test/property_model_eval/default.pme",
+          "<SOURCE_DIR>/test/property_model_eval/minmax.pme",
+          "<SOURCE_DIR>/test/property_model_eval/pm_tut.pme"
+        ],
+        "properties": [
+          {
+            "name": "WORKING_DIRECTORY",
+            "value": "<BINARY_DIR>/test/property_model_eval"
+          }
+        ]
+      },
+      "reduction": {
+        "command": [
+          "<BINARY_DIR>/test/reduction/reduction.exe"
+        ],
+        "properties": [
+          {
+            "name": "WORKING_DIRECTORY",
+            "value": "<BINARY_DIR>/test/reduction"
+          }
+        ]
+      },
+      "selection": {
+        "command": [
+          "<BINARY_DIR>/test/selection/selection.exe"
+        ],
+        "properties": [
+          {
+            "name": "WORKING_DIRECTORY",
+            "value": "<BINARY_DIR>/test/selection"
+          }
+        ]
+      },
+      "serialization": {
+        "command": [
+          "<BINARY_DIR>/test/serialization/serialization.exe"
+        ],
+        "properties": [
+          {
+            "name": "WORKING_DIRECTORY",
+            "value": "<BINARY_DIR>/test/serialization"
+          }
+        ]
+      },
+      "sha_smoketest": {
+        "command": [
+          "<BINARY_DIR>/test/sha/sha_smoketest.exe"
+        ],
+        "properties": [
+          {
+            "name": "WORKING_DIRECTORY",
+            "value": "<BINARY_DIR>/test/sha"
+          }
+        ]
+      },
+      "sha_shavs": {
+        "command": [
+          "<BINARY_DIR>/test/sha/sha_shavs.exe"
+        ],
+        "properties": [
+          {
+            "name": "WORKING_DIRECTORY",
+            "value": "<BINARY_DIR>/test/sha"
+          }
+        ]
+      },
+      "stable_partition_selection": {
+        "command": [
+          "<BINARY_DIR>/test/stable_partition_selection/stable_partition_selection.exe"
+        ],
+        "properties": [
+          {
+            "name": "WORKING_DIRECTORY",
+            "value": "<BINARY_DIR>/test/stable_partition_selection"
+          }
+        ]
+      },
+      "to_string": {
+        "command": [
+          "<BINARY_DIR>/test/to_string/to_string.exe"
+        ],
+        "properties": [
+          {
+            "name": "WORKING_DIRECTORY",
+            "value": "<BINARY_DIR>/test/to_string"
+          }
+        ]
+      },
+      "unicode": {
+        "command": [
+          "<BINARY_DIR>/test/unicode/unicode.exe"
+        ],
+        "properties": [
+          {
+            "name": "WORKING_DIRECTORY",
+            "value": "<BINARY_DIR>/test/unicode"
+          }
+        ]
+      },
+      "virtual_machine": {
+        "command": [
+          "<BINARY_DIR>/test/virtual_machine/virtual_machine.exe"
+        ],
+        "properties": [
+          {
+            "name": "WORKING_DIRECTORY",
+            "value": "<BINARY_DIR>/test/virtual_machine"
+          }
+        ]
+      },
+      "xml_parser": {
+        "command": [
+          "<BINARY_DIR>/test/xml_parser/xml_parser.exe"
+        ],
+        "properties": [
+          {
+            "name": "WORKING_DIRECTORY",
+            "value": "<BINARY_DIR>/test/xml_parser"
+          }
+        ]
+      },
+      "zuidgen": {
+        "command": [
+          "<BINARY_DIR>/test/zuidgen/zuidgen.exe"
+        ],
+        "properties": [
+          {
+            "name": "WORKING_DIRECTORY",
+            "value": "<BINARY_DIR>/test/zuidgen"
+          }
+        ]
+      }
+    },
+    "releaseOnly": {
+      "dictionary_benchmark": {
+        "command": [
+          "<BINARY_DIR>/test/dictionary_benchmark/dictionary_benchmark.exe"
+        ],
+        "properties": [
+          {
+            "name": "WORKING_DIRECTORY",
+            "value": "<BINARY_DIR>/test/dictionary_benchmark"
+          }
+        ]
+      },
+      "sha_benchmark": {
+        "command": [
+          "<BINARY_DIR>/test/sha/sha_benchmark.exe"
+        ],
+        "properties": [
+          {
+            "name": "WORKING_DIRECTORY",
+            "value": "<BINARY_DIR>/test/sha"
+          }
+        ]
+      }
+    },
+    "builtButNotRegistered": [
+      "adam_tutorial"
+    ],
+    "releaseWithoutExplicitCTestConfigurationCount": 42,
+    "perTestTimeoutSeconds": 300
+  },
+  "localResults": {
+    "debug": {
+      "configureExitCode": 0,
+      "buildExitCode": 0,
+      "testExitCode": 0,
+      "tests": 42,
+      "failures": 0,
+      "skipped": 0,
+      "testTimeSeconds": 2.0,
+      "artifact": "source/asl.lib",
+      "compileGroups": [
+        {
+          "language": "CXX",
+          "standard": "20",
+          "fragments": [
+            "/DWIN32 /D_WINDOWS /EHsc /Ob0 /Od /RTC1 -std:c++20 -MDd -Zi",
+            "/DNOMINMAX",
+            "/permissive-",
+            "/Zc:__cplusplus",
+            "/W4",
+            "/WX"
+          ],
+          "definitions": [
+            "ADOBE_STD_SERIALIZATION",
+            "ADOBE_STD_THREAD_LOCAL",
+            "BOOST_CONTAINER_NO_LIB",
+            "BOOST_CONTAINER_STATIC_LINK",
+            "BOOST_DATE_TIME_NO_LIB",
+            "BOOST_DATE_TIME_STATIC_LINK",
+            "BOOST_RANDOM_NO_LIB",
+            "BOOST_RANDOM_STATIC_LINK",
+            "BOOST_RANGE_ENABLE_CONCEPT_ASSERT=0"
+          ]
+        }
+      ]
+    },
+    "release": {
+      "configureExitCode": 0,
+      "buildExitCode": 0,
+      "testExitCode": 0,
+      "tests": 44,
+      "failures": 0,
+      "skipped": 0,
+      "testTimeSeconds": 15.0,
+      "artifact": "source/asl.lib",
+      "compileGroups": [
+        {
+          "language": "CXX",
+          "standard": "20",
+          "fragments": [
+            "/DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++20 -MD",
+            "/DNOMINMAX",
+            "/permissive-",
+            "/Zc:__cplusplus",
+            "/W4",
+            "/WX"
+          ],
+          "definitions": [
+            "ADOBE_STD_SERIALIZATION",
+            "ADOBE_STD_THREAD_LOCAL",
+            "BOOST_CONTAINER_NO_LIB",
+            "BOOST_CONTAINER_STATIC_LINK",
+            "BOOST_DATE_TIME_NO_LIB",
+            "BOOST_DATE_TIME_STATIC_LINK",
+            "BOOST_RANDOM_NO_LIB",
+            "BOOST_RANDOM_STATIC_LINK",
+            "BOOST_RANGE_ENABLE_CONCEPT_ASSERT=0"
+          ]
+        }
+      ]
+    }
+  },
+  "versionOverride": {
+    "requested": "9.8.7",
+    "configureExitCode": 0,
+    "versionMacros": {
+      "ADOBE_VERSION_MAJOR": 9,
+      "ADOBE_VERSION_MINOR": 8,
+      "ADOBE_VERSION_SUBMINOR": 7,
+      "ADOBE_VERSION": 900807
+    },
+    "buildTesting": false,
+    "registeredTests": 0,
+    "aslTargetExists": true,
+    "aslExecutableTargets": 0,
+    "buildPerformed": false
+  },
+  "existingCiRun": {
+    "conclusion": "success",
+    "createdAt": "2026-12-06T00:15:26Z",
+    "event": "push",
+    "headSha": "d773f04695b5df74feda622dee456027fdaf3350",
+    "jobs": [
+      {
+        "completedAt": "2026-12-06T00:15:34Z",
+        "conclusion": "success",
+        "name": "Generate job matrix",
+        "startedAt": "2026-12-06T00:15:29Z",
+        "status": "completed",
+        "url": "https://github.com/stlab/adobe_source_libraries/actions/runs/47586776037/job/145883535347"
+      },
+      {
+        "completedAt": "2026-12-06T00:16:45Z",
+        "conclusion": "success",
+        "name": "Linux GCC C++17 Debug",
+        "startedAt": "2026-12-06T00:15:36Z",
+        "status": "completed",
+        "url": "https://github.com/stlab/adobe_source_libraries/actions/runs/47586776037/job/145883571794"
+      },
+      {
+        "completedAt": "2026-12-06T00:18:09Z",
+        "conclusion": "success",
+        "name": "Linux Clang C++20",
+        "startedAt": "2026-12-06T00:15:36Z",
+        "status": "completed",
+        "url": "https://github.com/stlab/adobe_source_libraries/actions/runs/47586776037/job/145883571812"
+      },
+      {
+        "completedAt": "2026-12-06T00:17:56Z",
+        "conclusion": "success",
+        "name": "Linux GCC C++20",
+        "startedAt": "2026-12-06T00:15:36Z",
+        "status": "completed",
+        "url": "https://github.com/stlab/adobe_source_libraries/actions/runs/47586776037/job/145883571815"
+      },
+      {
+        "completedAt": "2026-12-06T00:17:26Z",
+        "conclusion": "success",
+        "name": "Linux Clang C++17 Debug",
+        "startedAt": "2026-12-06T00:15:36Z",
+        "status": "completed",
+        "url": "https://github.com/stlab/adobe_source_libraries/actions/runs/47586776037/job/145883571816"
+      },
+      {
+        "completedAt": "2026-12-06T00:17:28Z",
+        "conclusion": "success",
+        "name": "Linux GCC C++17",
+        "startedAt": "2026-12-06T00:15:36Z",
+        "status": "completed",
+        "url": "https://github.com/stlab/adobe_source_libraries/actions/runs/47586776037/job/145883571824"
+      },
+      {
+        "completedAt": "2026-12-06T00:20:40Z",
+        "conclusion": "success",
+        "name": "Windows C++20",
+        "startedAt": "2026-12-06T00:15:36Z",
+        "status": "completed",
+        "url": "https://github.com/stlab/adobe_source_libraries/actions/runs/47586776037/job/145883571827"
+      },
+      {
+        "completedAt": "2026-12-06T00:17:08Z",
+        "conclusion": "success",
+        "name": "Linux Clang C++17",
+        "startedAt": "2026-12-06T00:15:36Z",
+        "status": "completed",
+        "url": "https://github.com/stlab/adobe_source_libraries/actions/runs/47586776037/job/145883571829"
+      },
+      {
+        "completedAt": "2026-12-06T00:18:35Z",
+        "conclusion": "success",
+        "name": "Windows C++17 Debug",
+        "startedAt": "2026-12-06T00:15:36Z",
+        "status": "completed",
+        "url": "https://github.com/stlab/adobe_source_libraries/actions/runs/47586776037/job/145883571831"
+      },
+      {
+        "completedAt": "2026-12-06T00:17:43Z",
+        "conclusion": "success",
+        "name": "macOS apple-clang C++17",
+        "startedAt": "2026-12-06T00:15:36Z",
+        "status": "completed",
+        "url": "https://github.com/stlab/adobe_source_libraries/actions/runs/47586776037/job/145883571832"
+      },
+      {
+        "completedAt": "2026-12-06T00:19:29Z",
+        "conclusion": "success",
+        "name": "Windows C++17",
+        "startedAt": "2026-12-06T00:15:36Z",
+        "status": "completed",
+        "url": "https://github.com/stlab/adobe_source_libraries/actions/runs/47586776037/job/145883571834"
+      },
+      {
+        "completedAt": "2026-12-06T00:18:09Z",
+        "conclusion": "success",
+        "name": "macOS apple-clang C++20",
+        "startedAt": "2026-12-06T00:15:36Z",
+        "status": "completed",
+        "url": "https://github.com/stlab/adobe_source_libraries/actions/runs/47586776037/job/145883571851"
+      },
+      {
+        "completedAt": "2026-12-06T00:17:41Z",
+        "conclusion": "success",
+        "name": "macOS apple-clang C++17 Debug",
+        "startedAt": "2026-12-06T00:15:37Z",
+        "status": "completed",
+        "url": "https://github.com/stlab/adobe_source_libraries/actions/runs/47586776037/job/145883571871"
+      }
+    ],
+    "updatedAt": "2026-12-06T00:20:41Z",
+    "url": "https://github.com/stlab/adobe_source_libraries/actions/runs/47586776037"
+  },
+  "documentation": {
+    "sourceBlob": "c3484d3695b20355575564593fabf9a04e4f33cf",
+    "templateSettings": {
+      "DOXYFILE_ENCODING": "UTF-8",
+      "PROJECT_NAME": "@PROJECT_NAME@",
+      "PROJECT_NUMBER": "@PROJECT_VERSION@",
+      "PROJECT_BRIEF": "@PROJECT_BRIEF@",
+      "PROJECT_LOGO": "",
+      "PROJECT_ICON": "",
+      "OUTPUT_DIRECTORY": "@OUTPUT_DIR@",
+      "CREATE_SUBDIRS": "NO",
+      "CREATE_SUBDIRS_LEVEL": "8",
+      "ALLOW_UNICODE_NAMES": "NO",
+      "OUTPUT_LANGUAGE": "English",
+      "BRIEF_MEMBER_DESC": "YES",
+      "REPEAT_BRIEF": "NO",
+      "ABBREVIATE_BRIEF": "\"The $name class\"  \"The $name widget\"  \"The $name file\"  is  provides  specifies  contains  represents  a  an  the",
+      "ALWAYS_DETAILED_SEC": "NO",
+      "INLINE_INHERITED_MEMB": "NO",
+      "FULL_PATH_NAMES": "NO",
+      "STRIP_FROM_PATH": "@STRIP_FROM_PATH@",
+      "STRIP_FROM_INC_PATH": "@STRIP_FROM_INC_PATH@",
+      "SHORT_NAMES": "NO",
+      "JAVADOC_AUTOBRIEF": "NO",
+      "JAVADOC_BANNER": "NO",
+      "QT_AUTOBRIEF": "NO",
+      "MULTILINE_CPP_IS_BRIEF": "NO",
+      "PYTHON_DOCSTRING": "YES",
+      "INHERIT_DOCS": "YES",
+      "SEPARATE_MEMBER_PAGES": "NO",
+      "TAB_SIZE": "4",
+      "ALIASES": "\"associated_types=\\par Associated Type(s)\"  \"complexity=\\par Complexity Guarantee(s)\"  \"definitions=\\par Definitions\"  \"description=\\par Description\"  \"details=\\par Details\"  \"differences=\\par Differences\"  \"draft=<span onclick=\\\"openwindow('status_info.html', 'About Status')\\\" class='draft'>D&gt;</span>\"  \"example=\\par Example\"  \"expression_semantics=\\par Expression Semantics\"  \"false=`false`\"  \"invariants=\\par Invariants\"  \"model_of=\\par Model Of\"  \"models=\\par Type(s) Modeling this Concept\"  \"notation=\\par Notation\"  \"notes=\\par Notes\"  \"prelim=<span onclick=\\\"openwindow('status_info.html', 'About Status')\\\" class='prelim'>P&gt;</span>\"  \"promotes_to=\\par Promotes To\"  \"rationale=\\par Rationale\"  \"refinement_of=\\par Refinement Of\"  \"release=<span onclick=\\\"openwindow('status_info.html', 'About Status')\\\" class='release'>R&gt;</span>\"  \"requirements=\\par Requirements\"  \"see_also=\\par See Also\"  \"see_only=\\par See\"  \"subpar=\\par \\em\"  \"template_parameters=\\par Template Parameters\"  \"true=`true`\"  \"tutorial=\\par Tutorial\"  \"type_requirements=\\par Type Requirements\"  \"valid_expressions=\\par Valid Expressions\"  zwj=<i></i>",
+      "OPTIMIZE_OUTPUT_FOR_C": "NO",
+      "OPTIMIZE_OUTPUT_JAVA": "NO",
+      "OPTIMIZE_FOR_FORTRAN": "NO",
+      "OPTIMIZE_OUTPUT_VHDL": "NO",
+      "OPTIMIZE_OUTPUT_SLICE": "NO",
+      "EXTENSION_MAPPING": "",
+      "MARKDOWN_SUPPORT": "YES",
+      "TOC_INCLUDE_HEADINGS": "6",
+      "MARKDOWN_ID_STYLE": "DOXYGEN",
+      "AUTOLINK_SUPPORT": "YES",
+      "AUTOLINK_IGNORE_WORDS": "",
+      "BUILTIN_STL_SUPPORT": "YES",
+      "CPP_CLI_SUPPORT": "NO",
+      "SIP_SUPPORT": "NO",
+      "IDL_PROPERTY_SUPPORT": "YES",
+      "DISTRIBUTE_GROUP_DOC": "NO",
+      "GROUP_NESTED_COMPOUNDS": "NO",
+      "SUBGROUPING": "YES",
+      "INLINE_GROUPED_CLASSES": "NO",
+      "INLINE_SIMPLE_STRUCTS": "NO",
+      "TYPEDEF_HIDES_STRUCT": "NO",
+      "LOOKUP_CACHE_SIZE": "0",
+      "NUM_PROC_THREADS": "1",
+      "TIMESTAMP": "NO",
+      "EXTRACT_ALL": "YES",
+      "EXTRACT_PRIVATE": "NO",
+      "EXTRACT_PRIV_VIRTUAL": "NO",
+      "EXTRACT_PACKAGE": "NO",
+      "EXTRACT_STATIC": "YES",
+      "EXTRACT_LOCAL_CLASSES": "NO",
+      "EXTRACT_LOCAL_METHODS": "NO",
+      "EXTRACT_ANON_NSPACES": "NO",
+      "RESOLVE_UNNAMED_PARAMS": "YES",
+      "HIDE_UNDOC_MEMBERS": "NO",
+      "HIDE_UNDOC_CLASSES": "NO",
+      "HIDE_UNDOC_NAMESPACES": "YES",
+      "HIDE_FRIEND_COMPOUNDS": "NO",
+      "HIDE_IN_BODY_DOCS": "NO",
+      "INTERNAL_DOCS": "NO",
+      "CASE_SENSE_NAMES": "YES",
+      "HIDE_SCOPE_NAMES": "YES",
+      "HIDE_COMPOUND_REFERENCE": "NO",
+      "SHOW_HEADERFILE": "YES",
+      "SHOW_INCLUDE_FILES": "NO",
+      "SHOW_GROUPED_MEMB_INC": "NO",
+      "FORCE_LOCAL_INCLUDES": "NO",
+      "INLINE_INFO": "NO",
+      "SORT_MEMBER_DOCS": "NO",
+      "SORT_BRIEF_DOCS": "NO",
+      "SORT_MEMBERS_CTORS_1ST": "YES",
+      "SORT_GROUP_NAMES": "YES",
+      "SORT_BY_SCOPE_NAME": "NO",
+      "STRICT_PROTO_MATCHING": "NO",
+      "GENERATE_TODOLIST": "YES",
+      "GENERATE_TESTLIST": "YES",
+      "GENERATE_BUGLIST": "YES",
+      "GENERATE_DEPRECATEDLIST": "YES",
+      "ENABLED_SECTIONS": "opensource_website",
+      "MAX_INITIALIZER_LINES": "0",
+      "SHOW_USED_FILES": "NO",
+      "SHOW_FILES": "YES",
+      "SHOW_NAMESPACES": "YES",
+      "FILE_VERSION_FILTER": "",
+      "LAYOUT_FILE": "",
+      "CITE_BIB_FILES": "",
+      "EXTERNAL_TOOL_PATH": "",
+      "QUIET": "YES",
+      "WARNINGS": "YES",
+      "WARN_IF_UNDOCUMENTED": "YES",
+      "WARN_IF_DOC_ERROR": "YES",
+      "WARN_IF_INCOMPLETE_DOC": "YES",
+      "WARN_NO_PARAMDOC": "NO",
+      "WARN_IF_UNDOC_ENUM_VAL": "NO",
+      "WARN_LAYOUT_FILE": "YES",
+      "WARN_AS_ERROR": "FAIL_ON_WARNINGS_PRINT",
+      "WARN_FORMAT": "\"$file:$line: $text\"",
+      "WARN_LINE_FORMAT": "\"at $file:$line:\"",
+      "WARN_LOGFILE": "",
+      "INPUT": "@INPUT_DIR@/documentation/structure/news.dox @INPUT_DIR@/documentation/asl @INPUT_DIR@/documentation/doxygen_support_files @INPUT_DIR@/documentation/examples @INPUT_DIR@/documentation/performance @INPUT_DIR@/documentation/structure @INPUT_DIR@/documentation/templates @INPUT_DIR@/documentation/tutorials @INPUT_DIR@/documentation/widget_lib @INPUT_DIR@/adobe",
+      "INPUT_ENCODING": "UTF-8",
+      "INPUT_FILE_ENCODING": "",
+      "FILE_PATTERNS": "*.c  *.cc  *.cxx  *.cpp  *.c++  *.java  *.ii  *.ixx  *.ipp  *.i++  *.inl  *.idl  *.ddl  *.odl  *.h  *.hh  *.hxx  *.hpp  *.h++  *.cs  *.d  *.php  *.php4  *.php5  *.phtml  *.inc  *.m  *.markdown  *.md  *.mm  *.dox  *.py  *.f90  *.f  *.for  *.tcl  *.vhd  *.vhdl  *.ucf  *.qsf  *.as  *.js",
+      "RECURSIVE": "YES",
+      "EXCLUDE": "",
+      "EXCLUDE_SYMLINKS": "NO",
+      "EXCLUDE_PATTERNS": "*/implementation/*  */examples/*",
+      "EXCLUDE_SYMBOLS": "detail  implementation",
+      "EXAMPLE_PATH": "@CMAKE_SOURCE_DIR@/documentation/examples  @CMAKE_SOURCE_DIR@",
+      "EXAMPLE_PATTERNS": "*",
+      "EXAMPLE_RECURSIVE": "NO",
+      "IMAGE_PATH": "@CMAKE_SOURCE_DIR@/documentation/asl/images  @CMAKE_SOURCE_DIR@/documentation/asl/related/images  @CMAKE_SOURCE_DIR@/documentation/doxygen_support_files/images  @CMAKE_SOURCE_DIR@/documentation/doxygen_support_files/include  @CMAKE_SOURCE_DIR@/documentation/tutorials/images",
+      "INPUT_FILTER": "",
+      "FILTER_PATTERNS": "",
+      "FILTER_SOURCE_FILES": "NO",
+      "FILTER_SOURCE_PATTERNS": "",
+      "USE_MDFILE_AS_MAINPAGE": "",
+      "IMPLICIT_DIR_DOCS": "YES",
+      "FORTRAN_COMMENT_AFTER": "72",
+      "SOURCE_BROWSER": "YES",
+      "INLINE_SOURCES": "NO",
+      "STRIP_CODE_COMMENTS": "YES",
+      "REFERENCED_BY_RELATION": "NO",
+      "REFERENCES_RELATION": "NO",
+      "REFERENCES_LINK_SOURCE": "YES",
+      "SOURCE_TOOLTIPS": "YES",
+      "USE_HTAGS": "NO",
+      "VERBATIM_HEADERS": "YES",
+      "ALPHABETICAL_INDEX": "YES",
+      "IGNORE_PREFIX": "",
+      "GENERATE_HTML": "YES",
+      "HTML_OUTPUT": "html",
+      "HTML_FILE_EXTENSION": ".html",
+      "HTML_HEADER": "",
+      "HTML_FOOTER": "",
+      "HTML_STYLESHEET": "",
+      "HTML_EXTRA_STYLESHEET": "@AWESOME_CSS_PATH@/doxygen-awesome.css  @AWESOME_CSS_PATH@/doxygen-awesome-sidebar-only.css",
+      "HTML_EXTRA_FILES": "",
+      "HTML_COLORSTYLE": "LIGHT",
+      "HTML_COLORSTYLE_HUE": "220",
+      "HTML_COLORSTYLE_SAT": "0",
+      "HTML_COLORSTYLE_GAMMA": "80",
+      "HTML_DYNAMIC_MENUS": "YES",
+      "HTML_DYNAMIC_SECTIONS": "NO",
+      "HTML_CODE_FOLDING": "YES",
+      "HTML_COPY_CLIPBOARD": "YES",
+      "HTML_PROJECT_COOKIE": "",
+      "HTML_INDEX_NUM_ENTRIES": "100",
+      "GENERATE_DOCSET": "NO",
+      "DOCSET_FEEDNAME": "\"Doxygen generated docs\"",
+      "DOCSET_FEEDURL": "",
+      "DOCSET_BUNDLE_ID": "org.doxygen.Project",
+      "DOCSET_PUBLISHER_ID": "org.doxygen.Publisher",
+      "DOCSET_PUBLISHER_NAME": "Publisher",
+      "GENERATE_HTMLHELP": "NO",
+      "CHM_FILE": "",
+      "HHC_LOCATION": "",
+      "GENERATE_CHI": "NO",
+      "CHM_INDEX_ENCODING": "",
+      "BINARY_TOC": "NO",
+      "TOC_EXPAND": "NO",
+      "SITEMAP_URL": "",
+      "GENERATE_QHP": "NO",
+      "QCH_FILE": "",
+      "QHP_NAMESPACE": "org.doxygen.Project",
+      "QHP_VIRTUAL_FOLDER": "doc",
+      "QHP_CUST_FILTER_NAME": "",
+      "QHP_CUST_FILTER_ATTRS": "",
+      "QHP_SECT_FILTER_ATTRS": "",
+      "QHG_LOCATION": "",
+      "GENERATE_ECLIPSEHELP": "NO",
+      "ECLIPSE_DOC_ID": "org.doxygen.Project",
+      "DISABLE_INDEX": "NO",
+      "GENERATE_TREEVIEW": "YES",
+      "PAGE_OUTLINE_PANEL": "YES",
+      "FULL_SIDEBAR": "NO",
+      "ENUM_VALUES_PER_LINE": "4",
+      "SHOW_ENUM_VALUES": "NO",
+      "TREEVIEW_WIDTH": "250",
+      "EXT_LINKS_IN_WINDOW": "NO",
+      "OBFUSCATE_EMAILS": "YES",
+      "HTML_FORMULA_FORMAT": "png",
+      "FORMULA_FONTSIZE": "12",
+      "FORMULA_MACROFILE": "",
+      "USE_MATHJAX": "YES",
+      "MATHJAX_VERSION": "MathJax_2",
+      "MATHJAX_FORMAT": "HTML-CSS",
+      "MATHJAX_RELPATH": "https://cdn.mathjax.org/mathjax/latest",
+      "MATHJAX_EXTENSIONS": "",
+      "MATHJAX_CODEFILE": "",
+      "SEARCHENGINE": "YES",
+      "SERVER_BASED_SEARCH": "NO",
+      "EXTERNAL_SEARCH": "NO",
+      "SEARCHENGINE_URL": "",
+      "SEARCHDATA_FILE": "searchdata.xml",
+      "EXTERNAL_SEARCH_ID": "",
+      "EXTRA_SEARCH_MAPPINGS": "",
+      "GENERATE_LATEX": "NO",
+      "LATEX_OUTPUT": "latex",
+      "LATEX_CMD_NAME": "pdflatex",
+      "MAKEINDEX_CMD_NAME": "makeindex",
+      "LATEX_MAKEINDEX_CMD": "makeindex",
+      "COMPACT_LATEX": "NO",
+      "PAPER_TYPE": "a4",
+      "EXTRA_PACKAGES": "",
+      "LATEX_HEADER": "",
+      "LATEX_FOOTER": "",
+      "LATEX_EXTRA_STYLESHEET": "",
+      "LATEX_EXTRA_FILES": "",
+      "PDF_HYPERLINKS": "YES",
+      "USE_PDFLATEX": "YES",
+      "LATEX_BATCHMODE": "NO",
+      "LATEX_HIDE_INDICES": "NO",
+      "LATEX_BIB_STYLE": "plain",
+      "LATEX_EMOJI_DIRECTORY": "",
+      "GENERATE_RTF": "NO",
+      "RTF_OUTPUT": "rtf",
+      "COMPACT_RTF": "NO",
+      "RTF_HYPERLINKS": "NO",
+      "RTF_STYLESHEET_FILE": "",
+      "RTF_EXTENSIONS_FILE": "",
+      "RTF_EXTRA_FILES": "",
+      "GENERATE_MAN": "NO",
+      "MAN_OUTPUT": "man",
+      "MAN_EXTENSION": ".3",
+      "MAN_SUBDIR": "",
+      "MAN_LINKS": "NO",
+      "GENERATE_XML": "NO",
+      "XML_OUTPUT": "xml",
+      "XML_PROGRAMLISTING": "YES",
+      "XML_NS_MEMB_FILE_SCOPE": "NO",
+      "GENERATE_DOCBOOK": "NO",
+      "DOCBOOK_OUTPUT": "docbook",
+      "GENERATE_AUTOGEN_DEF": "NO",
+      "GENERATE_SQLITE3": "NO",
+      "SQLITE3_OUTPUT": "sqlite3",
+      "SQLITE3_RECREATE_DB": "YES",
+      "GENERATE_PERLMOD": "NO",
+      "PERLMOD_LATEX": "NO",
+      "PERLMOD_PRETTY": "YES",
+      "PERLMOD_MAKEVAR_PREFIX": "",
+      "ENABLE_PREPROCESSING": "YES",
+      "MACRO_EXPANSION": "YES",
+      "EXPAND_ONLY_PREDEF": "YES",
+      "SEARCH_INCLUDES": "YES",
+      "INCLUDE_PATH": "",
+      "INCLUDE_FILE_PATTERNS": "",
+      "PREDEFINED": "__STDC_LIMIT_MACROS  ADOBE_DNG_VERSION=1070  ADOBE_SOURCE_Libraries_VERSION_MAJOR=1  ADOBE_SOURCE_Libraries_VERSION_MINOR=43  ADOBE_SOURCE_Libraries_VERSION_SUB=0  DOXYGEN_ONLY=1  INCLUDE_ASL_SERIALIZATION=1  DEBUG=1",
+      "EXPAND_AS_DEFINED": "",
+      "SKIP_FUNCTION_MACROS": "YES",
+      "TAGFILES": "",
+      "GENERATE_TAGFILE": "",
+      "ALLEXTERNALS": "NO",
+      "EXTERNAL_GROUPS": "YES",
+      "EXTERNAL_PAGES": "YES",
+      "HIDE_UNDOC_RELATIONS": "YES",
+      "HAVE_DOT": "NO",
+      "DOT_NUM_THREADS": "0",
+      "DOT_COMMON_ATTR": "\"fontname=Helvetica,fontsize=10\"",
+      "DOT_EDGE_ATTR": "\"labelfontname=Helvetica,labelfontsize=10\"",
+      "DOT_NODE_ATTR": "\"shape=box,height=0.2,width=0.4\"",
+      "DOT_FONTPATH": "",
+      "CLASS_GRAPH": "YES",
+      "COLLABORATION_GRAPH": "YES",
+      "GROUP_GRAPHS": "YES",
+      "UML_LOOK": "NO",
+      "UML_LIMIT_NUM_FIELDS": "10",
+      "UML_MAX_EDGE_LABELS": "10",
+      "DOT_UML_DETAILS": "NO",
+      "DOT_WRAP_THRESHOLD": "17",
+      "TEMPLATE_RELATIONS": "NO",
+      "INCLUDE_GRAPH": "YES",
+      "INCLUDED_BY_GRAPH": "YES",
+      "CALL_GRAPH": "NO",
+      "CALLER_GRAPH": "NO",
+      "GRAPHICAL_HIERARCHY": "NO",
+      "DIRECTORY_GRAPH": "NO",
+      "DIR_GRAPH_MAX_DEPTH": "1",
+      "DOT_IMAGE_FORMAT": "svg",
+      "INTERACTIVE_SVG": "NO",
+      "DOT_PATH": "",
+      "DOTFILE_DIRS": "",
+      "DIA_PATH": "",
+      "DIAFILE_DIRS": "",
+      "PLANTUML_JAR_PATH": "",
+      "PLANTUML_CFG_FILE": "",
+      "PLANTUML_INCLUDE_PATH": "",
+      "PLANTUMLFILE_DIRS": "",
+      "DOT_GRAPH_MAX_NODES": "50",
+      "MAX_DOT_GRAPH_DEPTH": "0",
+      "DOT_MULTI_TARGETS": "NO",
+      "GENERATE_LEGEND": "YES",
+      "DOT_CLEANUP": "YES",
+      "MSCGEN_TOOL": "",
+      "MSCFILE_DIRS": ""
+    },
+    "buildPerformed": false
+  },
+  "baselineWarnings": [
+    "CMP0102",
+    "CMP0128",
+    "CMP0156",
+    "CMP0179",
+    "CMP0181",
+    "CMP0200"
+  ],
+  "coverageLimitations": [
+    "Fresh local builds cover Windows x64 MSVC only.",
+    "Existing exact-revision CI evidence covers C++20 Release for GCC, Clang, AppleClang, and MSVC; C++20 Debug on non-Windows platforms is not in the old matrix.",
+    "Existing CI does not select Release for CTest, so the two Release-only benchmarks are not exercised there.",
+    "No documentation build, Pages deployment, shared-library build, or installed-package consumption test was run."
+  ]
+}
