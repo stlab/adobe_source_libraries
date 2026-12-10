@@ -56,7 +56,7 @@ asl_add_custom_test(
     NAME eve_smoke
     SOURCES eve_smoke/main.cpp
     ARGS "${CMAKE_CURRENT_SOURCE_DIR}/eve_smoke/default.eve"
-    WORKING_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/eve_smoke"
+    WORKING_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/eve_smoke_work"
 )
 
 asl_add_custom_test(
@@ -66,7 +66,7 @@ asl_add_custom_test(
         json/asl_json_helper.cpp
         json/doctest_main.cpp
     LINK_LIBRARIES doctest::doctest
-    WORKING_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/json"
+    WORKING_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/json_work"
 )
 target_include_directories(json PRIVATE "${PROJECT_SOURCE_DIR}/tests")
 
@@ -89,7 +89,7 @@ asl_add_custom_test(
         "${CMAKE_CURRENT_SOURCE_DIR}/property_model_eval/minmax.pme"
         "${CMAKE_CURRENT_SOURCE_DIR}/property_model_eval/pm_tut.pme"
     LINK_LIBRARIES Boost::program_options
-    WORKING_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/property_model_eval"
+    WORKING_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/property_model_eval_work"
 )
 
 asl_add_custom_test(
