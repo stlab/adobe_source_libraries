@@ -12,14 +12,15 @@
 #include <vector>
 
 // boost
-#include <boost/test/unit_test.hpp> // NOLINT(misc-include-cleaner)
+#include <doctest/doctest.h>
 
 // asl
 #include <adobe/json_helper.hpp>
+#include <json_percentage_tolerance.hpp>
 
 /**************************************************************************************************/
 
-BOOST_AUTO_TEST_CASE(asl_json_floating_point_parsing) {
+TEST_CASE("asl_json_floating_point_parsing") {
     struct test_t {
         const char* str;
         double expected;
@@ -37,13 +38,13 @@ BOOST_AUTO_TEST_CASE(asl_json_floating_point_parsing) {
     for (const auto& test : tests) {
         adobe::any_regular_t x = adobe::json_parse(test.str);
         double d = x.cast<adobe::array_t>()[0].cast<double>();
-        BOOST_CHECK_CLOSE(d, test.expected, 0.000001);
+        CHECK(close_percent(d, test.expected, 0.000001));
     }
 }
 
 /**************************************************************************************************/
 
-BOOST_AUTO_TEST_CASE(asl_json_helper_smoke) {
+TEST_CASE("asl_json_helper_smoke") {
     std::cout << "-=-=- asl_json_helper_smoke -=-=-\n";
     adobe::any_regular_t x = adobe::json_parse(reinterpret_cast<const char*>(u8R"raw(
         [

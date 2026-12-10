@@ -7,7 +7,8 @@
 
 #include <cmath>
 
-#include <boost/test/unit_test.hpp> // NOLINT(misc-include-cleaner)
+#define DOCTEST_CONFIG_IMPLEMENT_WITH_MAIN
+#include <doctest/doctest.h>
 
 #include <adobe/array.hpp>
 #include <adobe/dictionary.hpp>
@@ -17,7 +18,7 @@
 
 /**************************************************************************************************/
 
-void serializable_test() {
+TEST_CASE("serializable") {
     using namespace adobe;
     using namespace adobe::literals;
 
@@ -47,13 +48,5 @@ void serializable_test() {
 }
 
 /**************************************************************************************************/
-
-using namespace boost::unit_test;
-
-test_suite* init_unit_test_suite(int, char*[]) {
-    framework::master_test_suite().add(BOOST_TEST_CASE(&serializable_test));
-
-    return 0;
-}
 
 /**************************************************************************************************/

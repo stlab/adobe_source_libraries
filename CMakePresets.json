@@ -1,202 +1,112 @@
 {
-    "version": 3,
-    "configurePresets": [
-        {
-            "name": "base",
-            "displayName": "base",
-            "description": "Base configuration",
-            "cacheVariables": {
-                "CMAKE_EXPORT_COMPILE_COMMANDS": "ON",
-                "CPM_SOURCE_CACHE": "${sourceDir}/.cache/cpm"
-            }
-        },
-        {
-            "name": "debug",
-            "inherits": "base",
-            "displayName": "debug-windows",
-            "description": "Sets Ninja generator, build and install directory",
-            "generator": "Ninja",
-            "binaryDir": "${sourceDir}/build/asl-${presetName}",
-            "cacheVariables": {
-                "CMAKE_BUILD_TYPE": "DEBUG",
-                "CMAKE_CXX_STANDARD": "20",
-                "CMAKE_INSTALL_PREFIX": "${sourceDir}/out/install/${presetName}"
-            },
-            "architecture": {
-                "value": "x64",
-                "strategy": "external"
-            },
-            "vendor": {
-                "microsoft.com/VisualStudioSettings/CMake/1.0": {
-                    "hostOS": [
-                        "Windows"
-                    ]
-                }
-            }
-        },
-        {
-            "name": "debug-windows-cpp17",
-            "inherits": "base",
-            "displayName": "windows-debug-C++17",
-            "description": "Sets Ninja generator, build and install directory",
-            "generator": "Ninja",
-            "binaryDir": "${sourceDir}/build/asl-${presetName}",
-            "cacheVariables": {
-                "CMAKE_BUILD_TYPE": "DEBUG",
-                "CMAKE_CXX_STANDARD": "17",
-                "CMAKE_INSTALL_PREFIX": "${sourceDir}/out/install/${presetName}"
-            },
-            "architecture": {
-                "value": "x64",
-                "strategy": "external"
-            },
-            "vendor": {
-                "microsoft.com/VisualStudioSettings/CMake/1.0": {
-                    "hostOS": [
-                        "Windows"
-                    ]
-                }
-            }
-        },
-        {
-            "name": "macos-debug-C++20",
-            "inherits": "base",
-            "displayName": "macos-debug-C++20",
-            "description": "Sets Ninja generator, build and install directory",
-            "generator": "Ninja",
-            "binaryDir": "${sourceParentDir}/build/asl-${presetName}",
-            "cacheVariables": {
-                "CMAKE_BUILD_TYPE": "DEBUG",
-                "CMAKE_CXX_STANDARD": "20",
-                "CMAKE_INSTALL_PREFIX": "${sourceDir}/out/install/${presetName}"
-            },
-            "vendor": {
-                "microsoft.com/VisualStudioSettings/CMake/1.0": {
-                    "hostOS": [
-                        "macOS"
-                    ]
-                }
-            }
-        },
-        {
-            "name": "macos-debug-C++17",
-            "inherits": "base",
-            "displayName": "macos-debug-C++17",
-            "description": "Sets Ninja generator, build and install directory",
-            "generator": "Ninja",
-            "binaryDir": "${sourceDir}/build/asl-${presetName}",
-            "cacheVariables": {
-                "CMAKE_BUILD_TYPE": "DEBUG",
-                "CMAKE_CXX_STANDARD": "17"
-            }
-        },
-        {
-            "name": "clang-tidy-base",
-            "inherits": "base",
-            "hidden": true,
-            "generator": "Ninja",
-            "binaryDir": "${sourceParentDir}/build/asl-${presetName}",
-            "cacheVariables": {
-                "CMAKE_CXX_STANDARD": "17",
-                "CMAKE_BUILD_TYPE": "DEBUG",
-                "CMAKE_CXX_CLANG_TIDY": "clang-tidy"
-            }
-        },
-        {
-            "name": "windows-clang-tidy-nofix",
-            "inherits": "clang-tidy-base",
-            "condition": {
-                "type": "equals",
-                "lhs": "${hostSystemName}",
-                "rhs": "Windows"
-            },
-            "cacheVariables": {
-                "CMAKE_CXX_CLANG_TIDY": "clang-tidy;--extra-arg=/EHsc;--extra-arg=/DNOMINMAX"
-            },
-            "vendor": {
-                "microsoft.com/VisualStudioSettings/CMake/1.0": {
-                    "enableMicrosoftCodeAnalysis": true
-                }
-            }
-        },
-        {
-            "name": "clang-tidy-fix",
-            "inherits": "base",
-            "hidden": false,
-            "generator": "Ninja",
-            "binaryDir": "${sourceParentDir}/build/asl-${presetName}",
-            "cacheVariables": {
-                "CMAKE_CXX_STANDARD": "17",
-                "CMAKE_BUILD_TYPE": "DEBUG",
-                "CMAKE_CXX_CLANG_TIDY": "clang-tidy;--fix;--allow-no-checks;--extra-arg=/EHsc;--extra-arg=/DNOMINMAX"
-            }
-        },
-        {
-            "name": "clang-tidy-nofix",
-            "inherits": "base",
-            "hidden": false,
-            "generator": "Ninja",
-            "binaryDir": "${sourceParentDir}/build/asl-${presetName}",
-            "cacheVariables": {
-                "CMAKE_CXX_STANDARD": "17",
-                "CMAKE_BUILD_TYPE": "DEBUG",
-                "CMAKE_CXX_CLANG_TIDY": "clang-tidy"
-            },
-            "vendor": {
-                "microsoft.com/VisualStudioSettings/CMake/1.0": {
-                    "enableMicrosoftCodeAnalysis": true,
-                    "enableClangTidyCodeAnalysis": true
-                }
-            }
-        },
-        {
-            "name": "test",
-            "inherits": "base",
-            "displayName": "Test Configuration",
-            "description": "Configuration for building and running tests",
-            "binaryDir": "${sourceDir}/build/test",
-            "generator": "Ninja",
-            "cacheVariables": {
-                "CMAKE_BUILD_TYPE": "Debug",
-                "BUILD_TESTING": "ON",
-                "CMAKE_EXPORT_COMPILE_COMMANDS": "ON"
-            }
-        },
-        {
-            "name": "docs",
-            "displayName": "Documentation Configuration",
-            "description": "Configuration for building documentation",
-            "binaryDir": "${sourceDir}/build/docs",
-            "inherits": "test",
-            "cacheVariables": {
-                "BUILD_DOCS": "ON"
-            }
-        }
-    ],
-    "buildPresets": [
-        {
-            "name": "debug-windows",
-            "description": "",
-            "displayName": "",
-            "configurePreset": "debug"
-        },
-        {
-            "name": "docs",
-            "displayName": "Build Documentation",
-            "description": "Build the documentation",
-            "configurePreset": "docs",
-            "targets": "docs"
-        }
-    ],
-    "testPresets": [
-        {
-            "name": "macos-debug-C++20-verbose",
-            "description": "",
-            "displayName": "",
-            "configurePreset": "macos-debug-C++20",
-            "output": {
-                "verbosity": "verbose"
-            }
-        }
-    ]
+  "version": 2,
+  "configurePresets": [
+    {
+      "name": "default",
+      "displayName": "Default Configuration",
+      "description": "Default configuration for building the library",
+      "binaryDir": "${sourceDir}/build/default",
+      "generator": "Ninja",
+      "cacheVariables": {
+        "ASL_INSTALL": "OFF",
+        "CMAKE_BUILD_TYPE": "Release",
+        "BUILD_TESTING": "OFF",
+        "CMAKE_EXPORT_COMPILE_COMMANDS": "ON",
+        "CMAKE_CXX_EXTENSIONS": "OFF",
+        "CPM_SOURCE_CACHE": "${sourceDir}/.cache/cpm"
+      }
+    },
+    {
+      "name": "test",
+      "displayName": "Test Configuration",
+      "description": "Configuration for building and running tests",
+      "binaryDir": "${sourceDir}/build/test",
+      "generator": "Ninja",
+      "cacheVariables": {
+        "ASL_INSTALL": "OFF",
+        "CMAKE_BUILD_TYPE": "Debug",
+        "BUILD_TESTING": "ON",
+        "CMAKE_EXPORT_COMPILE_COMMANDS": "ON",
+        "CMAKE_CXX_EXTENSIONS": "OFF",
+        "CPM_SOURCE_CACHE": "${sourceDir}/.cache/cpm"
+      }
+    },
+    {
+      "name": "docs",
+      "displayName": "Documentation Configuration",
+      "description": "Configuration for building documentation",
+      "binaryDir": "${sourceDir}/build/docs",
+      "generator": "Ninja",
+      "cacheVariables": {
+        "ASL_INSTALL": "OFF",
+        "CMAKE_BUILD_TYPE": "Release",
+        "BUILD_TESTING": "OFF",
+        "BUILD_DOCS": "ON",
+        "CMAKE_EXPORT_COMPILE_COMMANDS": "ON",
+        "CMAKE_CXX_EXTENSIONS": "OFF",
+        "CPM_SOURCE_CACHE": "${sourceDir}/.cache/cpm"
+      }
+    },
+    {
+      "name": "clang-tidy",
+      "displayName": "Clang-Tidy Configuration",
+      "description": "Configuration for running clang-tidy static analysis",
+      "binaryDir": "${sourceDir}/build/clang-tidy",
+      "generator": "Ninja",
+      "cacheVariables": {
+        "ASL_INSTALL": "OFF",
+        "CMAKE_BUILD_TYPE": "Debug",
+        "BUILD_TESTING": "ON",
+        "CMAKE_EXPORT_COMPILE_COMMANDS": "ON",
+        "CMAKE_CXX_EXTENSIONS": "OFF",
+        "CMAKE_CXX_CLANG_TIDY": "clang-tidy",
+        "CPM_SOURCE_CACHE": "${sourceDir}/.cache/cpm"
+      }
+    },
+    {
+      "name": "init",
+      "displayName": "Initialize Templates",
+      "description": "Force regeneration of template files (CMakePresets.json, CI, etc.)",
+      "binaryDir": "${sourceDir}/build/init",
+      "generator": "Ninja",
+      "cacheVariables": {
+        "ASL_INSTALL": "OFF",
+        "CMAKE_BUILD_TYPE": "Release",
+        "BUILD_TESTING": "OFF",
+        "CMAKE_EXPORT_COMPILE_COMMANDS": "ON",
+        "CMAKE_CXX_EXTENSIONS": "OFF",
+        "CPP_LIBRARY_FORCE_INIT": "ON",
+        "CPM_SOURCE_CACHE": "${sourceDir}/.cache/cpm"
+      }
+    },
+    {
+      "name": "install",
+      "displayName": "Install Configuration",
+      "description": "Release build for installation, preferring locally installed dependencies before fetching",
+      "binaryDir": "${sourceDir}/build/install",
+      "generator": "Ninja",
+      "cacheVariables": {
+        "ASL_INSTALL": "ON",
+        "CMAKE_BUILD_TYPE": "Release",
+        "BUILD_TESTING": "OFF",
+        "CMAKE_EXPORT_COMPILE_COMMANDS": "ON",
+        "CMAKE_CXX_EXTENSIONS": "OFF",
+        "CPM_USE_LOCAL_PACKAGES": "ON",
+        "CPM_SOURCE_CACHE": "${sourceDir}/.cache/cpm"
+      }
+    }
+  ],
+  "buildPresets": [
+    { "name": "default", "displayName": "Default Build", "configurePreset": "default" },
+    { "name": "test", "displayName": "Build Tests", "configurePreset": "test" },
+    { "name": "docs", "displayName": "Build Docs", "configurePreset": "docs", "targets": "docs" },
+    { "name": "clang-tidy", "displayName": "Build with Clang-Tidy", "configurePreset": "clang-tidy" },
+    { "name": "init", "displayName": "Initialize Templates", "configurePreset": "init" },
+    { "name": "install", "displayName": "Build for Installation", "configurePreset": "install" }
+  ],
+  "testPresets": [
+    { "name": "test", "displayName": "Run All Tests", "configurePreset": "test", "output": { "outputOnFailure": true } },
+    { "name": "clang-tidy", "displayName": "Run Tests with Clang-Tidy", "configurePreset": "clang-tidy", "output": { "outputOnFailure": true } },
+    { "name": "init", "displayName": "Initialize Templates", "configurePreset": "init", "output": { "outputOnFailure": true } }
+  ]
 }

@@ -7,14 +7,14 @@
 
 #include <adobe/config.hpp>
 
-#define BOOST_TEST_MAIN
+#define DOCTEST_CONFIG_IMPLEMENT_WITH_MAIN
 
-#include <boost/test/unit_test.hpp> // NOLINT(misc-include-cleaner)
+#include <doctest/doctest.h>
 
 #include <adobe/name.hpp>
 #include <adobe/utility/ignore_unused.hpp>
 
-BOOST_AUTO_TEST_CASE(name_int) {
+TEST_CASE("name_int") {
     adobe::name_t not_an_int("not_an_int");
     int i = not_an_int;
     adobe::ignore_unused(i);

@@ -12,10 +12,8 @@
 #include <iostream>
 #include <vector>
 
-#define BOOST_TEST_MAIN
-
 // boost
-#include <boost/test/unit_test.hpp> // NOLINT(misc-include-cleaner)
+#include <doctest/doctest.h>
 
 // asl
 #include <adobe/algorithm/lower_bound.hpp>
@@ -85,7 +83,7 @@ struct any_json_helper_t {
 
 /**************************************************************************************************/
 
-BOOST_AUTO_TEST_CASE(any_json_helper_smoke) {
+TEST_CASE("any_json_helper_smoke") {
     std::cout << "-=-=- any_json_helper_smoke -=-=-\n";
     any x = json_parser<any_json_helper_t>(reinterpret_cast<const char*>(u8R"raw(
         [
