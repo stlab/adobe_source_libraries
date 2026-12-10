@@ -7,7 +7,7 @@ Welcome to the Adobe Source Libraries (ASL). Here are some suggested
 starting points: 
          - \ref toc_5_quickies "Five immediately useful components".  
          - An \ref asl_overview "introduction to ASL", with a focus on the Layout Library (for automatic layout generation), and the Property Model Library (for human interface construction). 
-         - Browse through the <a href="modules.html">Module Index</a>, which gives a single-page hierarchical overview of many of the main ASL components, or one of the other the \ref toc_indices "indices".
+         - Browse the <a href="topics.html">Reference index</a> for an overview of ASL components, or see the other \ref toc_indices "indices".
          - Detailed references on the \ref layout_library "Layout Library" (Eve), \ref property_model "Property Model Library" (Adam), \ref algorithm "generic algorithms", \ref container "container classes" (Forest (Tree), Hashed Containers, Etc.), \ref utility "utility classes" (Concurrency, Parsing, Move, Runtime Concepts), \ref adobe_functional "Function Objects", \ref adobe_iterator "Iterators".
          - \ref asl_tutorials "Some ASL tutorials".  
 
@@ -19,7 +19,7 @@ starting points:
 	- \ref adobe::table_index "Table Index library"
     
 \section toc_libraries Adobe Source Libraries
-    - For this release, please visit the <a href="modules.html">Module Index</a> to navigate through the library components. In a future release we plan list the components here. Pardon our dust...
+    - Browse the <a href="topics.html">Reference index</a> for library components.
 
 \section toc_indices Indices
     - <a href="hierarchy.html">Class Hierarchy</a>
@@ -29,7 +29,7 @@ starting points:
     - <a href="files.html">File List</a>
     - <a href="globals.html">File Members</a>
     - <a href="web_glossary.html">Glossary of Terms</a>
-    - <a href="modules.html">Modules</a>
+    - <a href="topics.html">Reference</a>
     - <a href="namespaces.html">Namespace List</a>
     - <a href="namespacemembers.html">Namespace Members</a>
     - <a href="todo.html">Todo List</a>

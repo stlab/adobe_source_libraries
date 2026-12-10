@@ -7,9 +7,9 @@
 
 #include <adobe/config.hpp>
 
-#define BOOST_TEST_MAIN
+#define DOCTEST_CONFIG_IMPLEMENT_WITH_MAIN
 
-#include <boost/test/unit_test.hpp> // NOLINT(misc-include-cleaner)
+#include <doctest/doctest.h>
 
 #include <adobe/enum_ops.hpp>
 
@@ -20,8 +20,8 @@ enum B { min_b = INT_MIN, max_b = INT_MAX };
 ADOBE_DEFINE_ARITHMETIC_OPS(A)
 ADOBE_DEFINE_ARITHMETIC_OPS(B)
 
-BOOST_AUTO_TEST_CASE(strongly_typed_ints) {
+TEST_CASE("strongly_typed_ints") {
     A a(1);
     B b(1);
-    BOOST_CHECK(a == b); // compilation must fail--incompatible int-like types
+    CHECK(a == b); // compilation must fail--incompatible int-like types
 }

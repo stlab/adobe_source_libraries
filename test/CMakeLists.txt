@@ -1,94 +1,96 @@
-include(CTest)
-enable_testing()
+function(asl_add_custom_test)
+    set(options NO_CTEST RELEASE_ONLY)
+    set(oneValueArgs NAME TEST_NAME WORKING_DIRECTORY)
+    set(multiValueArgs SOURCES ARGS LINK_LIBRARIES)
+    cmake_parse_arguments(asl_custom "${options}" "${oneValueArgs}"
+        "${multiValueArgs}" ${ARGN})
 
-function(asl_test)
-  set(options SKIPPED BOOST BENCHMARK)
-  set(oneValueArgs NAME)
-  set(multiValueArgs SOURCES ARGS)
-  cmake_parse_arguments(asl_test "${options}" "${oneValueArgs}" "${multiValueArgs}" ${ARGN})
+    add_executable(${asl_custom_NAME} ${asl_custom_SOURCES})
+    asl_apply_test_options(${asl_custom_NAME})
+    target_link_libraries(${asl_custom_NAME} PRIVATE asl ${asl_custom_LINK_LIBRARIES})
+    cpp_library_copy_runtime_dlls(${asl_custom_NAME})
 
-  add_executable(${asl_test_NAME} ${asl_test_SOURCES})
+    if(NOT asl_custom_NO_CTEST)
+        if(asl_custom_TEST_NAME)
+            set(test_name "${asl_custom_TEST_NAME}")
+        else()
+            set(test_name "${asl_custom_NAME}")
+        endif()
 
-  if("${CMAKE_CXX_COMPILER_ID}" STREQUAL "MSVC")
-    target_compile_options(${asl_test_NAME} PRIVATE "/W4")
-    target_compile_options(${asl_test_NAME} PRIVATE "/WX")
-  elseif("${CMAKE_CXX_COMPILER_ID}" STREQUAL "Clang" AND WIN32)
-    target_compile_options(${asl_test_NAME} PRIVATE
-      "/W4"
-      "/WX"
-      "/EHsc"
-      "/DNOMINMAX"
-      "-Wno-unused-variable"
-      "-Wno-unknown-pragmas"
-      "-Wno-uninitialized"
-      "-Wno-return-type"
-      "-Wno-unused-function"
-      "-Wno-unused-local-typedefs"
-      "-Wno-unused-parameter"
-    )
-  else()
-    target_compile_options(${asl_test_NAME} PRIVATE "-Wno-unused-variable")
-    target_compile_options(${asl_test_NAME} PRIVATE "-Wno-unknown-pragmas")
-    target_compile_options(${asl_test_NAME} PRIVATE "-Wno-uninitialized")
-    target_compile_options(${asl_test_NAME} PRIVATE "-Wno-return-type")
-    target_compile_options(${asl_test_NAME} PRIVATE "-Wno-unused-function")
-    target_compile_options(${asl_test_NAME} PRIVATE "-Wno-unused-local-typedefs")
-    target_compile_options(${asl_test_NAME} PRIVATE "-Wno-unused-parameter")
-  endif()
+        if(asl_custom_RELEASE_ONLY)
+            add_test(NAME "${test_name}" COMMAND ${asl_custom_NAME}
+                ${asl_custom_ARGS} CONFIGURATIONS Release)
+        else()
+            add_test(NAME "${test_name}" COMMAND ${asl_custom_NAME} ${asl_custom_ARGS})
+        endif()
+        if(asl_custom_WORKING_DIRECTORY)
+            file(MAKE_DIRECTORY "${asl_custom_WORKING_DIRECTORY}")
+            set_tests_properties("${test_name}" PROPERTIES
+                WORKING_DIRECTORY "${asl_custom_WORKING_DIRECTORY}")
+        endif()
+    endif()
+endfunction()
 
-  if("${CMAKE_CXX_COMPILER_ID}" STREQUAL "Clang")
-    target_compile_options(${asl_test_NAME} PRIVATE "-Wno-unused-comparison")
-  endif()
+asl_add_custom_test(
+    NAME adam_smoke_test
+    TEST_NAME adam_smoke_test_rtd
+    SOURCES adam_smoke/adam_smoke_test.cpp
+    ARGS "${CMAKE_CURRENT_SOURCE_DIR}/adam_smoke/rtd.adm"
+    WORKING_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/adam_smoke"
+)
 
-  target_link_libraries(${asl_test_NAME} PRIVATE asl)
+asl_add_custom_test(
+    NAME adam_tutorial
+    NO_CTEST
+    SOURCES adam_tutorial/main.cpp
+)
 
-  if(asl_test_BOOST)
-    target_link_boost_test(${asl_test_NAME})
-  endif(asl_test_BOOST)
+asl_add_custom_test(
+    NAME eve_smoke
+    SOURCES eve_smoke/main.cpp
+    ARGS "${CMAKE_CURRENT_SOURCE_DIR}/eve_smoke/default.eve"
+    WORKING_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/eve_smoke"
+)
 
-  if(NOT asl_test_SKIPPED)
-    if(asl_test_BENCHMARK)
-      add_test(NAME ${asl_test_NAME} COMMAND ${asl_test_NAME} ${asl_test_ARGS} CONFIGURATIONS Release)
-    else(asl_test_BENCHMARK)
-      add_test(NAME ${asl_test_NAME} COMMAND ${asl_test_NAME} ${asl_test_ARGS})
-    endif(asl_test_BENCHMARK)
-  endif(NOT asl_test_SKIPPED)
-endfunction(asl_test)
+asl_add_custom_test(
+    NAME json
+    SOURCES
+        json/any_json_helper.cpp
+        json/asl_json_helper.cpp
+        json/doctest_main.cpp
+    LINK_LIBRARIES doctest::doctest
+    WORKING_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/json"
+)
+target_include_directories(json PRIVATE "${PROJECT_SOURCE_DIR}/tests")
 
-add_subdirectory(adam_smoke)
-add_subdirectory(adam_tutorial)
-add_subdirectory(algorithm)
-add_subdirectory(any_regular)
-add_subdirectory(arg_stream)
-add_subdirectory(closed_hash)
-add_subdirectory(cmath)
-add_subdirectory(conversion)
-add_subdirectory(copy_on_write)
+asl_add_custom_test(
+    NAME check_md5
+    SOURCES md5/check_md5.cpp
+    ARGS aa42bedacf55a7377a2218da00cd8b1b "${CMAKE_CURRENT_SOURCE_DIR}/md5/binary_test"
+    WORKING_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/md5"
+)
+
+asl_add_custom_test(
+    NAME property_model_eval
+    SOURCES
+        property_model_eval/pmeval.cpp
+        property_model_eval/adam_test_parser.cpp
+        property_model_eval/queryable_sheet.cpp
+        property_model_eval/iomanip_flat.cpp
+    ARGS
+        "${CMAKE_CURRENT_SOURCE_DIR}/property_model_eval/default.pme"
+        "${CMAKE_CURRENT_SOURCE_DIR}/property_model_eval/minmax.pme"
+        "${CMAKE_CURRENT_SOURCE_DIR}/property_model_eval/pm_tut.pme"
+    LINK_LIBRARIES Boost::program_options
+    WORKING_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/property_model_eval"
+)
+
+asl_add_custom_test(
+    NAME sha_benchmark
+    RELEASE_ONLY
+    SOURCES sha/bench.cpp
+    WORKING_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/sha"
+)
+
 add_subdirectory(dictionary_benchmark)
-add_subdirectory(enum_ops)
-add_subdirectory(equal_range)
-add_subdirectory(erase)
-add_subdirectory(eve_smoke)
-add_subdirectory(expression_parser)
-add_subdirectory(fnv)
-add_subdirectory(forest_smoke)
-add_subdirectory(forest)
-add_subdirectory(functional)
-add_subdirectory(json)
-add_subdirectory(lex_stream)
-add_subdirectory(lower_bound)
-add_subdirectory(md5)
-add_subdirectory(n_queens)
-add_subdirectory(name)
-add_subdirectory(poly)
-add_subdirectory(property_model_eval)
-add_subdirectory(reduction)
-add_subdirectory(selection)
-add_subdirectory(serialization)
-add_subdirectory(sha)
-add_subdirectory(stable_partition_selection)
-add_subdirectory(to_string)
-add_subdirectory(unicode)
-add_subdirectory(virtual_machine)
-add_subdirectory(xml_parser)
 add_subdirectory(zuidgen)
