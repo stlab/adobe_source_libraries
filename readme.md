@@ -100,8 +100,8 @@ disables layout-file warnings because its layout uses Doxygen defaults for
 omitted entries.
 
 The `init` preset overwrites toolkit-managed files, including the CI workflow.
-Save local changes before running it and restore the `.worktrees/` entry in
-`.gitignore` afterward.
+Save local changes before running it, then restore the `.worktrees/` entry in
+`.gitignore` and the SHA-vector whitespace attribute in `.gitattributes`.
 
 ## Slack
 

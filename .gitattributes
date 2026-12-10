@@ -3,3 +3,6 @@
 
 # Auto detect text files and perform LF normalization
 * text=auto
+
+# The historical SHA vectors use CRLF in the repository.
+tests/sha_vectors_test.cpp whitespace=cr-at-eol
