@@ -17,6 +17,7 @@
 
 #else
 
+#include <algorithm>
 #include <exception>
 #include <functional>
 #include <list>
@@ -126,8 +127,8 @@ struct cancel_state {
         {
             std::lock_guard<std::mutex> lock(guard_);
 
-            auto i = find_if(begin(callback_list_), end(callback_list_),
-                             [token](const std::function<void()>& x) { return &x == token; });
+            auto i = std::find_if(begin(callback_list_), end(callback_list_),
+                                  [token](const std::function<void()>& x) { return &x == token; });
             if (i != end(callback_list_))
                 list.splice(end(list), callback_list_, i);
         }

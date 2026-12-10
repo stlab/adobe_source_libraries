@@ -101,7 +101,10 @@ omitted entries.
 
 The `init` preset overwrites toolkit-managed files, including the CI workflow.
 Save local changes before running it, then restore the `.worktrees/` entry in
-`.gitignore` and the SHA-vector whitespace attribute in `.gitattributes`.
+`.gitignore`, the SHA-vector whitespace attribute in `.gitattributes`, and the
+`github-pages` environment in the CI workflow's `docs` job. The environment
+enforces deployment protection rules; see
+[cpp-library issue 69](https://github.com/stlab/cpp-library/issues/69).
 
 ## Slack
 

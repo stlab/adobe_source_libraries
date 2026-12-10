@@ -75,6 +75,12 @@ jobs:
   docs:
     runs-on: ubuntu-latest
     if: github.event_name == 'release' && github.event.action == 'published'
+    # cpp-library omits the protected Pages environment:
+    # https://github.com/stlab/cpp-library/issues/69
+    # Remove this override when the generated job references github-pages.
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
     permissions:
       id-token: write
       pages: write

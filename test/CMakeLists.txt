@@ -1,3 +1,10 @@
+if(CMAKE_CXX_CLANG_TIDY AND CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
+    # GCC module-scan flags passed by CMake are rejected by clang-tidy:
+    # https://github.com/llvm/llvm-project/issues/108455
+    # Remove this after verifying the clang-tidy build with scanning enabled.
+    set(CMAKE_CXX_SCAN_FOR_MODULES OFF)
+endif()
+
 function(asl_add_custom_test)
     set(options NO_CTEST RELEASE_ONLY)
     set(oneValueArgs NAME TEST_NAME WORKING_DIRECTORY)
