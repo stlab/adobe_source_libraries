@@ -1,14 +1,11 @@
 cmake_minimum_required(VERSION 3.29)
 include(cmake/CPM.cmake)
 
-# cpp-library 7.0.0 omits mapped install dependencies:
-# https://github.com/stlab/cpp-library/pull/68
-# Use a release containing the fix after verifying installed dependency metadata.
 CPMAddPackage(
     NAME cpp-library
-    VERSION 7.0.0
+    VERSION 7.1.0
     GITHUB_REPOSITORY stlab/cpp-library
-    GIT_TAG 4ea68da3fd0cdb42af9505fe93b66f0e1a1b0559
+    GIT_TAG v7.1.0
 )
 include("${cpp-library_SOURCE_DIR}/cpp-library.cmake")
 cpp_library_enable_dependency_tracking()
