@@ -4,7 +4,10 @@
     (See accompanying file LICENSE_1_0.txt or copy at http://www.boost.org/LICENSE_1_0.txt)
 */
 
-#include <iostream>
+#define DOCTEST_CONFIG_IMPLEMENT_WITH_MAIN
+#include <doctest/doctest.h>
+
+#include <sstream>
 
 #include <adobe/array.hpp>
 #include <adobe/dictionary.hpp>
@@ -21,7 +24,7 @@ bool operator==(const unknown_type_t&, const unknown_type_t&) { return true; }
 
 bool operator!=(const unknown_type_t&, const unknown_type_t&) { return false; }
 
-int main() {
+TEST_CASE("serialization formats retain values and format-specific escaping") {
     using namespace adobe;
 
     dictionary_t test;
@@ -42,18 +45,40 @@ int main() {
     test["string_unsafe"_name] = any_regular_t(std::string("\" ' \n"));
     test["unknown"_name] = any_regular_t(unknown_type_t());
 
-    std::cout << "======== ASL CEL (Safe) ========" << std::endl << std::endl;
-    std::cout << begin_asl_cel << test << end_asl_cel << std::endl << std::endl;
-
-    std::cout << "======== ASL CEL (Unsafe) ========" << std::endl << std::endl;
-    std::cout << begin_asl_cel_unsafe << test << end_asl_cel_unsafe << std::endl << std::endl;
-
-    std::cout << "======== XML ========" << std::endl << std::endl;
-    std::cout << begin_xml << test << end_xml << std::endl << std::endl;
-
-    std::cout << "======== PDF ========" << std::endl << std::endl;
-    std::cout << begin_pdf << test << end_pdf << std::endl << std::endl;
-
-    std::cout << "======== JavaScript ========" << std::endl << std::endl;
-    std::cout << begin_javascript << test << end_javascript << std::endl << std::endl;
+    std::ostringstream stream;
+    SUBCASE("ASL CEL") {
+        stream << begin_asl_cel << test << end_asl_cel;
+        CHECK(stream.str().find("array_many: [ 42, 42, 42 ]") != std::string::npos);
+        CHECK(stream.str().find("favorite_number: 42") != std::string::npos);
+        CHECK(stream.str().find("name: @test_name") != std::string::npos);
+        CHECK(stream.str().find("xml_unescape(\"&quot; &apos; &lf;\")") != std::string::npos);
+    }
+    SUBCASE("unsafe ASL CEL") {
+        stream << begin_asl_cel_unsafe << test << end_asl_cel_unsafe;
+        CHECK(stream.str().find("array_many: [ 42, 42, 42 ]") != std::string::npos);
+        CHECK(stream.str().find("favorite_number: 42") != std::string::npos);
+        CHECK(stream.str().find("string_unsafe: \"\" ' \n\"") != std::string::npos);
+    }
+    SUBCASE("XML") {
+        stream << begin_xml << test << end_xml;
+        CHECK(stream.str().find("<key>favorite_number</key>") != std::string::npos);
+        CHECK(stream.str().find("<integer>42</integer>") != std::string::npos);
+        CHECK(stream.str().find("<ident>test_name</ident>") != std::string::npos);
+        CHECK(stream.str().find("<string>&quot; &apos; &lf;</string>") != std::string::npos);
+    }
+    SUBCASE("PDF") {
+        stream << begin_pdf << test << end_pdf;
+        CHECK(stream.str().find("/array_many [ 42 42 42 ]") != std::string::npos);
+        CHECK(stream.str().find("/favorite_number 42") != std::string::npos);
+        CHECK(stream.str().find("/name /test_name") != std::string::npos);
+        CHECK(stream.str().find("/string_safe (Hello, world!)") != std::string::npos);
+    }
+    SUBCASE("JavaScript") {
+        stream << begin_javascript << test << end_javascript;
+        CHECK(stream.str().find("array_many: [ 42, 42, 42 ]") != std::string::npos);
+        CHECK(stream.str().find("favorite_number: 42") != std::string::npos);
+        CHECK(stream.str().find("name: new name('test_name')") != std::string::npos);
+        CHECK(stream.str().find("string_safe: 'Hello, world!'") != std::string::npos);
+    }
+    CHECK(stream.str().find("unknown") != std::string::npos);
 }

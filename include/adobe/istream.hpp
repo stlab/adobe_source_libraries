@@ -25,12 +25,6 @@ namespace adobe {
 
 /**************************************************************************************************/
 
-#if 0
-std::istream& getline(std::istream& is, std::string& str);
-#endif
-
-/**************************************************************************************************/
-
 /*!
 \class adobe::line_position_t
 \ingroup asl_xml_parser
@@ -122,7 +116,6 @@ position)
     The vector of <code>line_position_t</code>s detailing the trace history of this exception.
 */
 
-
 // line_position_t is used to remember a position on a particular line of a file.
 struct line_position_t {
 public:
@@ -130,8 +123,11 @@ public:
     typedef std::shared_ptr<getline_proc_impl_t> getline_proc_t;
 
     // line_number starts at 1.
-    line_position_t(name_t file_path, getline_proc_t getline_proc, int line_number = 1,
-                    std::streampos line_start = 0, std::streampos position = -1);
+    line_position_t(name_t file_path,
+                    getline_proc_t getline_proc,
+                    int line_number = 1,
+                    std::streampos line_start = 0,
+                    std::streampos position = -1);
 
     // This constructor is used with __FILE__ and __LINE__, line_number starts at 1
     explicit line_position_t(const char*, int line_number = 1);
@@ -167,24 +163,23 @@ class stream_error_t : public std::logic_error {
 public:
     using position_set_t = std::vector<line_position_t>;
 
-    stream_error_t(const std::exception& base, const line_position_t& position)
-        : std::logic_error(base.what()) {
+    stream_error_t(const std::exception& base, const line_position_t& position) :
+        std::logic_error(base.what()) {
         try {
             const stream_error_t* error = dynamic_cast<const stream_error_t*>(&base);
 
-            if (error)
-                line_position_set_m = error->line_position_set_m;
+            if (error) line_position_set_m = error->line_position_set_m;
 
             line_position_set_m.push_back(position);
         } catch (...) {
         }
     }
 
-    stream_error_t(const char* what, const line_position_t& position)
-        : std::logic_error(what), line_position_set_m(1, position) {}
+    stream_error_t(const char* what, const line_position_t& position) :
+        std::logic_error(what), line_position_set_m(1, position) {}
 
-    stream_error_t(const std::string& what, const line_position_t& position)
-        : std::logic_error(what), line_position_set_m(1, position) {}
+    stream_error_t(const std::string& what, const line_position_t& position) :
+        std::logic_error(what), line_position_set_m(1, position) {}
 
     const position_set_t& line_position_set() const { return line_position_set_m; }
 
@@ -195,7 +190,6 @@ private:
     position_set_t line_position_set_m;
 #endif // !defined(ADOBE_NO_DOCUMENTATION)
 };
-
 
 /**************************************************************************************************/
 
@@ -219,13 +213,11 @@ bool is_line_end(I& first, I last) {
 
     typename std::iterator_traits<I>::value_type c(*first);
 
-    if (c != '\n' && c != '\r')
-        return false;
+    if (c != '\n' && c != '\r') return false;
 
     ++first;
 
-    if (c == '\r' && first != last && *first == '\n')
-        ++first;
+    if (c == '\r' && first != last && *first == '\n') ++first;
 
     return true;
 }
@@ -236,8 +228,7 @@ template <typename I> // I models InputIterator
 std::size_t is_line_end(I& first, I last, char c) {
     // Handle any type of line ending.
 
-    if (c == '\n')
-        return 1;
+    if (c == '\n') return 1;
 
     if (c == '\r') {
         if (first != last && *first == '\n') {

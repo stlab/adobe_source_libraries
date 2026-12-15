@@ -85,10 +85,6 @@ inline char utf8_add_mask(BinaryInteger code) {
     return add_mask<utf8_header_t<Header ? NumBytes : 0>::value>(code);
 }
 
-
-// MM concept gcc-4.1.1 workaround
-inline char utf8_add_mask_0_false(char code) { return utf8_add_mask<0, false>(code); }
-
 /**************************************************************************************************/
 
 template <char Mask, typename BinaryInteger>
@@ -131,10 +127,6 @@ inline char demote_fragment<1>(std::uint32_t fragment) {
 template <>
 inline char demote_fragment<0>(std::uint32_t); // unimplemented
 
-// MM concept gcc-4.1.1 workaround
-inline char demote_fragment_1(std::uint32_t fragment) { return demote_fragment<1>(fragment); }
-
-
 /**************************************************************************************************/
 
 template <typename T, std::size_t ByteCount, bool Header = true>
@@ -154,7 +146,7 @@ template <typename T>
 struct demotion_engine_t<T, 1, false> {
     template <typename OutputIterator>
     inline OutputIterator operator()(std::uint32_t code, OutputIterator out) {
-        *out = static_cast<T>(utf8_add_mask_0_false(demote_fragment_1(code)));
+        *out = static_cast<T>(utf8_add_mask<0, false>(demote_fragment<1>(code)));
 
         return ++out;
     }
@@ -166,11 +158,6 @@ template <std::size_t ByteCount, bool Header = true>
 struct promotion_engine_t {
     template <typename InputIterator>
     inline std::uint32_t operator()(InputIterator& first, InputIterator last) {
-        /*
-            CodeWarrior 9.4 doesn't like this code composited into one line;
-            GCC doesn't seem to have a problem.
-        */
-
         char n = static_cast<char>(*first);
         char stripped(utf8_strip_mask<ByteCount, Header>(n));
         std::uint32_t shifted(promote_fragment<ByteCount>(stripped));

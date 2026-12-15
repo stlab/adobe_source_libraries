@@ -98,23 +98,13 @@ enum access_specifier_t {
     converting exceptions on function object calls.
 */
 
-/*
-    REVISIT (sparent) : Some version of MSVC didn't like function level try blocks. Need to test.
-*/
-
-void evaluate(adobe::virtual_machine_t& machine, const adobe::line_position_t& position,
-              const adobe::array_t& expression)
-#ifdef BOOST_MSVC
-{
-#endif
-    try {
-        machine.evaluate(expression);
-    } catch (const std::exception& error) {
-        throw adobe::stream_error_t(error, position);
-    }
-#ifdef BOOST_MSVC
+void evaluate(adobe::virtual_machine_t& machine,
+              const adobe::line_position_t& position,
+              const adobe::array_t& expression) try {
+    machine.evaluate(expression);
+} catch (const std::exception& error) {
+    throw adobe::stream_error_t(error, position);
 }
-#endif
 
 /**************************************************************************************************/
 

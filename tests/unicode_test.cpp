@@ -12,6 +12,9 @@
 #include <string>
 #include <vector>
 
+#define DOCTEST_CONFIG_IMPLEMENT_WITH_MAIN
+#include <doctest/doctest.h>
+
 #include <adobe/algorithm/copy.hpp>
 #include <adobe/unicode.hpp>
 
@@ -29,6 +32,7 @@ typedef std::vector<std::uint8_t> utf8_buffer_t;
 /**************************************************************************************************/
 
 void roundtrip_test(std::uint32_t code_point, bool print = true) {
+    CAPTURE(code_point);
     /*
         We need to flex all parts of the unicode API given the code point that is passed in.
         This includes:
@@ -65,10 +69,8 @@ void roundtrip_test(std::uint32_t code_point, bool print = true) {
                                      std::back_inserter(utf16_roundtrip));
     adobe::copy_utf<std::uint32_t>(utf8.begin(), utf8.end(), std::back_inserter(utf8_roundtrip));
 
-    if (utf16_roundtrip[0] != code_point)
-        throw std::runtime_error("In utf32 -> utf16 -> utf32: code point mismatch");
-    else if (utf8_roundtrip[0] != code_point)
-        throw std::runtime_error("In utf32 -> utf8 -> utf32: code point mismatch");
+    CHECK(utf16_roundtrip == utf32_buffer_t{code_point});
+    CHECK(utf8_roundtrip == utf32_buffer_t{code_point});
 
     utf8_buffer_t utf8_2;
     utf16_buffer_t utf16_2;
@@ -81,8 +83,9 @@ void roundtrip_test(std::uint32_t code_point, bool print = true) {
     adobe::copy_utf<std::uint32_t>(utf16_2.begin(), utf16_2.end(),
                                      std::back_inserter(utf16_roundtrip_2));
 
-    if (utf16_roundtrip_2[0] != code_point)
-        throw std::runtime_error("In utf16 -> utf8 -> utf16: code point mismatch");
+    CHECK(utf8_2 == utf8);
+    CHECK(utf16_2 == utf16);
+    CHECK(utf16_roundtrip_2 == utf32_buffer_t{code_point});
 
     if (print) {
         std::cout << "   code point 0x" << std::hex << code_point << std::dec << " (";
@@ -99,7 +102,7 @@ bool valid_code_point(std::uint32_t cp) {
 
 /**************************************************************************************************/
 
-void basic_roundtrip_test() {
+TEST_CASE("unicode representative code points roundtrip") {
     std::cout << "Singleton Roundtrip Tests" << std::endl;
 
     roundtrip_test(0x03B4);  // GREEK SMALL LETTER DELTA
@@ -111,14 +114,14 @@ void basic_roundtrip_test() {
 
 /**************************************************************************************************/
 
-void full_roundtrip_test() {
+TEST_CASE("unicode complete scalar range roundtrips" * doctest::skip()) {
     std::cout << "Performing complete range roundtrip test..." << std::endl;
 
     std::uint32_t first(0x0);
     std::uint32_t last(0x10ffff);
 
     try {
-        for (; first != last; ++first)
+        for (; first <= last; ++first)
             if (valid_code_point(first))
                 roundtrip_test(first, false);
     } catch (...) {
@@ -133,11 +136,12 @@ void full_roundtrip_test() {
 
 /**************************************************************************************************/
 
-void bug_test_from_07_27_2008() {
+TEST_CASE("unicode encodes supplementary-plane regression code point") {
     utf8_buffer_t result;
     std::uint32_t v(0x10abcd);
 
     adobe::copy_utf<std::uint8_t>(&v, std::next(&v), back_inserter(result));
+    CHECK(result == utf8_buffer_t{0xf4, 0x8a, 0xaf, 0x8d});
 
     std::cout << std::hex;
 
@@ -153,31 +157,4 @@ void bug_test_from_07_27_2008() {
 
 /**************************************************************************************************/
 
-#if defined(BOOST_MSVC) && defined(BOOST_THREAD_USE_LIB)
-extern "C" void tss_cleanup_implemented() {}
-#endif
-
 /**************************************************************************************************/
-
-int main(int argc, char* argv[]) try {
-    basic_roundtrip_test();
-
-    if (argc > 1 && argv[1] == std::string("--full"))
-        full_roundtrip_test();
-    else
-        std::cout << "Complete roundtrip range test was skipped." << std::endl
-                  << "Run this binary with argument --full to "
-                  << "test conversion of all Unicode code points." << std::endl;
-
-    bug_test_from_07_27_2008();
-
-    return 0;
-} catch (const std::exception& error) {
-    std::cerr << "Exception: " << error.what() << "\n";
-
-    return 1;
-} catch (...) {
-    std::cerr << "Unknown Exception\n";
-
-    return 1;
-}

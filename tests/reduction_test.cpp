@@ -15,6 +15,9 @@
 
 #include <boost/next_prior.hpp>
 
+#define DOCTEST_CONFIG_IMPLEMENT_WITH_MAIN
+#include <doctest/doctest.h>
+
 #include <iostream>
 #include <utility>
 #include <vector>
@@ -143,7 +146,7 @@ struct is_odd {
 
 /**************************************************************************************************/
 
-void test1() {
+TEST_CASE("balanced reduction stably partitions odd and even values") {
     std::vector<int> set(20);
 
     adobe::iota(set.begin(), set.end(), 1);
@@ -151,7 +154,10 @@ void test1() {
     adobe::copy(set, std::ostream_iterator<int>(std::cout, " "));
     std::cout << std::endl;
 
-    stable_partition_inplace_iterative(set.begin(), set.end(), is_odd<int>());
+    const auto middle = stable_partition_inplace_iterative(set.begin(), set.end(), is_odd<int>());
+    CHECK(std::distance(set.begin(), middle) == 10);
+    CHECK(set ==
+          std::vector<int>{1, 3, 5, 7, 9, 11, 13, 15, 17, 19, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20});
 
     adobe::copy(set, std::ostream_iterator<int>(std::cout, " "));
 
@@ -160,7 +166,7 @@ void test1() {
 
 /**************************************************************************************************/
 
-void test2() {
+TEST_CASE("balanced reduction applies standard and custom operations") {
     std::vector<double> set(20);
 
     adobe::iota(set.begin(), set.end(), 1);
@@ -169,14 +175,14 @@ void test2() {
     std::cout << std::endl;
 
     // just to test std::plus
-    std::cout << adobe::reduce_balanced(set.begin(), set.end(), std::plus<double>()) << std::endl;
+    CHECK(adobe::reduce_balanced(set.begin(), set.end(), std::plus<double>()) == 210);
 
     // just to test std::multiplies
-    std::cout << adobe::reduce_balanced(set.begin(), set.end(), std::multiplies<double>())
-              << std::endl;
+    CHECK(adobe::reduce_balanced(set.begin(), set.end(), std::multiplies<double>()) ==
+          doctest::Approx(2432902008176640000.0));
 
     // now a more verbose version
-    std::cout << adobe::reduce_balanced(set.begin(), set.end(), myplus<double>()) << std::endl;
+    CHECK(adobe::reduce_balanced(set.begin(), set.end(), myplus<double>()) == 210);
 }
 
 /**************************************************************************************************/
@@ -184,9 +190,3 @@ void test2() {
 } // namespace
 
 /**************************************************************************************************/
-
-int main() {
-    test1();
-
-    test2();
-}

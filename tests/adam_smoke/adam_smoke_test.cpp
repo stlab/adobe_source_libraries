@@ -7,6 +7,9 @@
 
 #include <adobe/config.hpp>
 
+#define DOCTEST_CONFIG_IMPLEMENT_WITH_MAIN
+#include <doctest/doctest.h>
+
 #include <cstdlib>
 #include <filesystem>
 #include <fstream>
@@ -38,31 +41,6 @@ namespace fs = std::filesystem;
 /**************************************************************************************************/
 
 namespace {
-
-/**************************************************************************************************/
-
-struct option_result_t {
-    std::string directory_m;
-    std::string sheet_m;
-};
-
-/**************************************************************************************************/
-
-void usage(const std::string& app_name) {
-    std::cout << "\nAdam smoke test app v" << ADOBE_VERSION_MAJOR << "." << ADOBE_VERSION_MINOR
-              << "." << ADOBE_VERSION_SUBMINOR << "\n\n";
-    std::cout << "usage: " << app_name << " [ root_path_name ]\n\n";
-    std::cout << "\troot_path_name specifies the root name of an Adam sheet/Known good file pair. "
-                 "The Adam\n";
-    std::cout
-        << "\tsheet contains the model we would like to test, and the known good file contains\n";
-    std::cout << "\tcontributing and resulting information. When the contributing information is "
-                 "passed\n";
-    std::cout << "\tthrough the model, the known good resultant information should match the "
-                 "result. If the results\n";
-    std::cout << "\tmatch, the app will return 0, 1 otherwise.\n";
-    std::cout << "\n";
-}
 
 /**************************************************************************************************/
 
@@ -214,24 +192,6 @@ bool test_sheet(const fs::path& root) {
 
 /**************************************************************************************************/
 
-int main(int argc, char* argv[]) {
-    int result(0);
-
-    try {
-        if (argc > 1) {
-            if (!std::strcmp(argv[1], "--help")) {
-                usage(argv[0]);
-            } else {
-                result = !test_sheet(fs::path(argv[1]));
-            }
-        }
-    } catch (const std::exception& error) {
-        std::cerr << "std::exception: " << typeid(error).name() << ": " << error.what() << "\n";
-        return EXIT_FAILURE;
-    } catch (...) {
-        std::cerr << "Unknown Exception\n";
-        return EXIT_FAILURE;
-    }
-
-    return result;
+TEST_CASE("Adam sheet computes the expected roundtrip result") {
+    CHECK(test_sheet(fs::path(__FILE__).parent_path() / "rtd.adm"));
 }

@@ -332,13 +332,6 @@ private:
 } // namespace adobe
 
 /**************************************************************************************************/
-#ifdef __ADOBE_COMPILER_CONCEPTS__
-namespace std {
-// It would be nice to be able to instantiate this for all T. Not sure why it doesn't work.
-concept_map OutputIterator<adobe::implementation::null_output_t, char>{};
-concept_map OutputIterator<adobe::implementation::null_output_t, unsigned char>{};
-} // namespace std
-#endif
 
 /**************************************************************************************************/
 

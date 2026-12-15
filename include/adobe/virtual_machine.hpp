@@ -14,7 +14,6 @@
 #include <stdexcept>
 #include <string>
 
-#define BOOST_FUNCTION_NO_DEPRECATED
 #include <boost/operators.hpp>
 
 #include <adobe/any_regular.hpp>

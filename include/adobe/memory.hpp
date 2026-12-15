@@ -235,28 +235,15 @@ public:
     bool operator!() const throw();
 
 private:
-/*
-    20.4.5.3 conversions:
+    /*
+        20.4.5.3 conversions:
 
-    NOTE (sparent) : As per the recommendations on standard issue 463 the conversion
-    operators through auto_ptr_ref have been removed in favor of using this conditional
-    enabled trick.
+        NOTE (sparent) : As per the recommendations on standard issue 463 the conversion
+        operators through auto_ptr_ref have been removed in favor of using this conditional
+        enabled trick.
 
-    http://www.open-std.org/jtc1/sc22/wg21/docs/lwg-active.html#463
-*/
-// REVISIT: VC 2003 internal compiler error workaround. Some misues of auto_resource will go
-// undetected under MSVC until fixed.
-// REVISIT: Failes with incomplete types with Apple's LLVM 3.0 compiler.
-#if 0
-#ifndef BOOST_MSVC
-  template <typename Y> struct error_on_const_auto_type;
-    template <typename Y> struct error_on_const_auto_type<auto_resource<Y, typename traits_type::template rebind<Y>::other> const>
-    { typedef typename auto_resource<Y, typename traits_type::template rebind<Y>::other>::const_auto_type_is_not_allowed type; };
-
-    template <class Y>
-    auto_resource(Y& rhs, typename error_on_const_auto_type<Y>::type = 0);
-#endif
-#endif
+        http://www.open-std.org/jtc1/sc22/wg21/docs/lwg-active.html#463
+    */
     pointer_type pointer_m;
 };
 
@@ -348,16 +335,6 @@ T* construct_at(T* p, Args&&... args) {
     return ::new (static_cast<void*>(p)) T(std::forward<Args>(args)...);
 }
 
-template <typename T, typename U> // T models Regular
-[[deprecated("Use adobe::construct_at(p, x)")]] constexpr auto construct(T* p, U&& x) {
-    return construct_at(p, std::forward<U>(x));
-}
-
-template <typename T> // T models Regular
-[[deprecated("Use adobe::construct_at(p)")]] constexpr auto construct(T* p) {
-    return construct_at(p);
-}
-
 template <typename F> // F models ForwardIterator
 inline void destroy(F f, F l) {
     while (f != l) {
@@ -376,7 +353,7 @@ template <typename I, // I models InputIterator
 // F models ForwardIterator
 F uninitialized_move(I f, I l, F r) {
     while (f != l) {
-        adobe::construct(&*r, std::move(*f));
+        adobe::construct_at(&*r, std::move(*f));
         ++f;
         ++r;
     }
@@ -453,7 +430,7 @@ public:
     }
     void deallocate(pointer p, size_type) { new_delete_m->delete_(p); }
     size_type max_size() const { return size_type(-1) / sizeof(T); }
-    void construct(pointer p, const T& x) { adobe::construct(p, x); }
+    void construct(pointer p, const T& x) { adobe::construct_at(p, x); }
     void destroy(pointer p) { adobe::destroy(p); }
 
     friend inline bool operator==(const capture_allocator& x, const capture_allocator& y) {

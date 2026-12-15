@@ -184,12 +184,6 @@ struct binary_compose {
 
 /**************************************************************************************************/
 
-//! Deprecated, use std::tuple_element instead.
-template <std::size_t I, class T>
-using element = std::tuple_element<I, T>;
-
-/**************************************************************************************************/
-
 template <std::size_t I, class T = void>
 struct get_element {
     auto operator()(T& x) const -> std::tuple_element_t<I, T>& {
@@ -355,15 +349,6 @@ struct transpose {
         return std::move(function)(std::forward<T2>(y), std::forward<T1>(x));
     }
 };
-
-template <class F> // F models a BinaryFunction
-using transposer [[deprecated("Use `adobe::transpose` instead.")]] = transpose<F>;
-
-
-template <typename F> // F models BinaryFunction
-inline auto f_transpose [[deprecated("Use `adobe::transpose` instead.")]] (F f) -> transpose<F> {
-    return transpose<F>(f);
-}
 
 //!@}
 

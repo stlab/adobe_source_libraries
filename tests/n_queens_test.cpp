@@ -6,9 +6,10 @@
 /**************************************************************************************************/
 
 #include <adobe/dancing_links.hpp>
-#include <adobe/timer.hpp>
+#define DOCTEST_CONFIG_IMPLEMENT_WITH_MAIN
+#include <doctest/doctest.h>
 
-#include <iostream>
+#include <array>
 #include <limits>
 
 /**************************************************************************************************/
@@ -62,32 +63,14 @@ std::size_t dancing_queens(std::size_t N) {
 
 /**************************************************************************************************/
 
-void dancing_queen_iteration(std::size_t N) {
-    adobe::timer_t timer;
-    std::size_t solutions(dancing_queens(N));
-    double time(timer.split());
-
-    std::cout << "Found " << solutions << " solutions to the " << N << "-queens problem in " << time
-              << " miliseconds (" << (time / 1e3) << " seconds )\n";
-}
-
-/**************************************************************************************************/
-
 } // namespace
 
 /**************************************************************************************************/
 
-int main() try {
-    for (std::size_t i(1); i <= 10; ++i)
-        dancing_queen_iteration(i);
-
-    return 0;
-} catch (std::exception& error) {
-    std::cout << "Error: " << error.what() << '\n';
-
-    return 1;
-} catch (...) {
-    std::cout << "Error: unknown\n";
-
-    return 1;
+TEST_CASE("dancing links finds all n-queens solutions") {
+    const std::array<std::size_t, 10> expected{1, 0, 0, 2, 10, 4, 40, 92, 352, 724};
+    for (std::size_t n = 1; n <= expected.size(); ++n) {
+        CAPTURE(n);
+        CHECK(dancing_queens(n) == expected[n - 1]);
+    }
 }

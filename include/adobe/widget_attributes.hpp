@@ -10,7 +10,7 @@
 
 #include <adobe/config.hpp>
 
-#include <adobe/enum_ops.hpp>
+#include <stlab/enum_ops.hpp>
 
 #include <climits>
 #include <cstdint>
@@ -70,7 +70,7 @@ enum theme_t {
 
 /**************************************************************************************************/
 
-ADOBE_DEFINE_BITSET_OPS(theme_t)
+auto stlab_enable_bitmask_enum(theme_t) -> std::true_type;
 
 /**************************************************************************************************/
 
@@ -127,7 +127,7 @@ enum modifiers_t : std::uint32_t {
 
 /**************************************************************************************************/
 
-ADOBE_DEFINE_BITSET_OPS(modifiers_t)
+auto stlab_enable_bitmask_enum(modifiers_t) -> std::true_type;
 
 /**************************************************************************************************/
 

@@ -560,12 +560,8 @@ private:
 
 #ifndef ADOBE_NO_DOCUMENTATION
 
-#ifdef BOOST_NO_MEMBER_TEMPLATE_FRIENDS
-public:
-#else
     template <typename, typename>
     friend struct adobe::runtime_cast_t;
-#endif
 
     template <typename T>
     T* ptr_cast() {

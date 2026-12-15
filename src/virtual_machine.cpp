@@ -73,8 +73,7 @@ namespace {
 
 using namespace adobe::literals;
 
-using stack_type = vector<adobe::any_regular_t>; // REVISIT (sparent) : GCC 3.1 the symbol `stack_t`
-                                                 // conflicts with a symbol in signal.h
+using stack_type = vector<adobe::any_regular_t>;
 using operator_t = void (adobe::virtual_machine_t::implementation_t::*)();
 using array_function_t = std::function<adobe::any_regular_t(const adobe::array_t&)>;
 using dictionary_function_t = std::function<adobe::any_regular_t(const adobe::dictionary_t&)>;
@@ -130,9 +129,7 @@ adobe::name_t type_name(const adobe::any_regular_t& val) {
 
 /**************************************************************************************************/
 
-#if 0
-#pragma mark -
-#endif
+// MARK: -
 
 /**************************************************************************************************/
 
@@ -215,9 +212,7 @@ adobe::any_regular_t typeof_function(const adobe::any_regular_t& arg) {
 
 /**************************************************************************************************/
 
-#if 0
-#pragma mark -
-#endif
+// MARK: -
 
 /**************************************************************************************************/
 
@@ -236,9 +231,7 @@ adobe::any_regular_t scale_function(const adobe::any_regular_t& arg) {
 
 /**************************************************************************************************/
 
-#if 0
-#pragma mark -
-#endif
+// MARK: -
 
 /**************************************************************************************************/
 
@@ -249,9 +242,7 @@ adobe::any_regular_t scale_function(const adobe::any_regular_t& arg) {
 
 /**************************************************************************************************/
 
-#if 0
-#pragma mark -
-#endif
+// MARK: -
 
 /**************************************************************************************************/
 
@@ -392,9 +383,7 @@ dictionary_function_table_t* virtual_machine_t::implementation_t::dictionary_fun
 
 /**************************************************************************************************/
 
-#if 0
-#pragma mark -
-#endif
+// MARK: -
 
 /**************************************************************************************************/
 
@@ -480,9 +469,7 @@ void virtual_machine_init() { call_once(virtual_machine_init_flag, &virtual_mach
 
 /**************************************************************************************************/
 
-#if 0
-#pragma mark -
-#endif
+// MARK: -
 
 /**************************************************************************************************/
 
@@ -533,9 +520,7 @@ operator_t virtual_machine_t::implementation_t::find_operator(adobe::name_t oper
 
 /**************************************************************************************************/
 
-#if 0
-#pragma mark -
-#endif
+// MARK: -
 
 /**************************************************************************************************/
 
@@ -544,8 +529,7 @@ void virtual_machine_t::implementation_t::binary_operator() {
     using operand_t = OperandType;
     using operator_class = Operator<operand_t>;
 
-    stack_type::iterator iter(
-        value_stack_m.end()); // REVISIT (sparent) : GCC 3.1 requires :: qualifier
+    stack_type::iterator iter(value_stack_m.end());
 
     adobe::any_regular_t& operand1 = *(iter - 2);
     adobe::any_regular_t& operand2 = *(iter - 1);
@@ -562,8 +546,7 @@ bool virtual_machine_t::implementation_t::operator_override(adobe::name_t name) 
     bool overridden(false);
 
     if (binary_op_found != binary_op_override_map_m.end()) {
-        stack_type::iterator iter(
-            value_stack_m.end()); // REVISIT (sparent) : GCC 3.1 requires :: qualifier
+        stack_type::iterator iter(value_stack_m.end());
 
         adobe::any_regular_t& operand1 = *(iter - 2);
         adobe::any_regular_t& operand2 = *(iter - 1);
@@ -765,9 +748,7 @@ void virtual_machine_t::implementation_t::function_operator() {
 
 /**************************************************************************************************/
 
-#if 0
-#pragma mark -
-#endif
+// MARK: -
 
 /**************************************************************************************************/
 #if !defined(ADOBE_NO_DOCUMENTATION)

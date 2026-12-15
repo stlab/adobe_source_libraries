@@ -4,8 +4,12 @@
     (See accompanying file LICENSE_1_0.txt or copy at http://www.boost.org/LICENSE_1_0.txt)
 */
 
-#include <cassert>
+#define DOCTEST_CONFIG_IMPLEMENT_WITH_MAIN
+#include <doctest/doctest.h>
+
+#include <algorithm>
 #include <iostream>
+#include <vector>
 
 #include <adobe/algorithm/find.hpp>
 #include <adobe/forest.hpp>
@@ -26,7 +30,7 @@ void output(const R& f) {
     }
 }
 
-int main() {
+TEST_CASE("forest insertion, traversal, copying, erasure, and splicing") {
     typedef adobe::forest<std::string> forest;
     typedef forest::iterator iterator;
 
@@ -46,6 +50,14 @@ int main() {
     }
     f.insert(i, "uncle");
 
+    const auto values = [](const auto& range) {
+        return std::vector<std::string>(range.begin(), range.end());
+    };
+    const std::vector<std::string> original{"grandmother", "mother", "me",     "sister",
+                                            "brother",     "aunt",   "cousin", "uncle"};
+    CHECK(values(adobe::preorder_range(f)) == original);
+    CHECK(f.size() == 8);
+
     output(adobe::depth_range(f));
     std::cout << "<- copy construction and reverse ->" << std::endl;
 
@@ -53,11 +65,20 @@ int main() {
     iterator f2_grandmother(adobe::find(adobe::preorder_range(f2), "grandmother").base());
     f2.reverse(adobe::child_begin(f2_grandmother), adobe::child_end(f2_grandmother));
 
+    CHECK(values(adobe::preorder_range(f2)) == std::vector<std::string>{"grandmother", "uncle",
+                                                                        "aunt", "cousin", "mother",
+                                                                        "me", "sister", "brother"});
+    CHECK(values(adobe::preorder_range(f)) == original);
+
     output(adobe::depth_range(f2));
 
     std::cout << "<- reverse iterator ->" << std::endl;
 
     output(adobe::depth_range(adobe::reverse_fullorder_range(f)));
+
+    auto forward = values(f);
+    std::reverse(forward.begin(), forward.end());
+    CHECK(values(adobe::reverse_fullorder_range(f)) == forward);
 
     std::cout << "<- node deletion ->" << std::endl;
 
@@ -65,6 +86,10 @@ int main() {
     iterator f3_aunt(adobe::find(adobe::preorder_range(f3), "aunt").base());
     iterator f3_uncle(adobe::find(adobe::preorder_range(f3), "uncle").base());
     f3.erase(adobe::leading_of(f3_aunt), ++(adobe::trailing_of(f3_uncle)));
+
+    CHECK(values(adobe::preorder_range(f3)) ==
+          std::vector<std::string>{"grandmother", "mother", "me", "sister", "brother"});
+    CHECK(f3.size() == 5);
 
     output(adobe::depth_range(f3));
 
@@ -81,6 +106,14 @@ int main() {
     // top nodes will be siblings to f4_aunt.
 
     f4.splice(f4_aunt, f5);
+
+    CHECK(f4.size() == 16);
+    CHECK(f5.empty());
+    CHECK(values(adobe::child_range(f4_aunt)) == std::vector<std::string>{"cousin"});
+    CHECK(values(adobe::preorder_range(f4)) ==
+          std::vector<std::string>{"grandmother", "mother", "me", "sister", "brother",
+                                   "grandmother", "mother", "me", "sister", "brother", "aunt",
+                                   "cousin", "uncle", "aunt", "cousin", "uncle"});
 
     output(adobe::depth_range(f4));
 
@@ -103,10 +136,12 @@ int main() {
 
     f6.splice(f6_aunt, f7);
 
+    CHECK(f6.size() == 16);
+    CHECK(f7.empty());
+    CHECK(values(adobe::child_range(f6_aunt)) == std::vector<std::string>{"cousin", "grandmother"});
+
     output(adobe::depth_range(f6));
 
     std::cout << "Size of f6 post-splice: " << static_cast<unsigned long>(f6.size()) << std::endl;
     std::cout << "Size of f7 post-splice: " << static_cast<unsigned long>(f7.size()) << std::endl;
-
-    return 0;
 }

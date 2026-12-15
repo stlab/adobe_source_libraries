@@ -158,10 +158,7 @@ protected:
 
     void up() { ++depth_m; }
 
-    void down() {
-        std::size_t temp = (std::max)(std::size_t(0), --depth_m);
-        depth_m = temp; // use temp to suppress gcc-4.5.0 warning/error
-    }
+    void down() { --depth_m; }
 
 private:
     virtual void stack_event(stream_type& os, bool is_push) = 0;

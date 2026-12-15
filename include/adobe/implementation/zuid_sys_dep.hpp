@@ -56,10 +56,6 @@
 #define STD_LOCK
 #define STD_UNLOCK
 
-#ifdef BOOST_NO_INT64_T
-#error "Your platform has no 64-bit integral type."
-#endif
-
 /**************************************************************************************************/
 
 namespace adobe {

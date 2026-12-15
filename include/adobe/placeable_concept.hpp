@@ -26,123 +26,6 @@ namespace adobe {
 
 /************************************************************************************************/
 
-#ifdef ADOBE_HAS_CPLUS0X_CONCEPTS
-
-/**************************************************************************************************/
-
-
-/*!
-\ingroup placeable_concept
- */
-auto concept PlaceableConcept<typename T>
-    // not yet : RegularConcept<T>
-    : std::CopyConstructible<T> {
-    void measure(T & t, extents_t & result);
-    void place(T & t, const place_data_t& place_data);
-};
-
-/**************************************************************************************************/
-
-/*!
-\ingroup placeable_concept
- */
-auto concept PlaceableMFConcept<typename Placeable>
-    // not yet : RegularConcept<Placeable>
-    : std::CopyConstructible<Placeable> {
-    void Placeable::measure(extents_t & result);
-    void Placeable::place(const place_data_t& place_data);
-};
-
-/**************************************************************************************************/
-
-/*!
-\ingroup placeable_concept
- */
-template <PlaceableMFConcept T>
-concept_map PlaceableConcept<T>{void measure(T & t, extents_t& result){t.measure(result);
-}
-void place(T& t, const place_data_t& place_data) { t.place(place_data); }
-}
-;
-
-/**************************************************************************************************/
-
-/*!
-\ingroup placeable_concept
- */
-template <PlaceableConcept T>
-concept_map PlaceableConcept<std::reference_wrapper<T>>{
-    void measure(std::reference_wrapper<T> & r,
-                 extents_t& result){PlaceableConcept<T>::measure(static_cast<T&>(r), result);
-}
-}
-;
-
-/**************************************************************************************************/
-
-/*!
-\ingroup placeable_concept
- */
-auto concept PlaceableTwoPassConcept<typename Placeable> : PlaceableConcept<Placeable> {
-    void measure_vertical(Placeable & p, extents_t & calculated_horizontal,
-                          const place_data_t& placed_horizontal);
-};
-
-/**************************************************************************************************/
-
-/*!
-\ingroup placeable_concept
- */
-auto concept PlaceableTwoPassMFConcept<typename Placeable> : PlaceableMFConcept<Placeable> {
-    void Placeable::measure_vertical(extents_t & calculated_horizontal,
-                                     const place_data_t& placed_horizontal);
-};
-
-/**************************************************************************************************/
-
-/*!
-\ingroup placeable_concept
- */
-template <typename T>
-concept_map PlaceableTwoPassConcept<PlaceableTwoPassMFConcept<T>>{
-    void measure(PlaceableTwoPassMFConcept<T> & t, extents_t& result){t.measure(result);
-}
-
-void place(PlaceableTwoPassMFConcept<T>& t, const place_data_t& place_data) { t.place(place_data); }
-
-void measure_vertical(PlaceableTwoPassMFConcept<T>& t, extents_t& calculated_horizontal,
-                      const place_data_t& placed_horizontal) {
-    t.measure_vertical(calculated_horizontal, placed_horizontal);
-}
-}
-;
-
-/**************************************************************************************************/
-
-/*!
-\ingroup placeable_concept
- */
-template <typename T>
-concept_map PlaceableTwoPassConcept<std::reference_wrapper<PlaceableTwoPassConcept<T>>>{
-    void measure(std::reference_wrapper<PlaceableTwoPassConcept<T>> & r, extents_t& extents){
-        PlaceableTwoPassConcept<PlaceableTwoPassConcept<T>>::measure(*r.get_pointer(), extents);
-}
-void place(std::reference_wrapper<PlaceableTwoPassConcept<T>>& r,
-           const place_data_t& place_data) {
-    PlaceableTwoPassConcept<PlaceableTwoPassConcept<T>>::place(*r.get_pointer(), place_data);
-}
-void measure_vertical(std::reference_wrapper<PlaceableTwoPassConcept<T>>& r,
-                      extents_t& calculated_horizontal, const place_data_t& placed_horizontal) {
-    PlaceableTwoPassConcept<PlaceableTwoPassConcept<T>>::measure_vertical(
-        *r.get_pointer(), calculated_horizontal, placed_horizontal);
-}
-}
-;
-
-/**************************************************************************************************/
-
-#else
-
 /**************************************************************************************************/
 
 
@@ -258,13 +141,6 @@ struct PlaceableConcept<T*> : public PlaceableConcept<T> {
     static void place(T* r, const place_data_t& place_data) {
         PlaceableConcept<T>::place(*r, place_data);
     }
-
-#if !defined(ADOBE_NO_DOCUMENTATION)
-    void constraints() {
-        // boost concept check lib gets confused on VC8 without this
-        PlaceableConcept<T>::constraints();
-    }
-#endif
 };
 
 /**************************************************************************************************/
@@ -355,19 +231,7 @@ struct PlaceableTwoPassConcept<T*> : PlaceableTwoPassConcept<T> {
                                  const place_data_t& placed_horizontal) {
         PlaceableTwoPassConcept<T>::measure_vertical(*r, calculated_horizontal, placed_horizontal);
     }
-
-#if !defined(ADOBE_NO_DOCUMENTATION)
-    void constraints() {
-        // boost concept check lib gets confused on VC8 without this
-        PlaceableTwoPassConcept<T>::constraints();
-    }
-#endif
 };
-
-
-/**************************************************************************************************/
-
-#endif
 
 /**************************************************************************************************/
 

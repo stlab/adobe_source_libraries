@@ -21,8 +21,6 @@ double height(const T& t) {
     return t.height();
 }
 
-#ifndef ADOBE_HAS_CPLUS0X_CONCEPTS
-
 template <class T>
 struct Measurable_2DConcept : MeasurableConcept<T> {
     // operations
@@ -42,18 +40,5 @@ struct Measurable_2DConcept : MeasurableConcept<T> {
 };
 
 } // namespace adobe_test
-
-#else
-
-#include <concepts>
-
-auto concept Measurable_2DConcept<typename T> : std::CopyConstructible<T>,
-                                                std::EqualityComparable<T> {
-
-    // operations
-    double height(T t);
-};
-
-#endif
 
 #endif

@@ -8,6 +8,7 @@
 #include <adobe/implementation/lex_stream.hpp>
 
 #include <array>
+#include <cctype>
 #include <functional>
 #include <iostream>
 #include <mutex>
@@ -24,15 +25,6 @@ using namespace std;
 using namespace std::placeholders;
 
 /**************************************************************************************************/
-
-#ifdef BOOST_MSVC
-namespace std {
-using ::isalnum;
-using ::isalpha;
-using ::isdigit;
-using ::isspace;
-} // namespace std
-#endif
 
 /**************************************************************************************************/
 
@@ -316,9 +308,7 @@ void lex_stream_t::set_comment_bypass(bool bypass) { return object_m->set_commen
 
 /**************************************************************************************************/
 
-#if 0
-#pragma mark -
-#endif
+// MARK: -
 
 /**************************************************************************************************/
 

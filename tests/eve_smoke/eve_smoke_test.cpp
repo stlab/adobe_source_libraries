@@ -12,6 +12,10 @@
 #include <iterator>
 #include <sstream>
 #include <string>
+#include <vector>
+
+#define DOCTEST_CONFIG_IMPLEMENT_WITH_MAIN
+#include <doctest/doctest.h>
 
 #include <adobe/dictionary.hpp>
 #include <adobe/eve.hpp>
@@ -43,7 +47,9 @@ namespace {
 /// \return     an any containing the created widget.
 //
 adobe::eve_callback_suite_t::position_t assemble(adobe::name_t name,
-                                                 const adobe::dictionary_t& parameters) {
+                                                 const adobe::dictionary_t& parameters,
+                                                 std::vector<adobe::name_t>& views) {
+    views.push_back(name);
 #if defined(ADOBE_STD_SERIALIZATION)
     std::cout << adobe::begin_asl_cel << name << ' ' << parameters << adobe::end_asl_cel;
 #endif
@@ -98,7 +104,7 @@ void test_print_debug() {
 ///
 /// \param      fileName        the name of the file to parse.
 //
-void testParse(std::filesystem::path& fileName) {
+std::vector<adobe::name_t> testParse(const std::filesystem::path& fileName) {
     //
     // Open our input stream.
     //
@@ -124,9 +130,12 @@ void testParse(std::filesystem::path& fileName) {
     std::string path;
     adobe::copy_utf<char>(native_path.begin(), native_path.end(), std::back_inserter(path));
 
-    adobe::parse(
-        stream, adobe::line_position_t(path.c_str()), adobe::eve_callback_suite_t::position_t(),
-        adobe::bind_layout(std::bind(&assemble, _2, _3), layout_sheet, layout_sheet.machine_m));
+    std::vector<adobe::name_t> views;
+    adobe::parse(stream, adobe::line_position_t(path.c_str()),
+                 adobe::eve_callback_suite_t::position_t(),
+                 adobe::bind_layout(std::bind(&assemble, _2, _3, std::ref(views)), layout_sheet,
+                                    layout_sheet.machine_m));
+    return views;
 }
 
 /**************************************************************************************************/
@@ -135,46 +144,11 @@ void testParse(std::filesystem::path& fileName) {
 
 /**************************************************************************************************/
 
-//
-// int main()
-//
-/// Main driver, choose which file to parse and call testParse.
-///
-/// \param      argc    the count of arguments.
-/// \param      argv    the vector containing the arguments.
-///
-/// \return     always zero.
-//
-int main(int argc, char* argv[]) {
-    bool success(true);
-
-    //
-    // Try to open the filename given on the command line, otherwise
-    // try to open "default.eve".
-    //
-    try {
-        std::filesystem::path file_path("default.eve");
-
-        if (argc > 1)
-            file_path = std::filesystem::path(argv[1]);
-
-        //
-        // Call our testParse function with the selected filename.
-        //
-
-        testParse(file_path);
-
-        test_print_debug();
-    } catch (const std::exception& error) {
-        //
-        // Oops, something didn't work out.
-        //
-        std::cerr << "Exception: " << error.what() << std::endl;
-        success = false;
-    } catch (...) {
-        std::cerr << "Unknown exception" << std::endl;
-        success = false;
-    }
-
-    return success ? 0 : 1;
+TEST_CASE("EVE parser assembles all views in the fixture") {
+    using namespace adobe::literals;
+    CHECK(testParse(std::filesystem::path(__FILE__).parent_path() / "default.eve") ==
+          std::vector<adobe::name_t>{"dialog"_name, "row"_name, "button"_name, "column"_name,
+                                     "button"_name});
 }
+
+TEST_CASE("EVE debug output describes empty and populated layouts") { test_print_debug(); }

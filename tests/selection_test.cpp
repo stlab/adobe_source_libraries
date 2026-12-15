@@ -7,6 +7,9 @@
 
 #include <adobe/selection.hpp>
 
+#define DOCTEST_CONFIG_IMPLEMENT_WITH_MAIN
+#include <doctest/doctest.h>
+
 #include <iostream>
 #include <iterator>
 #include <sstream>
@@ -25,46 +28,13 @@ namespace {
 /**************************************************************************************************/
 
 template <typename ForwardRange>
-void print_selection(const ForwardRange& range, const adobe::selection_t& selection) {
-    typedef typename ForwardRange::const_iterator set_const_iterator;
-    typedef typename adobe::selection_t::const_iterator selection_const_iterator;
-
-    set_const_iterator iter(boost::begin(range));
-    set_const_iterator last(boost::end(range));
-    selection_const_iterator s_iter(boost::begin(selection));
-    selection_const_iterator s_last(boost::end(selection));
-    bool inside(selection.start_selected());
-    std::stringstream selection_output;
-
-    while (iter != last) {
-        if (s_iter != s_last && iter == boost::next(boost::begin(range), *s_iter)) {
-            inside = !inside;
-
-            ++s_iter;
-        }
-
-        std::stringstream foo;
-
-        foo << *iter << ' ';
-
-        selection_output.fill(inside ? '*' : ' ');
-        selection_output.width(static_cast<std::streamsize>(foo.str().size()));
-        selection_output << (inside ? '*' : ' ');
-
-        std::cout << foo.str().c_str();
-
-        ++iter;
-    }
-
-    std::cout << std::endl << selection_output.str().c_str() << std::endl;
-
-    std::cout << adobe::size(selection) << " boundaries, " << adobe::size(selection, range)
-              << " items: [ ";
-
-    selection_copy(selection, range,
-                   std::ostream_iterator<typename ForwardRange::value_type>(std::cout, " "));
-
-    std::cout << ']' << std::endl;
+void check_selection(const ForwardRange& range,
+                     const adobe::selection_t& selection,
+                     const std::vector<typename ForwardRange::value_type>& expected) {
+    std::vector<typename ForwardRange::value_type> selected;
+    adobe::selection_copy(selection, range, std::back_inserter(selected));
+    CHECK(selected == expected);
+    CHECK(adobe::size(selection, range) == selected.size());
 }
 
 /**************************************************************************************************/
@@ -94,18 +64,18 @@ void do_split_selection(const adobe::selection_t& selection, std::size_t p,
 #endif
 /**************************************************************************************************/
 
-void test1() {
+TEST_CASE("selection converts all selected positions to indices") {
     selection_type selection(true);
     set_type set;
 
     selection_to_index_set(selection, 10, std::back_inserter<set_type>(set));
 
-    print_selection(set, selection);
+    check_selection(set, selection, {0, 1, 2, 3, 4, 5, 6, 7, 8, 9});
 }
 
 /**************************************************************************************************/
 
-void test2() {
+TEST_CASE("selection difference handles both representations of all elements") {
     set_type set{1, 2, 3, 4, 5};
     selection_type all_set_1(true);
     selection_type all_set_2;
@@ -116,20 +86,20 @@ void test2() {
     one_set.push_back(1);
     one_set.push_back(2);
 
-    print_selection(set, adobe::selection_difference(all_set_1, one_set));
-    print_selection(set, adobe::selection_difference(all_set_2, one_set));
+    check_selection(set, adobe::selection_difference(all_set_1, one_set), {1, 3, 4, 5});
+    check_selection(set, adobe::selection_difference(all_set_2, one_set), {1, 3, 4, 5});
 
     all_set_1.invert();
     all_set_2.invert();
     one_set.invert();
 
-    print_selection(set, adobe::selection_difference(one_set, all_set_1));
-    print_selection(set, adobe::selection_difference(one_set, all_set_2));
+    check_selection(set, adobe::selection_difference(one_set, all_set_1), {1, 3, 4, 5});
+    check_selection(set, adobe::selection_difference(one_set, all_set_2), {1, 3, 4, 5});
 }
 
 /**************************************************************************************************/
 
-void test3() {
+TEST_CASE("selection intersection preserves selected values") {
     set_type set{1, 2, 3, 4, 5};
     selection_type all_set_1(true);
     selection_type all_set_2;
@@ -140,18 +110,18 @@ void test3() {
     one_set.push_back(1);
     one_set.push_back(2);
 
-    print_selection(set, adobe::selection_intersection(all_set_1, one_set));
-    print_selection(set, adobe::selection_intersection(all_set_2, one_set));
+    check_selection(set, adobe::selection_intersection(all_set_1, one_set), {2});
+    check_selection(set, adobe::selection_intersection(all_set_2, one_set), {2});
 
     one_set.invert();
 
-    print_selection(set, adobe::selection_intersection(all_set_1, one_set));
-    print_selection(set, adobe::selection_intersection(all_set_2, one_set));
+    check_selection(set, adobe::selection_intersection(all_set_1, one_set), {1, 3, 4, 5});
+    check_selection(set, adobe::selection_intersection(all_set_2, one_set), {1, 3, 4, 5});
 }
 
 /**************************************************************************************************/
 
-void test4() {
+TEST_CASE("selection union handles all and empty selections") {
     set_type set{1, 2, 3, 4, 5};
     selection_type all_set_1(true);
     selection_type all_set_2;
@@ -162,20 +132,20 @@ void test4() {
     one_set.push_back(1);
     one_set.push_back(2);
 
-    print_selection(set, adobe::selection_union(all_set_1, one_set));
-    print_selection(set, adobe::selection_union(all_set_2, one_set));
+    check_selection(set, adobe::selection_union(all_set_1, one_set), {1, 2, 3, 4, 5});
+    check_selection(set, adobe::selection_union(all_set_2, one_set), {1, 2, 3, 4, 5});
 
     all_set_1.invert();
     all_set_2.invert();
     one_set.invert();
 
-    print_selection(set, adobe::selection_union(all_set_1, one_set));
-    print_selection(set, adobe::selection_union(all_set_2, one_set));
+    check_selection(set, adobe::selection_union(all_set_1, one_set), {1, 3, 4, 5});
+    check_selection(set, adobe::selection_union(all_set_2, one_set), {1, 3, 4, 5});
 }
 
 /**************************************************************************************************/
 
-void test5() {
+TEST_CASE("selection symmetric difference preserves the complement") {
     set_type set{1, 2, 3, 4, 5};
     selection_type all_set_1(true);
     selection_type all_set_2;
@@ -186,15 +156,15 @@ void test5() {
     one_set.push_back(1);
     one_set.push_back(2);
 
-    print_selection(set, adobe::selection_symmetric_difference(all_set_1, one_set));
-    print_selection(set, adobe::selection_symmetric_difference(all_set_2, one_set));
+    check_selection(set, adobe::selection_symmetric_difference(all_set_1, one_set), {1, 3, 4, 5});
+    check_selection(set, adobe::selection_symmetric_difference(all_set_2, one_set), {1, 3, 4, 5});
 
     all_set_1.invert();
     all_set_2.invert();
     one_set.invert();
 
-    print_selection(set, adobe::selection_symmetric_difference(all_set_1, one_set));
-    print_selection(set, adobe::selection_symmetric_difference(all_set_2, one_set));
+    check_selection(set, adobe::selection_symmetric_difference(all_set_1, one_set), {1, 3, 4, 5});
+    check_selection(set, adobe::selection_symmetric_difference(all_set_2, one_set), {1, 3, 4, 5});
 }
 
 /**************************************************************************************************/
@@ -202,29 +172,5 @@ void test5() {
 } // namespace
 
 /**************************************************************************************************/
-
-int main() {
-    std::cout << "test1:" << std::endl;
-    test1();
-    std::cout << "\n";
-
-    std::cout << "test2:" << std::endl;
-    test2();
-    std::cout << "\n";
-
-    std::cout << "test3:" << std::endl;
-    test3();
-    std::cout << "\n";
-
-    std::cout << "test4:" << std::endl;
-    test4();
-    std::cout << "\n";
-
-    std::cout << "test5:" << std::endl;
-    test5();
-    std::cout << "\n";
-
-    return 0;
-}
 
 /**************************************************************************************************/

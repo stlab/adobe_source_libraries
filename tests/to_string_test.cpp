@@ -112,7 +112,6 @@ std::string asl_to_string_v1(const test_t& test) {
 std::string asl_to_string(const test_t& test) { return adobe::to_string(test.value_m); }
 
 std::string std_to_chars(const test_t& test) {
-#if __cpp_lib_to_chars >= 201611L
     std::array<char, 64> str;
     if (auto [ptr, ec] = std::to_chars(str.data(), str.data() + str.size(), test.value_m);
         ec == std::errc()) {
@@ -121,9 +120,6 @@ std::string std_to_chars(const test_t& test) {
     } else {
         return std::make_error_code(ec).message();
     }
-#else
-    return "unavailable";
-#endif
 }
 
 std::string any_regular_serialization(const test_t& test) {
@@ -155,7 +151,6 @@ std::size_t test_suite(std::string (*convert)(const test_t& test), const char* l
 /******************************************************************************/
 
 TEST_CASE("serialization_test_suite") {
-#if __cpp_lib_to_chars >= 201611L
     std::cout << "INFO: `to_chars` is available\n";
 
 #if defined(ADOBE_COMPILER_MSVC) && ADOBE_COMPILER_MSVC
@@ -164,12 +159,6 @@ TEST_CASE("serialization_test_suite") {
     constexpr auto to_string_match_count_k = 9;
 #endif // defined(ADOBE_COMPILER_MSVC) && ADOBE_COMPILER_MSVC
     constexpr std::size_t to_chars_match_count_k = 6;
-#else
-    std::cout << "INFO: `to_chars` is NOT available\n";
-
-    constexpr auto to_string_match_count_k = 9;
-    constexpr auto to_chars_match_count_k = 0;
-#endif
 
     CHECK_EQ(test_suite(&asl_to_string_v1<true>, "adobe::to_string (precise)"), 3u);
 

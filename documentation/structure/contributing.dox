@@ -73,7 +73,7 @@ When a chunk of code passes review, the approved ASL review developer will integ
 Code formatting is a highly-debated issue between programmers. Adobe is no stranger to many seasoned developers having widely differing formatting styles and preferences. Please try to keep the format of submitted code in line with the rest of the project. We request code submissions to have as close to the same format as what is already present in the code base. Granted, there are inconsistencies in the code base already- we are trying to keep it to a minimum going forward.
 
 \par
-All new code submitted to ASL should have a compiling, linking and successfully executable test in the <code>//{depot}/adobe/test/</code> directory.
+All new code submitted to ASL should include a passing doctest regression test in the <code>tests/</code> directory.
 
 \par
 All source files (code and documentation) should be named only with lowercase, 7-bit ASCII alphanumeric characters and the underscore ('_') character (<code>[0-9a-z\_]</code>). This is to ensure maximum cross-platform, cross-locale compatibility.

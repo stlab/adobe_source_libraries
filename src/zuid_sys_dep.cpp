@@ -6,8 +6,6 @@
 
 /**************************************************************************************************/
 
-#include <boost/version.hpp>
-
 #include <chrono>
 #include <cstring>
 #include <mutex>
@@ -226,14 +224,8 @@ void get_system_time(uuid_time_t* uuid_time) {
     //                      It would be nice if it was one on the microsec_clock.
 
     boost::posix_time::ptime then(boost::gregorian::date(1585, boost::date_time::Oct, 15));
-#if BOOST_VERSION < 103300
-    boost::posix_time::ptime now(
-        boost::date_time::second_clock<boost::gregorian::date,
-                                       boost::posix_time::ptime>::universal_time());
-#else
     boost::posix_time::ptime now(
         boost::date_time::second_clock<boost::posix_time::ptime>::universal_time());
-#endif
     *uuid_time = static_cast<uuid_time_t>((now - then).total_nanoseconds() /
                                           boost::posix_time::time_duration::ticks_per_second());
 }

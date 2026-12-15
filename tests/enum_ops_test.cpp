@@ -9,8 +9,7 @@
 
 #include <doctest/doctest.h>
 
-#include <adobe/enum_ops.hpp>
-
+#include <stlab/enum_ops.hpp>
 
 enum Number {
     num_neg_one = -1,
@@ -37,9 +36,9 @@ enum class Num : int {
     num_7 = 7
 };
 
-auto adobe_enable_bitmask_enum(Views) -> std::true_type;
+auto stlab_enable_bitmask_enum(Views) -> std::true_type;
 
-ADOBE_DEFINE_BITSET_OPS(Number)
+auto stlab_enable_bitmask_enum(Number) -> std::true_type;
 
 TEST_CASE("enum_bitset_ops") {
     Number x;
@@ -85,9 +84,8 @@ TEST_CASE("enumclass_bitset_ops") {
     CHECK((x & Views::Preview) != Views::Preview);
 }
 
-
-ADOBE_DEFINE_ARITHMETIC_OPS(Number)
-auto adobe_enable_arithmetic_enum(Num) -> std::true_type;
+auto stlab_enable_arithmetic_enum(Number) -> std::true_type;
+auto stlab_enable_arithmetic_enum(Num) -> std::true_type;
 
 TEST_CASE("enum_arith_ops") {
     Number x;

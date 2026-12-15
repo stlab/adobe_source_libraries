@@ -16,7 +16,6 @@
 #ifndef ADOBE_IMPLEMENTATION_HAS_SWAP_HPP
 #define ADOBE_IMPLEMENTATION_HAS_SWAP_HPP
 
-#include <boost/detail/workaround.hpp>
 #include <boost/mpl/bool.hpp>
 
 namespace adobe {
@@ -45,11 +44,7 @@ struct has_swap_impl {
 
     BOOST_STATIC_CONSTANT(bool, value = sizeof(swap(x, x), 'x') == 1);
 
-#if BOOST_WORKAROUND(__BORLANDC__, BOOST_TESTED_AT(0x564))
-    typedef boost::mpl::bool_<has_swap_impl<T>::value> type;
-#else
     typedef boost::mpl::bool_<value> type;
-#endif
 };
 } // namespace has_swap_
 template <class T>

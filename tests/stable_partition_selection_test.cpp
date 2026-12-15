@@ -6,6 +6,11 @@
 /**************************************************************************************************/
 
 #include <adobe/selection.hpp>
+
+#define DOCTEST_CONFIG_IMPLEMENT_WITH_MAIN
+#include <doctest/doctest.h>
+
+#include <algorithm>
 #include <iostream>
 #include <iterator>
 #include <sstream>
@@ -81,6 +86,9 @@ void do_split_selection(const adobe::selection_t& selection, std::size_t p,
                         IteratorCategory iterator_category) {
     std::pair<selection_iterator, adobe::selection_t::difference_type> result =
         adobe::selection_find_boundary(selection, p, iterator_category);
+    const auto expected = std::lower_bound(selection.begin(), selection.end(), p);
+    CHECK(result.first == expected);
+    CHECK(result.second == std::distance(selection.begin(), expected));
 
     std::cout << p << " selection boundary " << static_cast<int>(result.second) << "; ";
 
@@ -94,7 +102,7 @@ void do_split_selection(const adobe::selection_t& selection, std::size_t p,
 
 /**************************************************************************************************/
 
-void test1() {
+TEST_CASE("selection boundaries agree for forward and random-access iterators") {
     set_type set(20);
 
     adobe::iota(set.begin(), set.end(), 0);
@@ -122,7 +130,7 @@ void test1() {
 
 /**************************************************************************************************/
 
-void test2() {
+TEST_CASE("selection stable partition retains both groups in order") {
     set_type set(20);
 
     adobe::iota(set.begin(), set.end(), 0);
@@ -140,6 +148,8 @@ void test2() {
     std::cout << std::endl;
 
     set_type::iterator middle(selection_stable_partition(selection, set));
+    CHECK(std::distance(set.begin(), middle) == 11);
+    CHECK(set == set_type{0, 1, 5, 6, 7, 8, 12, 13, 17, 18, 19, 2, 3, 4, 9, 10, 11, 14, 15, 16});
 
     selection_type selection2;
 
@@ -152,8 +162,11 @@ void test2() {
 
 /**************************************************************************************************/
 
-void test3() {
+TEST_CASE("selection stable partition about each position preserves selected values") {
+    const set_type selected{2, 3, 4, 9, 10, 11, 14, 15, 16};
+    const set_type unselected{0, 1, 5, 6, 7, 8, 12, 13, 17, 18, 19};
     for (int i(0); i != 21; ++i) {
+        CAPTURE(i);
         set_type set(20);
 
         adobe::iota(set.begin(), set.end(), 0);
@@ -169,6 +182,14 @@ void test3() {
 
         std::pair<iterator, iterator> p_range =
             adobe::selection_stable_partition_about(selection, set, i);
+        const auto split = std::lower_bound(unselected.begin(), unselected.end(), i);
+        set_type expected(unselected.begin(), split);
+        expected.insert(expected.end(), selected.begin(), selected.end());
+        expected.insert(expected.end(), split, unselected.end());
+        CHECK(set == expected);
+        CHECK(set_type(p_range.first, p_range.second) == selected);
+        CHECK(std::distance(set.begin(), p_range.first) ==
+              std::distance(unselected.begin(), split));
 
         selection_type new_selection;
 
@@ -182,7 +203,7 @@ void test3() {
 
 /**************************************************************************************************/
 
-void test4() {
+TEST_CASE("selection partition copy separates selected and unselected values") {
     set_type set(20);
 
     adobe::iota(set.begin(), set.end(), 0);
@@ -196,8 +217,13 @@ void test4() {
     selection.push_back(14);
     selection.push_back(17);
 
-    adobe::selection_partition_copy(selection, set, std::ostream_iterator<int>(std::cout, "b "),
-                                    std::ostream_iterator<int>(std::cout, "g "));
+    set_type unselected;
+    set_type selected;
+    adobe::selection_partition_copy(selection, set, std::back_inserter(unselected),
+                                    std::back_inserter(selected));
+    CHECK(unselected == set_type{0, 1, 5, 6, 7, 8, 12, 13, 17, 18, 19});
+    CHECK(selected == set_type{2, 3, 4, 9, 10, 11, 14, 15, 16});
+    CHECK(set == set_type{0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19});
 
     std::cout << std::endl;
 }
@@ -207,21 +233,5 @@ void test4() {
 } // namespace
 
 /**************************************************************************************************/
-
-int main() {
-    std::cout << "test1:" << std::endl;
-    test1();
-
-    std::cout << "test2:" << std::endl;
-    test2();
-
-    std::cout << "test3:" << std::endl;
-    test3();
-
-    std::cout << "test4:" << std::endl;
-    test4();
-
-    return 0;
-}
 
 /**************************************************************************************************/

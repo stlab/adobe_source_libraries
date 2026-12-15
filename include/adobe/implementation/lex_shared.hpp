@@ -20,20 +20,12 @@
 #include <adobe/string.hpp>
 
 #include <array>
+#include <cctype>
 #include <cstdio>
 #include <functional>
 #include <iostream>
 
 /**************************************************************************************************/
-
-#ifdef BOOST_MSVC
-namespace std {
-using ::isalnum;
-using ::isalpha;
-using ::isdigit;
-using ::isspace;
-} // namespace std
-#endif
 
 /**************************************************************************************************/
 
@@ -257,9 +249,7 @@ void lex_base_t<S, E>::skip_white_space() {
 
 /**************************************************************************************************/
 
-#if 0
-#pragma mark -
-#endif
+// MARK: -
 
 /**************************************************************************************************/
 namespace implementation {

@@ -39,9 +39,6 @@
 #include <adobe/algorithm/other_of.hpp>
 #include <adobe/algorithm/partition.hpp>
 #include <adobe/algorithm/permutation.hpp>
-#if !ADOBE_IS_DEPRECATED_ERROR(100039)
-#include <adobe/algorithm/pin.hpp>
-#endif
 #include <adobe/algorithm/reduce.hpp>
 #include <adobe/algorithm/remove.hpp>
 #include <adobe/algorithm/replace.hpp>

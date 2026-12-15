@@ -5,7 +5,8 @@
 */
 /**************************************************************************************************/
 
-#include <cmath>
+#include <numbers>
+#include <sstream>
 
 #define DOCTEST_CONFIG_IMPLEMENT_WITH_MAIN
 #include <doctest/doctest.h>
@@ -22,29 +23,34 @@ TEST_CASE("serializable") {
     using namespace adobe;
     using namespace adobe::literals;
 
-    std::cout << serializable_t(42) << '\n';
-    std::cout << serializable_t(bool()) << '\n';
-    std::cout << serializable_t(true) << '\n';
-    std::cout << serializable_t(dictionary_t()) << '\n';
-    std::cout << serializable_t(M_PI) << '\n';
-    std::cout << serializable_t(empty_t()) << '\n';
-    std::cout << serializable_t(name_t()) << '\n';
-    std::cout << serializable_t(name_t("name_t")) << '\n';
-    std::cout << serializable_t("const char*") << '\n';
-    std::cout << serializable_t(std::string("std::string")) << '\n';
-    std::cout << serializable_t(array_t()) << '\n';
+    std::ostringstream output;
+    output << serializable_t(42) << '\n';
+    output << serializable_t(bool()) << '\n';
+    output << serializable_t(true) << '\n';
+    output << serializable_t(dictionary_t()) << '\n';
+    output << serializable_t(std::numbers::pi) << '\n';
+    output << serializable_t(empty_t()) << '\n';
+    output << serializable_t(name_t()) << '\n';
+    output << serializable_t(name_t("name_t")) << '\n';
+    output << serializable_t("const char*") << '\n';
+    output << serializable_t(std::string("std::string")) << '\n';
+    output << serializable_t(array_t()) << '\n';
 
     dictionary_t dict;
 
     dict["key"_name].assign("value");
 
-    std::cout << serializable_t(std::cref(dict)) << '\n';
+    output << serializable_t(std::cref(dict)) << '\n';
 
     array_t array;
 
     push_back(array, "value");
 
-    std::cout << serializable_t(std::cref(array)) << '\n';
+    output << serializable_t(std::cref(array)) << '\n';
+    CHECK(output.str().starts_with("42\nfalse\ntrue\n"));
+    CHECK(output.str().find("name_t") != std::string::npos);
+    CHECK(output.str().find("const char*") != std::string::npos);
+    CHECK(output.str().find("std::string") != std::string::npos);
 }
 
 /**************************************************************************************************/

@@ -280,14 +280,6 @@ struct name_t : boost::totally_ordered<name_t, name_t> {
         bool operator()(const name_t& x, const name_t& y) const { return x.ptr_m < y.ptr_m; }
     };
 
-    /**
-        Deprecated. Use `fast_compare{}` instead.
-    */
-    [[deprecated("use `fast_compare{}` instead")]] static inline bool fast_sort(const name_t& x,
-                                                                                const name_t& y) {
-        return hash(x) < hash(y);
-    }
-
 private:
     friend struct std::hash<name_t>;
 

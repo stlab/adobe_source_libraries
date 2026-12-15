@@ -22,59 +22,12 @@
 
 namespace adobe {
 
-#if ASL_CPP_VERSION_LESS_THAN(20)
-
-/**************************************************************************************************/
-
-namespace implementation {
-
-/**************************************************************************************************/
-
-template <class>
-struct sfinae_true : std::true_type {};
-
-// test_stream_insertion is a modification of http://stackoverflow.com/a/9154394
-
-template <class T, class Stream>
-static auto test_stream_insertion(int)
-    -> sfinae_true<decltype(std::declval<Stream>() << std::declval<T>())>;
-
-template <class, class>
-static auto test_stream_insertion(long) -> std::false_type;
-
-/**************************************************************************************************/
-
-} // namespace implementation
-
-/**************************************************************************************************/
-
-template <class T, class Stream>
-struct has_stream_insertion : decltype(implementation::test_stream_insertion<T, Stream>(0)) {};
-
-template <class T>
-using has_ostream_insertion = has_stream_insertion<T, std::ostream&>;
-
-/**************************************************************************************************/
-
-template <class T>
-inline typename std::enable_if<has_ostream_insertion<T>::value>::type
-ostream_insertion(std::ostream& s, const T& x) {
-    s << x;
-}
-
-template <class T>
-inline typename std::enable_if<!has_ostream_insertion<T>::value>::type
-ostream_insertion(std::ostream&, const T&) {}
-
-#else  // ASL_CPP_VERSION_LESS_THAN(20)
-
 template <class T>
 inline void ostream_insertion(std::ostream& s, const T& x) {
     if constexpr (requires { s << x; }) {
         s << x;
     }
 }
-#endif // ASL_CPP_VERSION_LESS_THAN(20)
 
 template <>
 inline void ostream_insertion<bool>(std::ostream& s, const bool& x) {

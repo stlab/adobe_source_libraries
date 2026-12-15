@@ -62,15 +62,6 @@ inline child_iterator child_end(cursor c) {
 
 /**************************************************************************************************/
 
-
-#ifdef ADOBE_HAS_CPLUS0X_CONCEPTS
-#include <concepts>
-namespace std {
-concept_map
-    RandomAccessIterator<boost::filter_iterator<filter_visible, adobe::child_iterator<cursor>>>{};
-}
-#endif
-
 /*
     REVISIT (sparent) : namespace adobe::implementation used instead of unnamed to support friend
     in eve_t.
@@ -144,43 +135,18 @@ typedef void (adobe::implementation::view_proxy_t::*apply_member_t)(::child_iter
                                                                     ::child_iterator,
                                                                     ::slice_select_t);
 
-/*
-    REVISIT (sparent) : VC 7.1 cannot handle the apply_member_t as a template parameter.
-    Unfortunate, as this form would be more efficient.
-*/
-#if 0
-template<typename BeadIterator, ::apply_member_t Apply>
-struct apply_to_children
-{
+template <typename BeadIterator, ::apply_member_t Apply>
+struct apply_to_children {
     typedef void result_type;
-    
-    explicit apply_to_children(::slice_select_t select) : select_m(select) { }
+    explicit apply_to_children(::slice_select_t select) : select_m(select) {}
 
-    void operator()(BeadIterator iter)const
-    {
+    void operator()(BeadIterator iter) const {
         ((*iter).*Apply)(::child_begin(iter.base()), ::child_end(iter.base()), select_m);
     }
 
 private:
     ::slice_select_t select_m;
 };
-#endif
-#if 1
-template <typename BeadIterator>
-struct apply_to_children {
-    typedef void result_type;
-    explicit apply_to_children(::apply_member_t apply, ::slice_select_t select)
-        : apply_m(apply), select_m(select) {}
-
-    void operator()(BeadIterator iter) {
-        ((*iter).*apply_m)(::child_begin(iter.base()), ::child_end(iter.base()), select_m);
-    }
-
-private:
-    ::apply_member_t apply_m;
-    ::slice_select_t select_m;
-};
-#endif
 
 /*
     REVISIT (sparent) : This is a quick fix for flatten - I think we could do much of what is
@@ -216,9 +182,7 @@ bool is_with(adobe::eve_t::placement_t placement, adobe::eve_t::slice_select_t s
 #endif
 /**************************************************************************************************/
 
-#if 0
-#pragma mark -
-#endif
+// MARK: -
 
 /**************************************************************************************************/
 
@@ -235,9 +199,7 @@ void set_margin(layout_attributes_t& container, int x) {
 
 /**************************************************************************************************/
 
-#if 0
-#pragma mark -
-#endif
+// MARK: -
 
 /**************************************************************************************************/
 
@@ -309,9 +271,7 @@ void eve_t::set_layout_attributes(iterator c, const layout_attributes_t& geometr
 
 /**************************************************************************************************/
 
-#if 0
-#pragma mark -
-#endif
+// MARK: -
 
 /**************************************************************************************************/
 
@@ -482,7 +442,7 @@ void eve_t::implementation_t::print_debug(std::ostream& output_stream) {
 void eve_t::implementation_t::solve(slice_select_t select) {
     adobe::for_each_position(
         postorder_range(),
-        apply_to_children<postorder_iterator>(&implementation::view_proxy_t::solve_up, select));
+        apply_to_children<postorder_iterator, &implementation::view_proxy_t::solve_up>(select));
 
     // REVISIT (sparent) : HUGE opportunities to optimize this.
 
@@ -511,9 +471,10 @@ void eve_t::implementation_t::solve(slice_select_t select) {
                 first->solve_down(::child_begin(first.base()), ::child_end(first.base()), select);
         }
 
-        adobe::for_each_position(postorder_range(),
-                                 ::apply_to_children<postorder_iterator>(
-                                     &implementation::view_proxy_t::solve_up, select));
+        adobe::for_each_position(
+            postorder_range(),
+            ::apply_to_children<postorder_iterator, &implementation::view_proxy_t::solve_up>(
+                select));
 
     } while (progress && limiter);
 
@@ -537,8 +498,9 @@ void eve_t::implementation_t::layout(slice_select_t select, int optional_length)
             optional_length ? optional_length : proxies_m.front().container_length_m[select];
     }
 
-    adobe::for_each_position(preorder_range(), apply_to_children<preorder_iterator>(
-                                                   &implementation::view_proxy_t::layout, select));
+    adobe::for_each_position(
+        preorder_range(),
+        apply_to_children<preorder_iterator, &implementation::view_proxy_t::layout>(select));
 }
 
 /**************************************************************************************************/
@@ -562,7 +524,7 @@ std::pair<int, int> eve_t::implementation_t::adjust(evaluate_options_t options, 
 
     adobe::for_each_position(
         postorder_range(),
-        apply_to_children<postorder_iterator>(&implementation::view_proxy_t::adjust, horizontal));
+        apply_to_children<postorder_iterator, &implementation::view_proxy_t::adjust>(horizontal));
 
     // solve
 
@@ -571,9 +533,10 @@ std::pair<int, int> eve_t::implementation_t::adjust(evaluate_options_t options, 
 
     // adjust outsets
 
-    adobe::for_each_position(postorder_range(),
-                             apply_to_children<postorder_iterator>(
-                                 &implementation::view_proxy_t::adjust_outsets, horizontal));
+    adobe::for_each_position(
+        postorder_range(),
+        apply_to_children<postorder_iterator, &implementation::view_proxy_t::adjust_outsets>(
+            horizontal));
 
     // flatten
 
@@ -587,7 +550,7 @@ std::pair<int, int> eve_t::implementation_t::adjust(evaluate_options_t options, 
 
     adobe::for_each_position(
         postorder_range(),
-        apply_to_children<postorder_iterator>(&implementation::view_proxy_t::adjust, vertical));
+        apply_to_children<postorder_iterator, &implementation::view_proxy_t::adjust>(vertical));
 
     // solve
 
@@ -596,9 +559,10 @@ std::pair<int, int> eve_t::implementation_t::adjust(evaluate_options_t options, 
 
     // adjust outsets
 
-    adobe::for_each_position(postorder_range(),
-                             apply_to_children<postorder_iterator>(
-                                 &implementation::view_proxy_t::adjust_outsets, vertical));
+    adobe::for_each_position(
+        postorder_range(),
+        apply_to_children<postorder_iterator, &implementation::view_proxy_t::adjust_outsets>(
+            vertical));
 
     // flatten
 
@@ -614,9 +578,7 @@ std::pair<int, int> eve_t::implementation_t::adjust(evaluate_options_t options, 
 
 /**************************************************************************************************/
 
-#if 0
-#pragma mark -
-#endif
+// MARK: -
 
 /**************************************************************************************************/
 
@@ -1853,9 +1815,7 @@ bool view_proxy_t::solve_down_cross(::child_iterator first, ::child_iterator las
 
 /**************************************************************************************************/
 
-#if 0
-#pragma mark -
-#endif
+// MARK: -
 
 /**************************************************************************************************/
 

@@ -11,7 +11,11 @@
 
 #include <adobe/config.hpp>
 
-#include <adobe/container/std_fwd.hpp>
+#include <deque>
+#include <list>
+#include <map>
+#include <set>
+#include <vector>
 
 /**************************************************************************************************/
 

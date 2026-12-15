@@ -16,14 +16,6 @@
 #include <algorithm>
 #include <functional>
 
-
-#if ADOBE_HAS_CPLUS0X_CONCEPTS
-
-namespace std {
-concept_map CopyConstructible<pair<const unsigned char*, const unsigned char*>> {}
-} // namespace std
-
-#endif
 /**************************************************************************************************/
 
 namespace adobe {

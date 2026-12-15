@@ -11,14 +11,13 @@
 
 #include <doctest/doctest.h>
 
-#include <adobe/enum_ops.hpp>
-
+#include <stlab/enum_ops.hpp>
 
 enum A { min_a = INT_MIN, max_a = INT_MAX };
 enum B { min_b = INT_MIN, max_b = INT_MAX };
 
-ADOBE_DEFINE_ARITHMETIC_OPS(A)
-ADOBE_DEFINE_ARITHMETIC_OPS(B)
+auto stlab_enable_arithmetic_enum(A) -> std::true_type;
+auto stlab_enable_arithmetic_enum(B) -> std::true_type;
 
 TEST_CASE("strongly_typed_ints") {
     A a(1);

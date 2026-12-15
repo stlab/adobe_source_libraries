@@ -11,6 +11,9 @@
 
 #include <boost/lexical_cast.hpp>
 
+#define DOCTEST_CONFIG_IMPLEMENT_WITH_MAIN
+#include <doctest/doctest.h>
+
 #include <exception>
 #include <functional>
 #include <iostream>
@@ -97,39 +100,19 @@ bool run_test(const adobe::token_range_t& document, const adobe::line_position_t
 
 } // anonymous namespace
 
-int main() {
-    bool success = true;
+TEST_CASE("XML parser evaluates addition") {
+    CHECK(run_test(adobe::static_token_range(test_document_1),
+                   adobe::line_position_t("test document 1")));
+}
 
-    try {
-        adobe::token_range_t document;
-        adobe::line_position_t line_position;
-        bool test_passed;
+TEST_CASE("XML parser evaluates multiplication") {
+    CHECK(run_test(adobe::static_token_range(test_document_2),
+                   adobe::line_position_t("test document 2")));
+}
 
-        // REVISIT - this repetitive pattern screams out to be refactored
-
-        document = adobe::static_token_range(test_document_1);
-        line_position = adobe::line_position_t("test document 1");
-        test_passed = run_test(document, line_position);
-        std::cout << "XML Test 1 " << (test_passed ? "passed" : "failed") << std::endl;
-        success = success && test_passed;
-
-        document = adobe::static_token_range(test_document_2);
-        line_position = adobe::line_position_t("test document 2");
-        test_passed = run_test(document, line_position);
-        std::cout << "XML Test 2 " << (test_passed ? "passed" : "failed") << std::endl;
-        success = success && test_passed;
-
-        document = adobe::static_token_range(test_document_3);
-        line_position = adobe::line_position_t("test document 3");
-        test_passed = run_test(document, line_position);
-        std::cout << "XML Test 3 " << (test_passed ? "passed" : "failed") << std::endl;
-        success = success && test_passed;
-    } catch (const std::exception& e) {
-        std::cout << "Caught exception: '" << e.what() << "'" << std::endl;
-        success = false;
-    }
-
-    return (success ? 0 : 1);
+TEST_CASE("XML parser evaluates nested expressions") {
+    CHECK(run_test(adobe::static_token_range(test_document_3),
+                   adobe::line_position_t("test document 3")));
 }
 
 namespace {

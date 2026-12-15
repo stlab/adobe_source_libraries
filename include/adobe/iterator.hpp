@@ -10,11 +10,6 @@
 
 #include <adobe/config.hpp>
 
-/*
-    NOTE (sparent) : GCC 3.1 defines std::distance in <algorithm> instead of <iterator> so we go
-    ahead and include both here to work around the issue.
-*/
-
 #include <algorithm>
 #include <cassert>
 #include <iterator>

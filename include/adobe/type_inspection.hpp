@@ -96,7 +96,6 @@ struct type_or_default {
     typedef typename if_has_type<has_type_type<T>::value, T, Default>::type type;
 };
 
-
 /*!
 \ingroup inspection
 
@@ -111,35 +110,21 @@ Internally it defines a template class, thus it must be used only at global, nam
 scope.
 See ADOBE_HAS_MEMBER
 */
-/**
-**	Visual Studio 8.0 and lower can't handle the template version
-**  not sure about 9.0 (yet)
-*/
-#if _MSC_VER <= 1400
-#define ADOBE_HAS_MEMBER_IMPL(Member)                                                              \
-    template <class Class>                                                                         \
-    struct has_member##Member {                                                                    \
-        __if_exists(Class::Member) { static const bool value = true; }                             \
-        __if_not_exists(Class::Member) { static const bool value = false; }                        \
-    }
-#else
-
 namespace detail {
 template <size_t>
 struct member_test_helper {};
 } // namespace detail
 
-#define ADOBE_HAS_MEMBER_IMPL(MemberInQuestion)                                                    \
-    template <class Class>                                                                         \
-    struct has_member##MemberInQuestion {                                                          \
-        template <class T##MemberInQuestion>                                                       \
-        static adobe::detail::yes_struct SFINAE(                                                   \
-            adobe::detail::member_test_helper<sizeof(&T##MemberInQuestion::MemberInQuestion)>*);   \
-        template <class>                                                                           \
-        static adobe::detail::no_struct SFINAE(...);                                               \
-        static const bool value = sizeof(SFINAE<Class>(0)) == sizeof(adobe::detail::yes_struct);   \
+#define ADOBE_HAS_MEMBER_IMPL(MemberInQuestion)                                                  \
+    template <class Class>                                                                       \
+    struct has_member##MemberInQuestion {                                                        \
+        template <class T##MemberInQuestion>                                                     \
+        static adobe::detail::yes_struct SFINAE(                                                 \
+            adobe::detail::member_test_helper<sizeof(&T##MemberInQuestion::MemberInQuestion)>*); \
+        template <class>                                                                         \
+        static adobe::detail::no_struct SFINAE(...);                                             \
+        static const bool value = sizeof(SFINAE<Class>(0)) == sizeof(adobe::detail::yes_struct); \
     }
-#endif
 
 /*!
 \ingroup inspection
