@@ -10,9 +10,9 @@
 #ifndef ADOBE_TYPE_INSPECTION_HPP
 #define ADOBE_TYPE_INSPECTION_HPP
 
+#include <cstddef>
 
 namespace adobe {
-
 
 namespace detail {
 struct yes_struct {
@@ -111,7 +111,7 @@ scope.
 See ADOBE_HAS_MEMBER
 */
 namespace detail {
-template <size_t>
+template <std::size_t>
 struct member_test_helper {};
 } // namespace detail
 
@@ -234,7 +234,6 @@ Also, make sure the 2 macros are in the same namespace!
     }
 
 #define ADOBE_HAS_TEMPLATE3(C, TemplateInQuestion) has_template3##TemplateInQuestion<C>::value
-
 
 } // namespace adobe
 

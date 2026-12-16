@@ -467,6 +467,8 @@ public:
 
     forest_const_iterator(const forest_const_iterator& x) : node_m(x.node_m), edge_m(x.edge_m) {}
 
+    forest_const_iterator& operator=(const forest_const_iterator&) = default;
+
     forest_const_iterator(const forest_iterator<T>& x) : node_m(x.node_m), edge_m(x.edge_m) {}
 
     std::size_t edge() const { return edge_m; }

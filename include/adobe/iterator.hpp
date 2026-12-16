@@ -52,6 +52,8 @@ public:
 
     counting_output_iterator(const counting_output_iterator& x) : count_m(x.count_m) {}
 
+    counting_output_iterator& operator=(const counting_output_iterator&) = default;
+
     size_type count() const { return count_m; }
 
     template <typename T>

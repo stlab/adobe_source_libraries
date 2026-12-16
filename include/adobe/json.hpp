@@ -325,17 +325,20 @@ private:
         f += bytes_to_write;
 
         switch (bytes_to_write) { /* note: everything falls through. */
-        case 4:
-            *--f = static_cast<char>((x | mark) & mask);
-            x >>= 6;
-        case 3:
-            *--f = static_cast<char>((x | mark) & mask);
-            x >>= 6;
-        case 2:
-            *--f = static_cast<char>((x | mark) & mask);
-            x >>= 6;
-        case 1:
-            *--f = static_cast<char>(x | first_mark[bytes_to_write]);
+            case 4:
+                *--f = static_cast<char>((x | mark) & mask);
+                x >>= 6;
+                [[fallthrough]];
+            case 3:
+                *--f = static_cast<char>((x | mark) & mask);
+                x >>= 6;
+                [[fallthrough]];
+            case 2:
+                *--f = static_cast<char>((x | mark) & mask);
+                x >>= 6;
+                [[fallthrough]];
+            case 1:
+                *--f = static_cast<char>(x | first_mark[bytes_to_write]);
         }
 
         return f + bytes_to_write;

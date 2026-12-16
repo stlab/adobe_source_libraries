@@ -225,7 +225,7 @@ private:
                   << toroid_m.column_index_of(toroid_m.down_of(c)) << ">" << std::endl;
         --tab_count_m;
 #endif
-    };
+    }
 
     byte_toroid_t toroid_m;
     std::vector<toroid_node_t*> output_m;

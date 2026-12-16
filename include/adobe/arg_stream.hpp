@@ -112,8 +112,9 @@ static bool eof_check(ArgStream& as) {
     return as.eof();
 }
 
-template <class ArgStream, std::enable_if_t<!traits<ArgStream>::has_eof_memberfunction>* dummy = nullptr>
-static bool eof_check(ArgStream& as) {
+template <class ArgStream,
+          std::enable_if_t<!traits<ArgStream>::has_eof_memberfunction>* dummy = nullptr>
+static bool eof_check(ArgStream&) {
     return false;
 }
 
@@ -434,13 +435,13 @@ struct with_transform {
     bool eof() { return detail::eof_check(argstream); }
 
     template <typename R>
-    R transforming_get(std::enable_if<has_transform<Transformer, R>::value>* dummy = nullptr) {
+    R transforming_get(std::enable_if<has_transform<Transformer, R>::value>* = nullptr) {
         typedef typename Transformer::template arg_stream_inverse_lookup<R>::type Rfrom;
         return transformer.template arg_stream_transform<R>(
             arg_stream::get_next_arg<Rfrom>(argstream));
     }
     template <typename R>
-    R transforming_get(std::enable_if<!has_transform<Transformer, R>::value>* dummy = nullptr) {
+    R transforming_get(std::enable_if<!has_transform<Transformer, R>::value>* = nullptr) {
         return arg_stream::get_next_arg<R>(argstream);
     }
 

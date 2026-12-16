@@ -192,8 +192,10 @@ InputIterator to_utf32(InputIterator first, InputIterator last, T& result, unico
     std::uint16_t code = static_cast<std::uint16_t>(*first);
     ++first;
 
+    result = static_cast<T>(code);
+
     if (code < 0xD800) {
-        result = static_cast<T>(code);
+        return first;
     } else if (code < 0xDC00) {
         if (first == last) {
             ADOBE_ASSERT(false && "unicode: UTF-16 lead surrogate found without trail surrogate");
@@ -210,7 +212,6 @@ InputIterator to_utf32(InputIterator first, InputIterator last, T& result, unico
     } else {
         ADOBE_ASSERT(!(code < 0xE000) &&
                      "unicode: UTF-16 trail surrogate found without lead surrogate");
-        result = static_cast<T>(code);
     }
 
     return first;

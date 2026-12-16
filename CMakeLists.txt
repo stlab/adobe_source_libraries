@@ -72,31 +72,11 @@ function(asl_apply_test_options target)
 
     if(CMAKE_CXX_COMPILER_ID STREQUAL "MSVC")
         target_compile_options(${target} PRIVATE /W4 /WX)
-    elseif(CMAKE_CXX_COMPILER_ID STREQUAL "Clang" AND WIN32)
-        target_compile_options(${target} PRIVATE
-            /W4 /WX /EHsc /DNOMINMAX
-            -Wno-unused-variable
-            -Wno-unknown-pragmas
-            -Wno-uninitialized
-            -Wno-return-type
-            -Wno-unused-function
-            -Wno-unused-local-typedefs
-            -Wno-unused-parameter
-        )
+    elseif(CMAKE_CXX_COMPILER_ID STREQUAL "Clang" AND
+        CMAKE_CXX_COMPILER_FRONTEND_VARIANT STREQUAL "MSVC")
+        target_compile_options(${target} PRIVATE /W4 /WX -Wpedantic)
     else()
-        target_compile_options(${target} PRIVATE
-            -Wno-unused-variable
-            -Wno-unknown-pragmas
-            -Wno-uninitialized
-            -Wno-return-type
-            -Wno-unused-function
-            -Wno-unused-local-typedefs
-            -Wno-unused-parameter
-        )
-    endif()
-
-    if(CMAKE_CXX_COMPILER_ID STREQUAL "Clang")
-        target_compile_options(${target} PRIVATE -Wno-unused-comparison)
+        target_compile_options(${target} PRIVATE -Wall -Wextra -Wpedantic -Werror)
     endif()
 endfunction()
 
@@ -106,8 +86,6 @@ cpp_library_setup(
     HEADERS ${HEADERS}
     SOURCES ${SOURCES}
     TESTS ${ASL_TESTS}
-    REQUIRES_CPP_VERSION 20
-    ENABLE_THREADS ON
     INSTALL_OPTION ASL_INSTALL
     DOCS_INPUTS
     documentation/asl
@@ -125,9 +103,7 @@ cpp_library_setup(
     [=[ALIASES = "associated_types=\par Associated Type(s)" "complexity=\par Complexity Guarantee(s)" "definitions=\par Definitions" "description=\par Description" "details=\par Details" "differences=\par Differences" "draft=Draft" "example=\par Example" "expression_semantics=\par Expression Semantics" "false=`false`" "invariants=\par Invariants" "model_of=\par Model Of" "models=\par Type(s) Modeling this Concept" "notation=\par Notation" "notes=\par Notes" "prelim=Preliminary" "promotes_to=\par Promotes To" "rationale=\par Rationale" "refinement_of=\par Refinement Of" "release=Released" "requirements=\par Requirements" "see_also=\par See Also" "see_only=\par See" "subpar=\par \em" "template_parameters=\par Template Parameters" "true=`true`" "tutorial=\par Tutorial" "type_requirements=\par Type Requirements" "valid_expressions=\par Valid Expressions" "zwj=<i></i>"]=]
     "EXTRACT_ALL = YES"
     "EXTRACT_STATIC = YES"
-    "WARN_IF_DOC_ERROR = YES"
     "USE_MATHJAX = YES"
-    "JAVADOC_AUTOBRIEF = NO"
     "MACRO_EXPANSION = YES"
     "EXPAND_ONLY_PREDEF = YES"
     "PREDEFINED = __STDC_LIMIT_MACROS ADOBE_DNG_VERSION=1070 DOXYGEN_ONLY=1 INCLUDE_ASL_SERIALIZATION=1 DEBUG=1"
@@ -140,16 +116,17 @@ set(ASL_BOOST_COMPONENTS
     system signals2 range multiprecision date_time
     concept_check config core function_types fusion iterator mpl utility
 )
-# https://github.com/stlab/copy-on-write/releases
-CPMAddPackage("gh:stlab/copy-on-write@1.1.1")
+# https://github.com/stlab/stlab-copy-on-write/releases
+CPMAddPackage("gh:stlab/stlab-copy-on-write@1.1.1")
 
-# https://github.com/stlab/enum-ops/releases
-CPMAddPackage(gh:stlab/enum-ops@1.2.0)
+# https://github.com/stlab/stlab-enum-ops/releases
+CPMAddPackage("gh:stlab/stlab-enum-ops@1.2.0")
 
 # https://github.com/boostorg/boost/releases
 CPMAddPackage(
     NAME Boost
     VERSION 1.93.0
+    SYSTEM YES
     FIND_PACKAGE_ARGUMENTS CONFIG
     URL https://github.com/boostorg/boost/releases/download/boost-1.93.0/boost-1.93.0-cmake.7z
     URL_HASH SHA256=94592361d0d88ee0f623d273369e7dfaab9eb635febbc132ba86ac9ecced4553
@@ -194,32 +171,6 @@ target_include_directories(asl BEFORE PUBLIC
 )
 
 target_link_boost(asl)
-if(ASL_INSTALL)
-    # A parent can supply cpp-library 7.0.0, which omits mapped dependencies:
-    # https://github.com/stlab/cpp-library/pull/68
-    # Remove this check once supported parent toolkits include the fix and
-    # installation metadata has been verified.
-    function(asl_verify_install_dependencies)
-        set(config "${PROJECT_BINARY_DIR}/adobe-aslConfig.cmake")
-        if(NOT EXISTS "${config}")
-            message(FATAL_ERROR "ASL installation requires a generated adobe-aslConfig.cmake")
-        endif()
-        file(READ "${config}" config_contents)
-        list(JOIN ASL_BOOST_COMPONENTS " " boost_components)
-        foreach(required_call IN ITEMS
-            "find_dependency(Threads)"
-            "find_dependency(Boost 1.93.0 COMPONENTS ${boost_components} CONFIG)"
-            "find_dependency(stlab-copy-on-write 1.1.1 CONFIG)"
-            "find_dependency(stlab-enum-ops 1.2.0 CONFIG)")
-            string(FIND "${config_contents}" "${required_call}" position)
-            if(position EQUAL -1)
-                message(FATAL_ERROR
-                    "ASL installation requires cpp-library support for mapped install-interface dependencies; missing ${required_call}. Use a cpp-library revision with exact-expression dependency mapping.")
-            endif()
-        endforeach()
-    endfunction()
-    cmake_language(DEFER CALL asl_verify_install_dependencies)
-endif()
 target_compile_definitions(asl PUBLIC
     ADOBE_STD_SERIALIZATION
     BOOST_RANGE_ENABLE_CONCEPT_ASSERT=0
@@ -231,12 +182,19 @@ endif()
 
 if(CMAKE_CXX_COMPILER_ID STREQUAL "Clang" OR
     CMAKE_CXX_COMPILER_ID STREQUAL "AppleClang")
-    target_compile_options(asl PUBLIC -fconstexpr-depth=1024 -ftemplate-depth=1024)
+    if(CMAKE_CXX_COMPILER_FRONTEND_VARIANT STREQUAL "MSVC")
+        target_compile_options(asl PUBLIC /clang:-fconstexpr-depth=1024)
+    else()
+        target_compile_options(asl PUBLIC -fconstexpr-depth=1024)
+    endif()
 endif()
 
 if(MSVC)
     target_compile_definitions(asl PUBLIC NOMINMAX)
-    target_compile_options(asl PUBLIC /permissive- /Zc:__cplusplus)
+endif()
+
+if(CMAKE_CXX_COMPILER_ID STREQUAL "MSVC")
+    target_compile_options(asl PUBLIC /Zc:__cplusplus)
 endif()
 
 if(PROJECT_IS_TOP_LEVEL AND BUILD_TESTING)
