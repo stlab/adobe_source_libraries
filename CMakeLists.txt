@@ -1,135 +1,195 @@
 cmake_minimum_required(VERSION 3.29)
 include(cmake/CPM.cmake)
 
-# Add cpp-library for set version
-# [DEPENDENCY] https://github.com/stlab/cpp-library
-# CPMAddPackage(
-#     NAME cpp-library
-#     SOURCE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../cpp-library"
-# )
-CPMAddPackage("gh:stlab/cpp-library@7.0.0")
-include(${cpp-library_SOURCE_DIR}/cpp-library.cmake)
+CPMAddPackage("gh:stlab/cpp-library@7.2.0")
+include("${cpp-library_SOURCE_DIR}/cpp-library.cmake")
+cpp_library_enable_dependency_tracking()
 
-project(adobe-source-libraries CXX)
-
-cpp_library_set_version()
+project(asl CXX)
 
 ################################################################################
 
-include(FindGit)
-include(CMakeParseArguments)
+include(CTest)
 
-if(PROJECT_IS_TOP_LEVEL)
-    include(CTest)
+if((CPP_LIBRARY_CXX_CLANG_TIDY OR CMAKE_CXX_CLANG_TIDY) AND
+    CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
+    # GCC module-scan flags passed by CMake are rejected by clang-tidy:
+    # https://github.com/llvm/llvm-project/issues/108455
+    # Remove this after verifying the clang-tidy build with scanning enabled.
+    set(CMAKE_CXX_SCAN_FOR_MODULES OFF)
 endif()
 
-if(WIN32)
-    set(CMAKE_OBJECT_PATH_MAX 500)
-endif()
+file(GLOB_RECURSE HEADERS CONFIGURE_DEPENDS
+    RELATIVE "${CMAKE_CURRENT_SOURCE_DIR}/include/adobe"
+    "${CMAKE_CURRENT_SOURCE_DIR}/include/adobe/*.hpp"
+)
+file(GLOB SOURCES CONFIGURE_DEPENDS
+    RELATIVE "${CMAKE_CURRENT_SOURCE_DIR}/src"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/*.cpp"
+)
+
+set(ASL_TESTS
+    adam_smoke/adam_smoke_test.cpp
+    algorithm_clamp_test.cpp
+    algorithm_iterator_operations_test.cpp
+    algorithm_median_test.cpp
+    algorithm_minmax_test.cpp
+    algorithm_select_test.cpp
+    any_regular_serialization_test.cpp
+    any_regular_test.cpp
+    arg_stream_test.cpp
+    closed_hash_test.cpp
+    cmath_test.cpp
+    conversion_test.cpp
+    copy_on_write_test.cpp
+    enum_ops_test.cpp
+    equal_range_test.cpp
+    erase_test.cpp
+    eve_smoke/eve_smoke_test.cpp
+    expression_parser_test.cpp
+    fnv_test.cpp
+    forest_smoke_test.cpp
+    forest_test.cpp
+    functional_test.cpp
+    json_percentage_tolerance_test.cpp
+    json/json_test.cpp
+    lex_stream_test.cpp
+    lower_bound_test.cpp
+    md5/md5_test.cpp
+    n_queens_test.cpp
+    name_test.cpp
+    name_smoke_test.cpp
+    poly/poly_test.cpp
+    property_model_eval/property_model_test.cpp
+    reduction_test.cpp
+    selection_test.cpp
+    serialization_test.cpp
+    serializable/serializable_test.cpp
+    sha_smoke_test.cpp
+    sha_vectors_test.cpp
+    stable_partition_selection_test.cpp
+    to_string_test.cpp
+    unicode_test.cpp
+    virtual_machine_test.cpp
+    xml_parser_test.cpp
+    zuidgen_test.cpp
+)
+
+cpp_library_setup(
+    DESCRIPTION "Adobe Source Libraries is a collection of C++ libraries."
+    NAMESPACE adobe
+    HEADERS ${HEADERS}
+    SOURCES ${SOURCES}
+    TESTS ${ASL_TESTS}
+    INSTALL_OPTION ASL_INSTALL
+    DOCS_INPUTS
+    documentation/asl
+    documentation/doxygen_support_files
+    documentation/performance
+    documentation/structure
+    documentation/templates
+    documentation/tutorials
+    documentation/widget_lib
+    DOCS_EXCLUDE_SYMBOLS detail implementation
+    DOCS_OPTIONS
+    "EXCLUDE_PATTERNS = */implementation/*"
+    "EXAMPLE_PATH = \"${CMAKE_CURRENT_SOURCE_DIR}/documentation/examples\" \"${CMAKE_CURRENT_SOURCE_DIR}\""
+    "IMAGE_PATH = \"${CMAKE_CURRENT_SOURCE_DIR}/documentation/asl/images\" \"${CMAKE_CURRENT_SOURCE_DIR}/documentation/asl/related/images\" \"${CMAKE_CURRENT_SOURCE_DIR}/documentation/doxygen_support_files/images\" \"${CMAKE_CURRENT_SOURCE_DIR}/documentation/doxygen_support_files/include\" \"${CMAKE_CURRENT_SOURCE_DIR}/documentation/tutorials/images\""
+    [=[ALIASES = "associated_types=\par Associated Type(s)" "complexity=\par Complexity Guarantee(s)" "definitions=\par Definitions" "description=\par Description" "details=\par Details" "differences=\par Differences" "draft=Draft" "example=\par Example" "expression_semantics=\par Expression Semantics" "false=`false`" "invariants=\par Invariants" "model_of=\par Model Of" "models=\par Type(s) Modeling this Concept" "notation=\par Notation" "notes=\par Notes" "prelim=Preliminary" "promotes_to=\par Promotes To" "rationale=\par Rationale" "refinement_of=\par Refinement Of" "release=Released" "requirements=\par Requirements" "see_also=\par See Also" "see_only=\par See" "subpar=\par \em" "template_parameters=\par Template Parameters" "true=`true`" "tutorial=\par Tutorial" "type_requirements=\par Type Requirements" "valid_expressions=\par Valid Expressions" "zwj=<i></i>"]=]
+    "EXTRACT_ALL = YES"
+    "EXTRACT_STATIC = YES"
+    "USE_MATHJAX = YES"
+    "MACRO_EXPANSION = YES"
+    "EXPAND_ONLY_PREDEF = YES"
+)
 
 ################################################################################
 # Dependencies
 
-# https://github.com/stlab/copy-on-write/releases
-CPMAddPackage("gh:stlab/copy-on-write@1.1.1")
+set(ASL_BOOST_COMPONENTS
+    system signals2 range multiprecision date_time
+    concept_check config core function_types fusion iterator mpl utility
+)
+# https://github.com/stlab/stlab-copy-on-write/releases
+CPMAddPackage("gh:stlab/stlab-copy-on-write@1.1.1")
 
-# https://github.com/stlab/enum-ops/releases
-CPMAddPackage(gh:stlab/enum-ops@1.2.0)
-# CPMAddPackage(NAME enum-ops
-#     URL "${CMAKE_SOURCE_DIR}/../enum-ops"
-# )
-
-################################################################################
-
-set(CMAKE_CXX_EXTENSIONS OFF)
-if(NOT DEFINED CMAKE_CXX_STANDARD)
-    set(CMAKE_CXX_STANDARD 20)
-endif(NOT DEFINED CMAKE_CXX_STANDARD)
-
-set(CMAKE_XCODE_ATTRIBUTE_CLANG_CXX_LIBRARY "libc++")
+# https://github.com/stlab/stlab-enum-ops/releases
+CPMAddPackage("gh:stlab/stlab-enum-ops@1.2.0")
 
 # https://github.com/boostorg/boost/releases
-if(PROJECT_IS_TOP_LEVEL)
-    # Avoid Boost.Locale's CMake 4.5 source_group error in standalone builds.
-    # https://github.com/boostorg/locale/issues/274
-    # Remove this restriction after upgrading to Boost 1.93 and verifying configuration.
-    set(BOOST_INCLUDE_LIBRARIES
-        "system;signals2;range;multiprecision;date_time;test;program_options"
-        CACHE STRING "Boost libraries used by ASL")
-endif()
-
 CPMAddPackage(
     NAME Boost
-    VERSION 1.91.0-1
-    URL https://github.com/boostorg/boost/releases/download/boost-1.91.0-1/boost-1.91.0-1-cmake.7z
-    URL_HASH SHA256=29c7d4f4ac36ad853b6765d03571ea60d90286775df026b4efd9f3281131972b
-    OPTIONS
-    "BOOST_ENABLE_CMAKE ON"
-    "CMAKE_CXX_CLANG_TIDY ;"
+    VERSION 1.93.0
+    SYSTEM YES
+    FIND_PACKAGE_ARGUMENTS CONFIG
+    URL https://github.com/boostorg/boost/releases/download/boost-1.93.0/boost-1.93.0-cmake.7z
+    URL_HASH SHA256=94592361d0d88ee0f623d273369e7dfaab9eb635febbc132ba86ac9ecced4553
 )
 
-
 function(target_link_boost target)
-    target_link_libraries(${target} PUBLIC Boost::system)
-    target_link_libraries(${target} PUBLIC Boost::signals2)
-    target_link_libraries(${target} PUBLIC Boost::range)
-    target_link_libraries(${target} PUBLIC Boost::multiprecision)
-    target_link_libraries(${target} PUBLIC Boost::date_time)
-    target_link_libraries(${target} PUBLIC stlab::copy-on-write)
-    target_link_libraries(${target} PUBLIC stlab::enum-ops)
+    foreach(component IN LISTS ASL_BOOST_COMPONENTS)
+        set(install_link "$<INSTALL_INTERFACE:$<1:Boost::${component}>>")
+        cpp_library_map_dependency("${install_link}"
+            "Boost 1.93.0 CONFIG COMPONENTS ${component}")
+        target_link_libraries(${target} PUBLIC
+            "$<BUILD_INTERFACE:Boost::${component}>" "${install_link}")
+    endforeach()
+    set(install_link "$<INSTALL_INTERFACE:$<1:stlab::copy-on-write>>")
+    cpp_library_map_dependency("${install_link}" "stlab-copy-on-write 1.1.1 CONFIG")
+    target_link_libraries(${target} PUBLIC
+        "$<BUILD_INTERFACE:stlab::copy-on-write>" "${install_link}")
+    set(install_link "$<INSTALL_INTERFACE:$<1:stlab::enum-ops>>")
+    cpp_library_map_dependency("${install_link}" "stlab-enum-ops 1.2.0 CONFIG")
+    target_link_libraries(${target} PUBLIC
+        "$<BUILD_INTERFACE:stlab::enum-ops>" "${install_link}")
 endfunction(target_link_boost)
 
-function(target_link_boost_test target)
-    target_link_libraries(${target} PRIVATE Boost::unit_test_framework)
-    target_link_libraries(${target} PRIVATE Boost::program_options)
-endfunction(target_link_boost_test)
+file(MAKE_DIRECTORY "${PROJECT_BINARY_DIR}/include/adobe")
+configure_file(
+    "${PROJECT_SOURCE_DIR}/include/adobe/config.hpp.in"
+    "${PROJECT_BINARY_DIR}/include/adobe/config.hpp"
+    @ONLY
+)
 
-add_subdirectory(source)
+target_sources(asl PUBLIC
+    FILE_SET headers
+    TYPE HEADERS
+    BASE_DIRS "${PROJECT_BINARY_DIR}/include"
+    FILES "${PROJECT_BINARY_DIR}/include/adobe/config.hpp"
+)
+target_include_directories(asl BEFORE PUBLIC
+    "$<BUILD_INTERFACE:${PROJECT_BINARY_DIR}/include>"
+)
 
-if(PROJECT_IS_TOP_LEVEL AND BUILD_TESTING)
-    add_subdirectory(test)
+target_link_boost(asl)
+target_compile_definitions(asl PUBLIC
+    ADOBE_STD_SERIALIZATION
+    BOOST_RANGE_ENABLE_CONCEPT_ASSERT=0
+)
+
+if(CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
+    target_compile_definitions(asl PUBLIC ADOBE_FNV_NO_BIGINTS)
 endif()
 
-# Documentation with Doxygen
-option(BUILD_DOCS "Build documentation" OFF)
+if(CMAKE_CXX_COMPILER_ID STREQUAL "Clang" OR
+    CMAKE_CXX_COMPILER_ID STREQUAL "AppleClang")
+    if(CMAKE_CXX_COMPILER_FRONTEND_VARIANT STREQUAL "MSVC")
+        target_compile_options(asl PUBLIC /clang:-fconstexpr-depth=1024)
+    else()
+        target_compile_options(asl PUBLIC -fconstexpr-depth=1024)
+    endif()
+endif()
 
-if(BUILD_DOCS)
-    find_package(Doxygen REQUIRED)
+if(MSVC)
+    target_compile_definitions(asl PUBLIC NOMINMAX)
+endif()
 
-    # Download doxygen-awesome-css theme via CPM
-    # https://github.com/jothepro/doxygen-awesome-css
-    CPMAddPackage(
-        URI gh:jothepro/doxygen-awesome-css@2.4.2
-        DOWNLOAD_ONLY YES
-    )
-    set(AWESOME_CSS_DIR ${doxygen-awesome-css_SOURCE_DIR})
-
-    # Configure Doxyfile
-    set(DOXYFILE_IN ${CMAKE_CURRENT_SOURCE_DIR}/documentation/doxyfile.in)
-    set(DOXYFILE_OUT ${CMAKE_CURRENT_BINARY_DIR}/Doxyfile)
-
-    # Set variables for Doxyfile template
-    set(PROJECT_NAME "Adobe Source Libraries")
-    set(PROJECT_BRIEF "A collection of C++ libraries.")
-    set(PROJECT_VERSION ${PROJECT_VERSION})
-    set(INPUT_DIR "${CMAKE_CURRENT_SOURCE_DIR}")
-    set(OUTPUT_DIR "${CMAKE_CURRENT_BINARY_DIR}")
-    set(AWESOME_CSS_PATH "${AWESOME_CSS_DIR}")
-    set(CMAKE_SOURCE_DIR "${CMAKE_CURRENT_SOURCE_DIR}")
-
-    configure_file(${DOXYFILE_IN} ${DOXYFILE_OUT} @ONLY)
-
-    # Add custom target for documentation
-    add_custom_target(docs
-        COMMAND ${DOXYGEN_EXECUTABLE} ${DOXYFILE_OUT}
-        WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}
-        COMMENT "Generating API documentation with Doxygen"
-        VERBATIM
-    )
-
-    # Ensure the output directory exists
-    file(MAKE_DIRECTORY ${OUTPUT_DIR})
-
-    message(STATUS "Documentation target 'docs' configured")
-    message(STATUS "Run 'cmake --build . --target docs' to generate documentation")
+if(PROJECT_IS_TOP_LEVEL AND BUILD_TESTING)
+    foreach(test_source IN LISTS ASL_TESTS)
+        get_filename_component(test_target "${test_source}" NAME_WE)
+        if(TARGET "${test_target}")
+            target_include_directories("${test_target}" PRIVATE "${PROJECT_SOURCE_DIR}/tests/support")
+        endif()
+    endforeach()
+    add_subdirectory(tests)
 endif()

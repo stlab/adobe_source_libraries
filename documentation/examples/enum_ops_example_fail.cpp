@@ -22,8 +22,8 @@
 
 // start_of_example
 
-#include <adobe/enum_ops.hpp>
 #include <boost/detail/lightweight_test.hpp>
+#include <stlab/enum_ops.hpp>
 
 enum Foo { foo_4 = 1 << 2, foo_8 = 1 << 3 };
 
@@ -31,9 +31,9 @@ enum Bar { bar_4 = 1 << 2, bar_8 = 1 << 3 };
 
 enum Baz { baz_4 = 1 << 2, baz_8 = 1 << 3 };
 
-ADOBE_DEFINE_ARITHMETIC_OPS(Baz)
+auto stlab_enable_arithmetic_enum(Baz) -> std::true_type;
 
-// ADOBE_DEFINE_ARITHMETIC_OPS is not defined for Foo and Bar
+// Arithmetic operators are not enabled for Foo and Bar.
 
 int main() {
     Foo a(foo_4);
@@ -42,7 +42,7 @@ int main() {
 
     Baz d(baz_4);
     Baz e(baz_8);
-    Baz f(d + e); // Ok, ADOBE_DEFINE_ARITHMETIC_OPS(Baz) is defined, so d + e has type Baz
+    Baz f(d + e); // Arithmetic operators preserve the Baz type.
 
     BOOST_TEST(c);
     BOOST_TEST(f);

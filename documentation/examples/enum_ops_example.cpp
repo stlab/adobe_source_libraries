@@ -22,16 +22,16 @@
 
 // start_of_example
 
-#include <adobe/enum_ops.hpp>
 #include <boost/detail/lightweight_test.hpp>
+#include <stlab/enum_ops.hpp>
 
 enum Foo { foo_4 = 1 << 2, foo_8 = 1 << 3 };
 
 enum class Views : int { None = 0, Text = 1 << 0, Icon = 1 << 1, Preview = 1 << 2 };
 
-auto stlab_enable_bitmask_enum(E) -> std::true_type;
+auto stlab_enable_bitmask_enum(Views) -> std::true_type;
 
-ADOBE_DEFINE_BITSET_OPS(Foo)
+auto stlab_enable_bitmask_enum(Foo) -> std::true_type;
 
 int main() {
     Foo a(foo_4);

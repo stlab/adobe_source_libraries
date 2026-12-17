@@ -22,6 +22,15 @@ file we are able to reorganize the groups easily.
 */
 
 /*!
+\defgroup container Container Classes
+\ingroup containers
+*/
+
+/*!
+\defgroup testing Testing Utilities
+*/
+
+/*!
 \defgroup unicode Unicode Utilities
 \ingroup parsing
 

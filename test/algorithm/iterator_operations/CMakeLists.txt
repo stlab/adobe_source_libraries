@@ -1,1 +1,0 @@
-asl_test(BOOST NAME iterator_operations_test SOURCES iterator_operations_test.cpp)

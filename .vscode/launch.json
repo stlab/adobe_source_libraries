@@ -58,7 +58,7 @@
             "request": "launch",
             "program": "${command:cmake.launchTargetPath}",
             "args": [
-                "${workspaceFolder}/test/property_model_eval/minmax.pme"
+                "${workspaceFolder}/tests/property_model_eval/minmax.pme"
             ],
             "stopAtEntry": false,
             "cwd": "${workspaceFolder}",
@@ -79,7 +79,7 @@
             "request": "launch",
             "program": "${command:cmake.launchTargetPath}",
             "args": [
-                "${workspaceFolder}/test/property_model_eval/default.pme"
+                "${workspaceFolder}/tests/property_model_eval/default.pme"
             ],
             "stopAtEntry": false,
             "cwd": "${workspaceFolder}",
@@ -100,7 +100,7 @@
             "request": "launch",
             "program": "${command:cmake.launchTargetPath}",
             "args": [
-                "${workspaceFolder}/test/property_model_eval/pm_tut.pme"
+                "${workspaceFolder}/tests/property_model_eval/pm_tut.pme"
             ],
             "stopAtEntry": false,
             "cwd": "${workspaceFolder}",
@@ -121,7 +121,7 @@
             "request": "launch",
             "program": "${command:cmake.launchTargetPath}",
             "args": [
-                "${workspaceFolder}/test/property_model_eval/default.pme"
+                "${workspaceFolder}/tests/property_model_eval/default.pme"
             ],
             "stopAtEntry": false,
             "cwd": "${workspaceFolder}",

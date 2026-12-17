@@ -1,0 +1,33 @@
+# cpp-library's generated CI does not check installation of source dependencies:
+# https://github.com/stlab/cpp-library/issues/58
+# Remove this workflow when generated CI verifies ASL's source-dependency install.
+name: Install
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main]
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+
+jobs:
+  install:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Configure
+        run: cmake --preset=install -DCMAKE_INSTALL_LIBDIR=lib
+
+      - name: Build
+        run: cmake --build --preset=install
+
+      - name: Install
+        run: |
+          cmake --install build/install --prefix "$RUNNER_TEMP/asl-install"
+          test -f "$RUNNER_TEMP/asl-install/include/adobe/config.hpp"
+          test -f "$RUNNER_TEMP/asl-install/lib/cmake/adobe-asl/adobe-aslConfig.cmake"
