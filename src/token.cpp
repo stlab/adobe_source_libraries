@@ -75,7 +75,7 @@ auto token_to_string(name_t token) -> const char* {
                                        {true_k, "true"}};
 
 #ifndef NDEBUG
-    static int x = [&] {
+    [[maybe_unused]] static int x = [&] {
         ADOBE_ASSERT(is_sorted(token_table, less{}, &table_t::first) &&
                      "token_table must be sorted");
         return 0;

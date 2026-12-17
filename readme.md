@@ -46,10 +46,29 @@ VS Code tasks, and CI workflows. Use the generated cpp-library tooling instead.
 Tests use doctest rather than Boost.Test.
 
 Public headers move from the checkout's `adobe` directory to `include/adobe`;
-`#include <adobe/...>` spellings and the `adobe` namespace remain unchanged.
+headers that remain keep their `#include <adobe/...>` spellings and the `adobe`
+namespace. Deprecated headers and APIs listed here are removed.
 Link `adobe::asl` rather than adding the checkout root to the include path.
 For non-CMake builds, include both the source `include` directory and the
 build's generated `include` directory, with the generated directory first.
+
+Update uses of the removed headers and APIs:
+
+| Removed header or API | Replacement |
+| --- | --- |
+| `<adobe/function.hpp>`, `adobe::function` | `std::function` from `<functional>` |
+| `<adobe/enum_ops.hpp>`, `ADOBE_DEFINE_BITSET_OPS`, `ADOBE_DEFINE_ARITHMETIC_OPS` | `<stlab/enum_ops.hpp>` with `stlab_enable_bitmask_enum` or `stlab_enable_arithmetic_enum` customization declarations returning `std::true_type` |
+| `<adobe/algorithm/pin.hpp>`, `pin`, `pin_safe` | `clamp`, `clamp_unordered` from `<adobe/algorithm/clamp.hpp>`; change argument order from `(min, x, max)` to `(x, min, max)` |
+| `<adobe/container/std_fwd.hpp>` | Include the standard container headers directly: `<deque>`, `<list>`, `<map>`, `<set>`, or `<vector>` |
+| `adobe::element<I, T>` | `std::tuple_element<I, T>` |
+| `adobe::transposer`, `adobe::f_transpose` | `adobe::transpose` from `<adobe/functional.hpp>` |
+| `adobe::construct(p)`, `adobe::construct(p, x)` | `adobe::construct_at(p)`, `adobe::construct_at(p, x)` from `<adobe/memory.hpp>` |
+| `adobe::name_t::fast_sort` | `adobe::name_t::fast_compare{}`; ordering compares pointers rather than hashes and is not lexicographical |
+| `format_stream_error(std::istream&, const stream_error_t&)` | `format_stream_error(const stream_error_t&)` from `<adobe/istream_fwd.hpp>` |
+
+`<adobe/thread_id.hpp>`, `<adobe/sheet.hpp>`, and `ADOBE_IS_DEPRECATED_ERROR`
+are removed without replacements. The first two headers contained disabled
+implementations or concept-only declarations.
 
 Set `CPP_LIBRARY_VERSION_asl` when building a source archive without Git
 version information. When ASL is the top-level project, the legacy

@@ -11,6 +11,14 @@ project(asl CXX)
 
 include(CTest)
 
+if((CPP_LIBRARY_CXX_CLANG_TIDY OR CMAKE_CXX_CLANG_TIDY) AND
+    CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
+    # GCC module-scan flags passed by CMake are rejected by clang-tidy:
+    # https://github.com/llvm/llvm-project/issues/108455
+    # Remove this after verifying the clang-tidy build with scanning enabled.
+    set(CMAKE_CXX_SCAN_FOR_MODULES OFF)
+endif()
+
 file(GLOB_RECURSE HEADERS CONFIGURE_DEPENDS
     RELATIVE "${CMAKE_CURRENT_SOURCE_DIR}/include/adobe"
     "${CMAKE_CURRENT_SOURCE_DIR}/include/adobe/*.hpp"
@@ -120,10 +128,20 @@ CPMAddPackage(
 
 function(target_link_boost target)
     foreach(component IN LISTS ASL_BOOST_COMPONENTS)
-        target_link_libraries(${target} PUBLIC Boost::${component})
+        set(install_link "$<INSTALL_INTERFACE:$<1:Boost::${component}>>")
+        cpp_library_map_dependency("${install_link}"
+            "Boost 1.93.0 CONFIG COMPONENTS ${component}")
+        target_link_libraries(${target} PUBLIC
+            "$<BUILD_INTERFACE:Boost::${component}>" "${install_link}")
     endforeach()
+    set(install_link "$<INSTALL_INTERFACE:$<1:stlab::copy-on-write>>")
+    cpp_library_map_dependency("${install_link}" "stlab-copy-on-write 1.1.1 CONFIG")
     target_link_libraries(${target} PUBLIC
-        stlab::copy-on-write stlab::enum-ops)
+        "$<BUILD_INTERFACE:stlab::copy-on-write>" "${install_link}")
+    set(install_link "$<INSTALL_INTERFACE:$<1:stlab::enum-ops>>")
+    cpp_library_map_dependency("${install_link}" "stlab-enum-ops 1.2.0 CONFIG")
+    target_link_libraries(${target} PUBLIC
+        "$<BUILD_INTERFACE:stlab::enum-ops>" "${install_link}")
 endfunction(target_link_boost)
 
 file(MAKE_DIRECTORY "${PROJECT_BINARY_DIR}/include/adobe")
