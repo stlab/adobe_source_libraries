@@ -153,11 +153,7 @@ std::size_t test_suite(std::string (*convert)(const test_t& test), const char* l
 TEST_CASE("serialization_test_suite") {
     std::cout << "INFO: `to_chars` is available\n";
 
-#if defined(ADOBE_COMPILER_MSVC) && ADOBE_COMPILER_MSVC
     constexpr std::size_t to_string_match_count_k = 10;
-#else
-    constexpr auto to_string_match_count_k = 9;
-#endif // defined(ADOBE_COMPILER_MSVC) && ADOBE_COMPILER_MSVC
     constexpr std::size_t to_chars_match_count_k = 6;
 
     CHECK_EQ(test_suite(&asl_to_string_v1<true>, "adobe::to_string (precise)"), 3u);

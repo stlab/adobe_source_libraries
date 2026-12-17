@@ -23,8 +23,6 @@ namespace {
 
 /**************************************************************************************************/
 
-constexpr std::size_t empty_hash_s = adobe::detail::name_hash("");
-
 struct str_name_hash {
     std::size_t operator()(const char* str) const {
         return adobe::detail::name_hash(str, std::strlen(str));

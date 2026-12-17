@@ -59,7 +59,7 @@
         "BUILD_TESTING": "ON",
         "CMAKE_EXPORT_COMPILE_COMMANDS": "ON",
         "CMAKE_CXX_EXTENSIONS": "OFF",
-        "CMAKE_CXX_CLANG_TIDY": "clang-tidy",
+        "CPP_LIBRARY_CXX_CLANG_TIDY": "clang-tidy",
         "CPM_SOURCE_CACHE": "${sourceDir}/.cache/cpm"
       }
     },

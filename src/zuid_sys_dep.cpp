@@ -35,9 +35,12 @@
 #include <sys/time.h>
 #endif
 
-// BOOST_HAS_UNISTD_H is defined in our CI on Windows. The include file exists but the needed types
-// and functions do not. As a workaround we define ADOBE_HAS_UNISTD_H() to be false on Windows.
-#define ADOBE_HAS_UNISTD_H() defined(BOOST_HAS_UNISTD_H) && !ADOBE_PLATFORM_WIN
+// Use POSIX process and host information only on non-Windows platforms.
+#if defined(BOOST_HAS_UNISTD_H) && !ADOBE_PLATFORM_WIN
+#define ADOBE_HAS_UNISTD_H() 1
+#else
+#define ADOBE_HAS_UNISTD_H() 0
+#endif
 
 #if ADOBE_HAS_UNISTD_H()
 #include <unistd.h>

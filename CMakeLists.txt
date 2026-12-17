@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.29)
 include(cmake/CPM.cmake)
 
-CPMAddPackage("gh:stlab/cpp-library@7.1.0")
+CPMAddPackage("gh:stlab/cpp-library@7.2.0")
 include("${cpp-library_SOURCE_DIR}/cpp-library.cmake")
 cpp_library_enable_dependency_tracking()
 
@@ -67,19 +67,6 @@ set(ASL_TESTS
     zuidgen_test.cpp
 )
 
-function(asl_apply_test_options target)
-    target_include_directories(${target} PRIVATE "${PROJECT_SOURCE_DIR}/tests/support")
-
-    if(CMAKE_CXX_COMPILER_ID STREQUAL "MSVC")
-        target_compile_options(${target} PRIVATE /W4 /WX)
-    elseif(CMAKE_CXX_COMPILER_ID STREQUAL "Clang" AND
-        CMAKE_CXX_COMPILER_FRONTEND_VARIANT STREQUAL "MSVC")
-        target_compile_options(${target} PRIVATE /W4 /WX -Wpedantic)
-    else()
-        target_compile_options(${target} PRIVATE -Wall -Wextra -Wpedantic -Werror)
-    endif()
-endfunction()
-
 cpp_library_setup(
     DESCRIPTION "Adobe Source Libraries is a collection of C++ libraries."
     NAMESPACE adobe
@@ -106,7 +93,6 @@ cpp_library_setup(
     "USE_MATHJAX = YES"
     "MACRO_EXPANSION = YES"
     "EXPAND_ONLY_PREDEF = YES"
-    "PREDEFINED = __STDC_LIMIT_MACROS ADOBE_DNG_VERSION=1070 DOXYGEN_ONLY=1 INCLUDE_ASL_SERIALIZATION=1 DEBUG=1"
 )
 
 ################################################################################
@@ -130,27 +116,14 @@ CPMAddPackage(
     FIND_PACKAGE_ARGUMENTS CONFIG
     URL https://github.com/boostorg/boost/releases/download/boost-1.93.0/boost-1.93.0-cmake.7z
     URL_HASH SHA256=94592361d0d88ee0f623d273369e7dfaab9eb635febbc132ba86ac9ecced4553
-    OPTIONS
-    "BOOST_ENABLE_CMAKE ON"
-    "CMAKE_CXX_CLANG_TIDY ;"
 )
 
 function(target_link_boost target)
     foreach(component IN LISTS ASL_BOOST_COMPONENTS)
-        set(install_link "$<INSTALL_INTERFACE:$<1:Boost::${component}>>")
-        cpp_library_map_dependency("${install_link}"
-            "Boost 1.93.0 CONFIG COMPONENTS ${component}")
-        target_link_libraries(${target} PUBLIC
-            "$<BUILD_INTERFACE:Boost::${component}>" "${install_link}")
+        target_link_libraries(${target} PUBLIC Boost::${component})
     endforeach()
-    set(install_link "$<INSTALL_INTERFACE:$<1:stlab::copy-on-write>>")
-    cpp_library_map_dependency("${install_link}" "stlab-copy-on-write 1.1.1 CONFIG")
     target_link_libraries(${target} PUBLIC
-        "$<BUILD_INTERFACE:stlab::copy-on-write>" "${install_link}")
-    set(install_link "$<INSTALL_INTERFACE:$<1:stlab::enum-ops>>")
-    cpp_library_map_dependency("${install_link}" "stlab-enum-ops 1.2.0 CONFIG")
-    target_link_libraries(${target} PUBLIC
-        "$<BUILD_INTERFACE:stlab::enum-ops>" "${install_link}")
+        stlab::copy-on-write stlab::enum-ops)
 endfunction(target_link_boost)
 
 file(MAKE_DIRECTORY "${PROJECT_BINARY_DIR}/include/adobe")
@@ -193,15 +166,11 @@ if(MSVC)
     target_compile_definitions(asl PUBLIC NOMINMAX)
 endif()
 
-if(CMAKE_CXX_COMPILER_ID STREQUAL "MSVC")
-    target_compile_options(asl PUBLIC /Zc:__cplusplus)
-endif()
-
 if(PROJECT_IS_TOP_LEVEL AND BUILD_TESTING)
     foreach(test_source IN LISTS ASL_TESTS)
         get_filename_component(test_target "${test_source}" NAME_WE)
         if(TARGET "${test_target}")
-            asl_apply_test_options("${test_target}")
+            target_include_directories("${test_target}" PRIVATE "${PROJECT_SOURCE_DIR}/tests/support")
         endif()
     endforeach()
     add_subdirectory(tests)

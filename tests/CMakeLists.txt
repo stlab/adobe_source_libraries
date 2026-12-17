@@ -1,4 +1,5 @@
-if(CMAKE_CXX_CLANG_TIDY AND CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
+if((CPP_LIBRARY_CXX_CLANG_TIDY OR CMAKE_CXX_CLANG_TIDY) AND
+    CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
     # GCC module-scan flags passed by CMake are rejected by clang-tidy:
     # https://github.com/llvm/llvm-project/issues/108455
     # Remove this after verifying the clang-tidy build with scanning enabled.
@@ -7,7 +8,23 @@ endif()
 
 function(asl_add_test_program target)
     add_executable(${target} ${ARGN})
-    asl_apply_test_options(${target})
+    target_include_directories(${target} PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/support")
+
+    # cpp-library's automatic warning policy does not cover these custom targets.
+    if(CMAKE_CXX_COMPILER_ID STREQUAL "MSVC")
+        target_compile_options(${target} PRIVATE /W4 /WX)
+    elseif(CMAKE_CXX_COMPILER_ID STREQUAL "Clang" AND
+        CMAKE_CXX_COMPILER_FRONTEND_VARIANT STREQUAL "MSVC")
+        target_compile_options(${target} PRIVATE /W4 /WX -Wpedantic)
+    else()
+        target_compile_options(${target} PRIVATE -Wall -Wextra -Wpedantic -Werror)
+    endif()
+
+    get_target_property(clang_tidy asl CXX_CLANG_TIDY)
+    if(clang_tidy)
+        set_property(TARGET ${target} PROPERTY CXX_CLANG_TIDY "${clang_tidy}")
+    endif()
+
     target_link_libraries(${target} PRIVATE asl)
     cpp_library_copy_runtime_dlls(${target})
 endfunction()
