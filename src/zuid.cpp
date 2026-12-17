@@ -161,7 +161,7 @@ zuid_t::zuid_t(const std::string& zuid) : uuid_m(empty_uuid()) {
 
 zuid_t::zuid_t(const char* zuid_t) : uuid_m(empty_uuid()) {
     unsigned long temp_data1;
-    int temp_data[8];
+    unsigned int temp_data[8];
 
 // Secure versions of sscanf is used on MSVC to avoid warnings.
 #ifdef _MSC_VER
