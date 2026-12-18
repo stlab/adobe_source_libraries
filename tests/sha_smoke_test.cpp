@@ -8,8 +8,6 @@
 #include <iostream>
 #include <sstream>
 
-#define DOCTEST_CONFIG_IMPLEMENT_WITH_MAIN
-
 // boost
 #include <doctest/doctest.h>
 

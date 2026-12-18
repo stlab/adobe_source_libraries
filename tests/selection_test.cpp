@@ -7,17 +7,10 @@
 
 #include <adobe/selection.hpp>
 
-#define DOCTEST_CONFIG_IMPLEMENT_WITH_MAIN
 #include <doctest/doctest.h>
 
-#include <iostream>
 #include <iterator>
-#include <sstream>
 #include <vector>
-
-#include <boost/next_prior.hpp>
-#include <boost/range/begin.hpp>
-#include <boost/range/end.hpp>
 
 #include <adobe/algorithm/selection_algorithms.hpp>
 

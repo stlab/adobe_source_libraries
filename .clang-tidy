@@ -3,8 +3,12 @@ Checks: >
   clang-diagnostic-*,
   clang-analyzer-*,
   misc-include-cleaner
+# Enforce diagnostics until cpp-library's generated preset does so:
+# https://github.com/stlab/cpp-library/issues/81
+WarningsAsErrors: '*'
 CheckOptions:
   misc-include-cleaner.MissingIncludes: false
 SystemHeaders: false
-HeaderFilterRegex: "^(?!.*(boost|_deps)).*$"
+HeaderFilterRegex: '.*'
+ExcludeHeaderFilterRegex: '[/\\](\.cache|_deps)[/\\]'
 FormatStyle: none

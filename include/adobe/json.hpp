@@ -85,8 +85,9 @@ private:
             while (is_structural_char(',')) {
                 require(is_string(string), "string");
                 require(is_structural_char(':'), ":");
-                require(is_value(value), "value");
-                T::move_append(object, string, value);
+                value_type next_value;
+                require(is_value(next_value), "value");
+                T::move_append(object, string, next_value);
             }
         }
         require(is_structural_char('}'), "}");
@@ -102,8 +103,9 @@ private:
         if (is_value(value)) {
             T::move_append(array, value);
             while (is_structural_char(',')) {
-                require(is_value(value), "value");
-                T::move_append(array, value);
+                value_type next_value;
+                require(is_value(next_value), "value");
+                T::move_append(array, next_value);
             }
         }
         require(is_structural_char(']'), "]");

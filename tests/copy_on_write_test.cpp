@@ -7,9 +7,9 @@
 
 #include <functional>
 #include <iostream>
+#include <sstream>
+#include <string>
 #include <utility>
-
-#define DOCTEST_CONFIG_IMPLEMENT_WITH_MAIN
 
 #include <adobe/test/check_less_than_comparable.hpp>
 #include <adobe/test/check_null.hpp>

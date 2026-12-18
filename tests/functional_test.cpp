@@ -7,8 +7,6 @@
 
 #include <adobe/functional.hpp> // file be tested included first
 
-#define DOCTEST_CONFIG_IMPLEMENT_WITH_MAIN
-
 // boost
 #include <doctest/doctest.h>
 

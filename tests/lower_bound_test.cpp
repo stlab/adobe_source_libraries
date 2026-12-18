@@ -7,7 +7,6 @@
 
 #include <utility>
 
-#define DOCTEST_CONFIG_IMPLEMENT_WITH_MAIN
 #include <doctest/doctest.h>
 
 #include <adobe/algorithm/lower_bound.hpp>

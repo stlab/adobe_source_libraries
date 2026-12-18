@@ -11,7 +11,7 @@
 #include <mutex>
 #include <thread>
 
-#include <adobe/config.hpp>
+#include <adobe/config.hpp> // IWYU pragma: keep
 #include <adobe/implementation/zuid_sys_dep.hpp>
 #include <adobe/once.hpp>
 
