@@ -4,7 +4,6 @@
     or a copy at https://stlab.github.io/adobe_source_libraries/licenses.html)
 */
 
-#define DOCTEST_CONFIG_IMPLEMENT_WITH_MAIN
 #include <doctest/doctest.h>
 
 #include <filesystem>

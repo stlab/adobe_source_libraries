@@ -5,8 +5,6 @@
 */
 /**************************************************************************************************/
 
-#define DOCTEST_CONFIG_IMPLEMENT_WITH_MAIN
-
 // File being tested is included first
 #include <adobe/closed_hash.hpp>
 

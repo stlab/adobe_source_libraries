@@ -7,8 +7,6 @@
 
 #include <adobe/algorithm/minmax.hpp>
 
-#define DOCTEST_CONFIG_IMPLEMENT_WITH_MAIN
-
 #include <doctest/doctest.h>
 
 struct test_t {

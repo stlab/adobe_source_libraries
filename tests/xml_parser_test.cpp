@@ -11,12 +11,9 @@
 
 #include <boost/lexical_cast.hpp>
 
-#define DOCTEST_CONFIG_IMPLEMENT_WITH_MAIN
 #include <doctest/doctest.h>
 
-#include <exception>
 #include <functional>
-#include <iostream>
 #include <vector>
 
 /**************************************************************************************************/

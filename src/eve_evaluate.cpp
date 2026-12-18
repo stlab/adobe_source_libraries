@@ -7,7 +7,6 @@
 
 #include <adobe/eve_evaluate.hpp>
 
-#include <functional>
 #include <mutex>
 
 #include <adobe/algorithm/sort.hpp>
@@ -21,7 +20,6 @@
 /**************************************************************************************************/
 
 using namespace std;
-using namespace std::placeholders;
 
 /**************************************************************************************************/
 

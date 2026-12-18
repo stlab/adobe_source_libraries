@@ -14,9 +14,6 @@
 #include <iostream>
 #include <limits>
 
-
-#define DOCTEST_CONFIG_IMPLEMENT_WITH_MAIN
-
 // boost
 #ifdef __clang__
 #pragma clang diagnostic push

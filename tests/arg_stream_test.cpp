@@ -11,7 +11,6 @@
 #include <adobe/dictionary_arg_stream.hpp>
 
 // boost
-#define DOCTEST_CONFIG_IMPLEMENT_WITH_MAIN
 #include <doctest/doctest.h>
 
 // std

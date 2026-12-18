@@ -14,7 +14,6 @@
 #include <adobe/algorithm/upper_bound.hpp>
 #include <adobe/selection.hpp>
 
-#define DOCTEST_CONFIG_IMPLEMENT_WITH_MAIN
 #include <doctest/doctest.h>
 
 #include <forward_list>

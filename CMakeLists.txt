@@ -185,11 +185,22 @@ if(MSVC)
 endif()
 
 if(PROJECT_IS_TOP_LEVEL AND BUILD_TESTING)
+    add_subdirectory(tests)
     foreach(test_source IN LISTS ASL_TESTS)
         get_filename_component(test_target "${test_source}" NAME_WE)
         if(TARGET "${test_target}")
             target_include_directories("${test_target}" PRIVATE "${PROJECT_SOURCE_DIR}/tests/support")
+            target_link_libraries("${test_target}" PRIVATE asl_doctest_main)
         endif()
     endforeach()
-    add_subdirectory(tests)
+    if(MSVC)
+        get_target_property(fnv_clang_tidy fnv_test CXX_CLANG_TIDY)
+        if(fnv_clang_tidy)
+            # Clang 21/22 lose Boost uint128_t's limb bound on the MSVC ABI.
+            # https://github.com/llvm/llvm-project/issues/254256
+            # Remove when the Windows FNV analysis passes without this exclusion.
+            list(APPEND fnv_clang_tidy "--checks=-clang-analyzer-security.ArrayBound")
+            set_property(TARGET fnv_test PROPERTY CXX_CLANG_TIDY "${fnv_clang_tidy}")
+        endif()
+    endif()
 endif()
