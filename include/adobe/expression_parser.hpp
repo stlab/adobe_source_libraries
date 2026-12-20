@@ -23,7 +23,7 @@ namespace adobe {
 
 /**************************************************************************************************/
 
-/*! \page expression_language Expression Language
+/*! \defgroup expression_language Expression grammar
 
 Underlying the language for Adam and Eve is a common, simple, expression language. The language
 supports

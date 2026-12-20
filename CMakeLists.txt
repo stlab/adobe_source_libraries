@@ -89,6 +89,8 @@ cpp_library_setup(
     docs/tutorials
     DOCS_EXCLUDE_SYMBOLS detail implementation
     DOCS_OPTIONS
+    "LAYOUT_FILE = \"${CMAKE_CURRENT_SOURCE_DIR}/docs/structure/DoxygenLayout.xml\""
+    "HTML_EXTRA_FILES = \"${CMAKE_CURRENT_SOURCE_DIR}/docs/redirects/expression_language.html\" \"${CMAKE_CURRENT_SOURCE_DIR}/docs/redirects/web_glossary.html\""
     "EXCLUDE_PATTERNS = */implementation/*"
     "EXAMPLE_PATH = \"${CMAKE_CURRENT_SOURCE_DIR}/docs/examples\" \"${CMAKE_CURRENT_SOURCE_DIR}\""
     "IMAGE_PATH = \"${CMAKE_CURRENT_SOURCE_DIR}/docs/asl/images\" \"${CMAKE_CURRENT_SOURCE_DIR}/docs/asl/related/images\" \"${CMAKE_CURRENT_SOURCE_DIR}/docs/doxygen_support_files/images\" \"${CMAKE_CURRENT_SOURCE_DIR}/docs/tutorials/images\""

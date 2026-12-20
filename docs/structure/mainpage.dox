@@ -1,8 +1,22 @@
 /*!
-\mainpage Documentation Home
+\mainpage Adobe Source Libraries documentation
 
-This is the documentation site for the Adobe Source Libraries (ASL).
+Use this site to learn how to integrate the Adobe Source Libraries (ASL) and
+look up their C++ APIs. ASL provides generic algorithms, containers, and the
+Adam property model and Eve layout libraries.
 
-ASL provides peer-reviewed and portable C++ source libraries. The libraries are intended to be widely useful, leveraging and extending both the C++ Standard Library and the Boost Libraries.
+Choose a path for your task:
+    - \ref asl_readme "Build instructions": configure ASL and run its tests.
+    - \ref asl_overview "Adam and Eve overview": understand the libraries and
+      how they fit together.
+    - \ref asl_tutorials "Tutorials": learn values and containers before
+      integrating Eve.
+    - <a href="topics.html">Library reference</a>: look up APIs, concepts,
+      and language syntax.
+    - \ref asl_toc "Documentation map": browse the complete reading paths
+      and project information.
 
+The sidebar separates learning material from reference documentation.
+The API index provides namespace, class, and file views; the Project section
+contains contribution guidance, licensing, releases, and historical material.
 */

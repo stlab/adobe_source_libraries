@@ -1,6 +1,9 @@
 /*!
-\defgroup asl_overview ASL Overview
-\ingroup asl_home
+\page group__asl__overview Adam and Eve overview
+\anchor asl_overview
+
+Read this overview to understand the property model and layout libraries
+before following \ref asl_tutorials "the integration tutorials".
 
 \author Sean Parent, Adobe Systems Incorporated
 \author Mat Marcus, Adobe Systems Incorporated

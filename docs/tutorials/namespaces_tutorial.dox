@@ -5,8 +5,11 @@
 */
 
 /*!
-\defgroup asl_tutorials_namespaces Namespaces
-\ingroup asl_tutorials
+\page group__asl__tutorials__namespaces Use ASL namespaces
+\anchor asl_tutorials_namespaces
+
+Learn how to qualify ASL names and integrate them with other libraries.
+This tutorial follows \ref asl_tutorials_forest "the forest tutorial".
 
 \section namespace_usage Basic Usage
 
@@ -97,4 +100,8 @@ Implementation details are hidden using one of two mechanisms. In .cpp files, im
 
 \note [1] See section 7.3.1.1 of the C++ standard.
 
+\section tutorials_namespaces_next Continue the learning path
+
+Continue with \ref asl_tutorials_eve "Eve layout integration".
+Use the <a href="namespaces.html">Namespace index</a> to look up declarations.
 */

@@ -1,6 +1,10 @@
 /*!
-\defgroup asl_tutorials_eve Eve
-\ingroup asl_tutorials
+\page group__asl__tutorials__eve Integrate Eve layouts
+\anchor asl_tutorials_eve
+
+Learn how client assemblage code connects the Eve parser, layout engine,
+and application widgets. Read \ref asl_tutorials_namespaces "the namespace tutorial"
+and the prerequisites here before continuing.
 
 <i>Last updated June 01, 2006 -- revisions still in progress</i>
 
@@ -189,4 +193,11 @@ eve_g->evaluate(adobe::eve_t::evaluate_flat);
     - place
 \par
 Each of these function will return state to the Eve Engine, and will affect the parameters of subsequent call to the same widget. You are guaranteed that each function, if called, will be called in the order listed above for a given widget. You are not guaranteed that a function will be called. The case in which Eve will call a function is if it needs to. I know this sounds obvious, but there are cases when Eve will not require calling some of the functions. One case is in the process of resizing a dialog: all the views have already had their measurement functions called in a previous pass when the dialog was first laid out. Thus the measurement functions will not get called when a dialog is resized.  When the remaining functions are called, however, you can be sure that it will be in the order listed above.
+
+\section tutorials_eve_next Look up the integration APIs
+
+See \ref eveparser "the layout parser" and \ref eve_engine "the layout engine"
+for API specifications, and \ref expression_language "the expression grammar"
+for language syntax. Return to \ref asl_tutorials "the tutorial index"
+to review the learning path.
 */

@@ -1,6 +1,17 @@
 /*!
-\defgroup asl_tutorials ASL Tutorials
-\ingroup asl_home
+\page group__asl__tutorials Tutorials
+\anchor asl_tutorials
 
-The <a href='http://stlab.adobe.com/gil/'>Generic Image Library (GIL)</a> also has a tutorial.
+These tutorials introduce ASL's values and containers, then show how
+namespaces and client code connect the libraries. Start with
+\ref asl_readme "the build instructions"; use the
+<a href="topics.html">Library reference</a> for exact API specifications.
+
+Follow this reading sequence:
+    -# \subpage group__asl__tutorials__value__t "Values: any_regular_t"
+    -# \subpage group__asl__tutorials__array__t "Arrays: array_t"
+    -# \subpage group__asl__tutorials__dictionary__t "Dictionaries: dictionary_t"
+    -# \subpage group__asl__tutorials__forest "Trees: forest"
+    -# \subpage group__asl__tutorials__namespaces "Namespaces"
+    -# \subpage group__asl__tutorials__eve "Layout integration: Eve"
 */

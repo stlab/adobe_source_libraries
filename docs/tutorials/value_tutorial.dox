@@ -1,6 +1,9 @@
 /*!
-\defgroup asl_tutorials_value_t any_regular_t
-\ingroup asl_tutorials
+\page group__asl__tutorials__value__t Work with values
+\anchor asl_tutorials_value_t
+
+Learn how adobe::any_regular_t holds values of different regular types.
+This is the first tutorial in \ref asl_tutorials "the ASL learning path".
 
 <i>Last updated November 2, 2006</i>
 
@@ -209,4 +212,9 @@ int main(/*...*/)
     return 0;
 }
 \endcode
+
+\section tutorials_value_next Continue the learning path
+
+Continue with \ref asl_tutorials_array_t "arrays of values".
+For the API specification, see \ref any_regular "the any_regular_t reference".
 */
