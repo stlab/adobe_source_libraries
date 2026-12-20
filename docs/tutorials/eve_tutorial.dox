@@ -173,7 +173,9 @@ At this point a general objection could be raised: Why not avoid the constructor
 
 \section tutorials_eve_engine Eve Engine
 \par
-Finally, we arrive at the Eve Engine. This tutorial will not explain the details of the engine, or the parameters one can pass in order to manipulate its execution. Rather, one should check out the \ref eve_engine documentation and the \ref widget_reference for that information. What it will explain is the general interaction between the Eve Engine and the client assemblage code.
+See the \ref eve_engine documentation for engine parameters. Applications supply
+the platform widgets; this tutorial describes how client assemblage code
+connects those widgets to the Eve Engine.
 \par
 Recall that there were a collection of  functions that we provided for every widget we added to the Eve Engine hierarchy. Once all the widgets have been added, we call the following:
 \par

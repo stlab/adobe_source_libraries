@@ -17,7 +17,8 @@ The first two significant libraries in ASL are known as the property model libra
 \par
 ASL is a project within the Adobe Software Technology Lab (STLab); a research group chartered with increasing developer productivity and software quality through better technologies and education.
 \par
-Adobe Begin is a sample application aimed at implementing the ideas expressed herein. A \ref widget_reference is available to assist users in the creation of dialogs. There are also many prebuilt dialogs provided from which you can learn by example.
+Adobe Begin was a sample application built on Adam and Eve. Its platform widget
+implementations are not part of ASL; applications supply their own widgets.
 
 \section asl_overview_toc Table of Contents
 \par

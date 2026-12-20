@@ -37,7 +37,7 @@ source: inferred
 
 # Architecture Overview
 
-Adobe Source Libraries (ASL) is a C++20 library built as a single CMake target `asl` (`adobe::asl`) on the stlab/cpp-library toolkit. Layout at HEAD c7d253d: public headers in include/adobe/ (namespace `adobe`; `implementation/` and `detail` are private and excluded from docs), compiled sources flat in src/*.cpp, doctest tests in tests/, Doxygen sources in documentation/, migration design notes in docs/superpowers/plans/.
+Adobe Source Libraries (ASL) is a C++20 library built as a single CMake target `asl` (`adobe::asl`) on the stlab/cpp-library toolkit. Public headers are in include/adobe/ (namespace `adobe`; `implementation/` and `detail` are private and excluded from docs), compiled sources flat in src/*.cpp, doctest tests in tests/, and Doxygen sources in docs/.
 
 Main layers (bottom-up):
 - Generic STL-style utilities: algorithm/ (clamp, select, median, ...), iterator/, closed_hash, forest, poly (type-erased concepts), copy_on_write (alias of stlab), md5/sha/fnv, zuid, unicode, xml/json parsing.

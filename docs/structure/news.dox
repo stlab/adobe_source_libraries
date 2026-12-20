@@ -721,7 +721,9 @@ Head over to the <a href="http://sourceforge.net/project/showfiles.php?group_id=
 \par February 25, 2006 - ASL Turns 3.1556926e16 Nanoseconds Old
 \htmlonly
 <table><tr><td align='center' valign='top'>
-<img src="cake.png"/>
+\endhtmlonly
+\image html cake.png "Birthday cake for ASL's first anniversary"
+\htmlonly
 </td><td valign='top'>
 \endhtmlonly
 Amid all the chaos of preparing to get a release out the door, we overlooked the fact that the Adobe Source Libraries were released one year ago today. Now how about a little <a target="_new" href="http://en.wikipedia.org/wiki/Happy_Birthday%2C_Mr._President"><i>Happy Birthday, ASL</i></a>...
@@ -760,9 +762,9 @@ Head over to the <a href="http://sourceforge.net/project/showfiles.php?group_id=
 \par January 05, 2006 - In Memory of Grant Munsey
 \htmlonly
 <table><tr><td align='center' valign='top'>
-<img src="grant_munsey.jpg"/>
-<br/>
-<b>Grant and his wife Sandy in 2000</b>
+\endhtmlonly
+\image html grant_munsey.jpg "Grant and his wife Sandy in 2000"
+\htmlonly
 </td><td valign='top'>
 \endhtmlonly
 On the morning of December 25, 2005, we lost a great friend and brilliant computer scientist. Grant Munsey joined Adobe in 1997 and convinced Adobe senior management that it was time the company started to give back to the open-source community. Among other achievements, he went on to found the original stlab.adobe.com web site. Through his efforts both Adobe and the community as a whole were changed for the better. In April 2001 Grant was struck by a serious illness from which he never fully recovered. For the foundation he laid and the basis upon which stlab.adobe.com stands, it is our honor to dedicate this release to him.

@@ -83,24 +83,19 @@ cpp_library_setup(
     TESTS ${ASL_TESTS}
     INSTALL_OPTION ASL_INSTALL
     DOCS_INPUTS
-    documentation/asl
-    documentation/doxygen_support_files
-    documentation/performance
-    documentation/structure
-    documentation/templates
-    documentation/tutorials
-    documentation/widget_lib
+    docs/asl
+    docs/doxygen_support_files
+    docs/structure
+    docs/tutorials
     DOCS_EXCLUDE_SYMBOLS detail implementation
     DOCS_OPTIONS
     "EXCLUDE_PATTERNS = */implementation/*"
-    "EXAMPLE_PATH = \"${CMAKE_CURRENT_SOURCE_DIR}/documentation/examples\" \"${CMAKE_CURRENT_SOURCE_DIR}\""
-    "IMAGE_PATH = \"${CMAKE_CURRENT_SOURCE_DIR}/documentation/asl/images\" \"${CMAKE_CURRENT_SOURCE_DIR}/documentation/asl/related/images\" \"${CMAKE_CURRENT_SOURCE_DIR}/documentation/doxygen_support_files/images\" \"${CMAKE_CURRENT_SOURCE_DIR}/documentation/doxygen_support_files/include\" \"${CMAKE_CURRENT_SOURCE_DIR}/documentation/tutorials/images\""
+    "EXAMPLE_PATH = \"${CMAKE_CURRENT_SOURCE_DIR}/docs/examples\" \"${CMAKE_CURRENT_SOURCE_DIR}\""
+    "IMAGE_PATH = \"${CMAKE_CURRENT_SOURCE_DIR}/docs/asl/images\" \"${CMAKE_CURRENT_SOURCE_DIR}/docs/asl/related/images\" \"${CMAKE_CURRENT_SOURCE_DIR}/docs/doxygen_support_files/images\" \"${CMAKE_CURRENT_SOURCE_DIR}/docs/tutorials/images\""
     [=[ALIASES = "associated_types=\par Associated Type(s)" "complexity=\par Complexity Guarantee(s)" "definitions=\par Definitions" "description=\par Description" "details=\par Details" "differences=\par Differences" "draft=Draft" "example=\par Example" "expression_semantics=\par Expression Semantics" "false=`false`" "invariants=\par Invariants" "model_of=\par Model Of" "models=\par Type(s) Modeling this Concept" "notation=\par Notation" "notes=\par Notes" "prelim=Preliminary" "promotes_to=\par Promotes To" "rationale=\par Rationale" "refinement_of=\par Refinement Of" "release=Released" "requirements=\par Requirements" "see_also=\par See Also" "see_only=\par See" "subpar=\par \em" "template_parameters=\par Template Parameters" "true=`true`" "tutorial=\par Tutorial" "type_requirements=\par Type Requirements" "valid_expressions=\par Valid Expressions" "zwj=<i></i>"]=]
     "EXTRACT_ALL = YES"
     "EXTRACT_STATIC = YES"
     "USE_MATHJAX = YES"
-    "MACRO_EXPANSION = YES"
-    "EXPAND_ONLY_PREDEF = YES"
 )
 
 ################################################################################
@@ -134,14 +129,8 @@ function(target_link_boost target)
         target_link_libraries(${target} PUBLIC
             "$<BUILD_INTERFACE:Boost::${component}>" "${install_link}")
     endforeach()
-    set(install_link "$<INSTALL_INTERFACE:$<1:stlab::copy-on-write>>")
-    cpp_library_map_dependency("${install_link}" "stlab-copy-on-write 1.1.1 CONFIG")
     target_link_libraries(${target} PUBLIC
-        "$<BUILD_INTERFACE:stlab::copy-on-write>" "${install_link}")
-    set(install_link "$<INSTALL_INTERFACE:$<1:stlab::enum-ops>>")
-    cpp_library_map_dependency("${install_link}" "stlab-enum-ops 1.2.0 CONFIG")
-    target_link_libraries(${target} PUBLIC
-        "$<BUILD_INTERFACE:stlab::enum-ops>" "${install_link}")
+        stlab::copy-on-write stlab::enum-ops)
 endfunction(target_link_boost)
 
 file(MAKE_DIRECTORY "${PROJECT_BINARY_DIR}/include/adobe")
