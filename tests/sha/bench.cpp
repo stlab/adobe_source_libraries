@@ -42,10 +42,6 @@
     https://github.com/boost-vault/Miscellaneous/blob/master/crypto_v01.zip
 
     Unzip the folder and leave it unmodified as a sibling to this source file.
-
-    Then build using:
-
-        bjam define=USING_BOOSTCRYPTO=1 release
 */
 #if USING_BOOSTCRYPTO
 #include <boost/crypto/sha1.hpp>

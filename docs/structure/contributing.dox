@@ -1,0 +1,45 @@
+/*! \page asl_contributing Contributing to ASL
+
+Contribute fixes, tests, and documentation through a pull request to the
+[ASL GitHub repository](https://github.com/stlab/adobe_source_libraries).
+
+\section asl_contrib_license_guidelines License Guidelines
+
+All code contributions must be under the Boost Software License - Version 1.0 and copyright of the Adobe opensource project. By contributing code you agree that we can distribute the contribution under the terms of the Boost Software License - Version 1.0, that it can be distributed without any royalties, copyright, trademark, patent or other legal lock ups. Open source means no discrimination against any group or individual that may wish to use the code.
+
+The following boilerplate licensing information must be the first lines of any
+source files submitted to ASL. Replace {year} with the appropriate year:
+
+\verbatim
+/*
+    Copyright 2007-{year} Adobe Systems Incorporated
+    Distributed under the Boost Software License - Version 1.0 (see the accompanying file LICENSE
+    or a copy at https://stlab.github.io/adobe_source_libraries/licenses.html)
+*/
+\endverbatim
+
+\section asl_contrib_submit_guidelines Submit a Change
+
+Before you begin, follow the prerequisites and CMake preset instructions in
+\ref asl_readme "Build instructions".
+
+1. Create a Git branch for your change.
+2. Match the formatting and naming conventions in the surrounding files.
+   Use the repository's \c .clang-format configuration for C++ formatting.
+3. Add a doctest regression test in \c tests/ for new or changed behavior.
+4. Build and run the tests:
+
+\verbatim
+cmake --preset test
+cmake --build --preset test
+ctest --preset test
+\endverbatim
+
+5. If you change documentation, build it with the \c docs preset and inspect
+   \c build/docs/html/index.html.
+6. Open a pull request that explains the change and its validation results.
+   Address review feedback before the change is merged.
+
+Name source and documentation files with lowercase ASCII letters, digits, and
+underscores, following the existing file extensions.
+*/

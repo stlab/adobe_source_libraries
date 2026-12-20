@@ -112,6 +112,9 @@ Open `build/docs/html/index.html` to browse the site. Formula rendering uses
 MathJax from jsDelivr and requires network access. The toolkit's layout uses a
 Reference index at `topics.html`; older links to `modules.html` need updating.
 
+Documentation sources, examples, and image assets are in `docs/`. Its
+`index.html` redirects to the generated local site in `build/docs/html/`.
+
 The documentation includes undocumented API members using Doxygen's
 `EXTRACT_ALL` setting. Doxygen therefore disables undocumented-member warnings.
 Documentation syntax warnings remain enabled and fail the build; the toolkit
