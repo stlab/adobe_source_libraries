@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SPDX-License-Identifier: BSL-1.0 -->
+<doxygenlayout version="2.0">
+  <navindex>
+    <tab type="usergroup" title="Getting started" url="[none]">
+      <tab type="mainpage" title="Documentation home" />
+      <tab type="user" title="Documentation map" url="@ref asl_toc" />
+      <tab type="user" title="Build instructions" url="@ref asl_readme" />
+      <tab type="user" title="Adam and Eve overview" url="@ref asl_overview" />
+    </tab>
+    <tab type="usergroup" title="Tutorials" url="@ref asl_tutorials">
+      <tab type="user" title="Values: any_regular_t" url="@ref asl_tutorials_value_t" />
+      <tab type="user" title="Arrays: array_t" url="@ref asl_tutorials_array_t" />
+      <tab type="user" title="Dictionaries: dictionary_t" url="@ref asl_tutorials_dictionary_t" />
+      <tab type="user" title="Trees: forest" url="@ref asl_tutorials_forest" />
+      <tab type="user" title="Namespaces" url="@ref asl_tutorials_namespaces" />
+      <tab type="user" title="Layout integration: Eve" url="@ref asl_tutorials_eve" />
+    </tab>
+    <tab type="topics" title="Reference" />
+    <tab type="usergroup" title="Project" url="[none]">
+      <tab type="user" title="Contribute to ASL" url="@ref asl_contributing" />
+      <tab type="user" title="Release notes" url="@ref asl_release_notes" />
+      <tab type="user" title="Contributors" url="@ref asl_contributors" />
+      <tab type="user" title="Licenses" url="@ref licenses" />
+      <tab type="usergroup" title="History" url="[none]">
+        <tab type="user" title="News" url="@ref news" />
+        <tab type="user" title="Top news" url="@ref top_news" />
+        <tab type="user" title="Previous news" url="@ref previous_news" />
+        <tab type="user" title="Personal foreword" url="@ref asl_foreword" />
+        <tab type="user" title="Success stories" url="@ref success_stories" />
+      </tab>
+      <tab type="user" title="Documentation tasks" url="todo.html" />
+    </tab>
+    <tab type="usergroup" title="API index" url="[none]">
+      <tab type="namespaces">
+        <tab type="namespacelist" />
+        <tab type="namespacemembers" />
+      </tab>
+      <tab type="classes">
+        <tab type="classlist" />
+        <tab type="classindex" visible="$ALPHABETICAL_INDEX" />
+        <tab type="hierarchy" />
+        <tab type="classmembers" />
+      </tab>
+      <tab type="files">
+        <tab type="filelist" />
+        <tab type="globals" />
+      </tab>
+    </tab>
+  </navindex>
+  <group>
+    <briefdescription visible="yes" />
+    <detaileddescription visible="yes" />
+  </group>
+</doxygenlayout>

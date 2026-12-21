@@ -1,6 +1,9 @@
 /*!
-\defgroup asl_tutorials_array_t array_t
-\ingroup asl_tutorials
+\page group__asl__tutorials__array__t Work with arrays
+\anchor asl_tutorials_array_t
+
+Learn how adobe::array_t stores and retrieves values. Read
+\ref asl_tutorials_value_t "the value tutorial" first.
 
 <i>Last updated January 25, 2005</i>
 
@@ -118,4 +121,9 @@ for (; first != last; ++first)
     }
 }
 \endcode
+
+\section tutorials_array_next Continue the learning path
+
+Continue with \ref asl_tutorials_dictionary_t "dictionaries of named values".
+For the container API, see adobe::array_t.
 */

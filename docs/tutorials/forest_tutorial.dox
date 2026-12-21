@@ -1,6 +1,9 @@
 /*!
-\defgroup asl_tutorials_forest forest
-\ingroup asl_tutorials
+\page group__asl__tutorials__forest Work with trees
+\anchor asl_tutorials_forest
+
+Learn how adobe::forest represents and traverses a hierarchy. This tutorial
+follows \ref asl_tutorials_dictionary_t "the dictionary tutorial".
 
 <i>Last updated January 25, 2005</i>
 
@@ -369,4 +372,9 @@ Size of f7 pre-splice: 8
 Size of f6 post-splice: 16
 Size of f7 post-splice: 0
 \endverbatim
+
+\section tutorials_forest_next Continue the learning path
+
+Continue with \ref asl_tutorials_namespaces "namespace integration".
+For the API specification, see \ref forest_related "the forest reference".
 */

@@ -1,26 +1,52 @@
 /*!
-\page asl_toc Documentation
+\page asl_toc Documentation map
 
-\section intro_toc Introduction
+Use this map to choose a learning path or find reference information.
 
-Use these starting points to explore the Adobe Source Libraries (ASL):
+\section intro_toc Get started
+
+Start with the build instructions, then read the overview if you are
+working with Adam or Eve:
     - \ref asl_readme "Build instructions"
-    - \ref asl_overview "An introduction to Adam and Eve"
-    - \ref asl_tutorials "ASL tutorials"
-    - \ref asl_release_notes "Release notes"
-    - \ref asl_contributing "Contribute to ASL"
+    - \ref asl_overview "Adam and Eve overview"
 
-\section toc_libraries Adobe Source Libraries
+\section toc_tutorials Follow the tutorials
 
-Browse the <a href="topics.html">Reference index</a> for library components, or
-start with these libraries:
+Read the value and container tutorials in this order, then continue to
+the integration topics:
+    -# \ref asl_tutorials_value_t "Values: any_regular_t"
+    -# \ref asl_tutorials_array_t "Arrays: array_t"
+    -# \ref asl_tutorials_dictionary_t "Dictionaries: dictionary_t"
+    -# \ref asl_tutorials_forest "Trees: forest"
+    -# \ref asl_tutorials_namespaces "Namespaces"
+    -# \ref asl_tutorials_eve "Layout integration: Eve"
+
+\section toc_libraries Look up library APIs
+
+Use the <a href="topics.html">Library reference</a> for API specifications
+and concepts. These entries provide starting points:
     - \ref algorithm "Generic algorithms"
     - \ref forest_related "Forest"
-    - \ref asl_tutorials_forest "Forest tutorial"
     - \ref layout_library "Layout library (Eve)"
     - \ref property_model "Property model library (Adam)"
+    - \ref expression_reference "Expression language reference"
+    - \ref expression_language "Expression grammar"
+    - \ref unicode_reference "Unicode conversion reference"
+    - \ref web_glossary "Glossary"
 
-\section toc_indices Indices
+\section toc_project Project information
+
+Find contribution guidance and release information here:
+    - \ref asl_release_notes "Release notes"
+    - \ref asl_contributing "Contribute to ASL"
+    - \ref asl_contributors "Contributors"
+    - \ref licenses "Licenses"
+
+The Project sidebar also retains \ref news "historical news",
+\ref asl_foreword "the personal foreword", and
+\ref success_stories "success stories".
+
+\section toc_indices Browse API indices
 
 The generated indices provide these views of the API:
     - <a href="hierarchy.html">Class hierarchy</a>
@@ -29,8 +55,6 @@ The generated indices provide these views of the API:
     - <a href="functions.html">Class members</a>
     - <a href="files.html">File list</a>
     - <a href="globals.html">File members</a>
-    - \ref web_glossary "Glossary of terms"
-    - <a href="topics.html">Reference</a>
     - <a href="namespaces.html">Namespace list</a>
     - <a href="namespacemembers.html">Namespace members</a>
 */

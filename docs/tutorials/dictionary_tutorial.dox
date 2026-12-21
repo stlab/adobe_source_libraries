@@ -1,6 +1,9 @@
 /*!
-\defgroup asl_tutorials_dictionary_t dictionary_t
-\ingroup asl_tutorials
+\page group__asl__tutorials__dictionary__t Work with dictionaries
+\anchor asl_tutorials_dictionary_t
+
+Learn how adobe::dictionary_t associates names with values. Read
+\ref asl_tutorials_array_t "the array tutorial" first.
 
 <i>Last updated February 21, 2008</i>
 
@@ -86,4 +89,9 @@ for (; first != last; ++first)
 }
 \endcode
 Note that iterative retrieval of elements will not take place in key-sorted order. Use a table_index<> if key-sorted order is needed.
+
+\section tutorials_dictionary_next Continue the learning path
+
+Continue with \ref asl_tutorials_forest "trees and traversal".
+For the container API, see adobe::dictionary_t.
 */

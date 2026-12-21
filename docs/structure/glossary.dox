@@ -20,7 +20,7 @@
 
 /**************************************************************************************************/
 
-/*! \page web_glossary Glossary of Terms
+/*! \defgroup web_glossary Glossary
 
 \htmlonly
     <style TYPE="text/css">
