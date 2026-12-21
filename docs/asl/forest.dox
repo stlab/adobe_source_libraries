@@ -3,6 +3,10 @@
 \ingroup container
 
 adobe::forest and its related classes.
+
+The forest names in namespace \c adobe are deprecated; use the corresponding
+\c stlab names from \c <stlab/forest.hpp> and \c <stlab/forest_algorithms.hpp>.
+The edge type is \c stlab::forest_edge, a scoped enum, rather than an integer.
 */
 
 /*!

@@ -5,6 +5,10 @@
 Learn how adobe::forest represents and traverses a hierarchy. This tutorial
 follows \ref asl_tutorials_dictionary_t "the dictionary tutorial".
 
+The forest names in namespace \c adobe are deprecated. Use their \c stlab
+equivalents in new code. Forest edges use the scoped enum \c stlab::forest_edge
+rather than the historical integer edge type.
+
 <i>Last updated January 25, 2005</i>
 
 \section tutorials_forest_background Background

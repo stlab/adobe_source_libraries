@@ -103,6 +103,9 @@ cpp_library_setup(
 ################################################################################
 # Dependencies
 
+CPMAddPackage("gh:stlab/stlab-forest@0.0.0")
+cpp_library_map_dependency("stlab::forest" "stlab-forest 0.0.0")
+
 set(ASL_BOOST_COMPONENTS
     system signals2 range multiprecision date_time
     concept_check config core function_types fusion iterator mpl utility
@@ -132,7 +135,9 @@ function(target_link_boost target)
             "$<BUILD_INTERFACE:Boost::${component}>" "${install_link}")
     endforeach()
     target_link_libraries(${target} PUBLIC
-        stlab::copy-on-write stlab::enum-ops)
+        stlab::copy-on-write stlab::enum-ops
+        $<BUILD_INTERFACE:stlab::forest>
+        $<INSTALL_INTERFACE:stlab::$<1:forest>>)
 endfunction(target_link_boost)
 
 file(MAKE_DIRECTORY "${PROJECT_BINARY_DIR}/include/adobe")

@@ -13,7 +13,8 @@
 - [[knowledge/dependency-linking-must-map-build-and-install-interfaces.md|Dependency linking must map build and install interfaces]] (discovery, 0.75) `dependencies` `boost` `target-link-boost` `asl-boost-components` `cpp-library-map-dependency` `copy-on-write` `enum-ops` `install`
 - [[knowledge/doxygen-documentation-build-constraints.md|Doxygen documentation build constraints]] (discovery, 0.70) `docs` `doxygen` `aliases` `documentation` `docs-preset`
 - [[knowledge/eve-layout-engine-bind-layout-eve-t-evaluate-and-adjust.md|Eve layout engine: bind_layout, eve_t evaluate and adjust]] (concept, 0.65) `eve` `layout` `eve-t` `bind-layout` `eve-callback-suite-t` `placeable`
-- [[knowledge/forest-edge-enum-order-is-load-bearing.md|forest edge enum order is load-bearing]] (observation, 0.70) `forest` `fullorder` `leading-edge` `trailing-edge` `eve`
+- [[knowledge/forest-compatibility-requires-adobe-node-link-customizations.md|Forest compatibility requires Adobe node-link customizations]] (decision, 1.00)
+- [[knowledge/forest-edge-enum-order-is-load-bearing.md|forest edge enum order is load-bearing]] (decision, 1.00) `forest` `fullorder` `leading-edge` `trailing-edge` `eve`
 - [[knowledge/name-t-interning-equality-and-ordering.md|name_t interning, equality, and ordering]] (concept, 0.75) `name` `name-t` `static-name-t` `interning` `fast-compare` `_name` `dictionary-key`
 - [[knowledge/sheet-t-mutation-and-update-contract.md|sheet_t mutation and update contract]] (observation, 0.70) `adam` `sheet-t` `update` `set` `monitor` `invariant` `reentrancy` `property-model`
 
