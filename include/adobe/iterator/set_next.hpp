@@ -11,9 +11,14 @@
 
 namespace adobe::unsafe {
 
+/// \addtogroup adobe_iterator
+/// @{
+
 /// Legacy node-link customization; existing specializations remain supported.
 template <class I>
 struct set_next_fn;
+
+/// @}
 
 } // namespace adobe::unsafe
 
@@ -36,6 +41,9 @@ STLAB_ALGORITHM_VERSION_NAMESPACE_END()
 } // namespace stlab
 
 namespace adobe::unsafe {
+
+/// \addtogroup adobe_iterator
+/// @{
 
 /// Sets `first`'s successor to `next` using the existing customization.
 template <class I>
@@ -64,6 +72,8 @@ template <class I>
 inline void skip_node(I position) {
     stlab::unsafe::skip_node(position);
 }
+
+/// @}
 
 } // namespace adobe::unsafe
 

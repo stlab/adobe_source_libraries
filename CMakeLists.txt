@@ -108,7 +108,7 @@ cpp_library_setup(
 CPMAddPackage(
     NAME stlab-algorithm
     GITHUB_REPOSITORY stlab/stlab-algorithm
-    GIT_TAG 1ff693be51647d6760540f6791f0562553434bd0
+    GIT_TAG 10f060078293dcd110c3ef4a8417c4fe73b7fb3d
     OPTIONS "STLAB_ALGORITHM_INSTALL OFF"
 )
 
@@ -140,7 +140,7 @@ function(target_link_boost target)
         target_link_libraries(${target} PUBLIC
             "$<BUILD_INTERFACE:Boost::${component}>" "${install_link}")
     endforeach()
-    cpp_library_map_dependency("stlab::algorithm" "stlab-algorithm")
+    cpp_library_map_dependency("$<INSTALL_INTERFACE:stlab::$<1:algorithm>>" "stlab-algorithm")
     target_link_libraries(${target} PUBLIC
         stlab::copy-on-write stlab::enum-ops
         $<BUILD_INTERFACE:stlab::algorithm>

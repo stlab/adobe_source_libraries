@@ -25,6 +25,7 @@
 namespace adobe {
 
 /// \defgroup selection_algorithms selection
+/// \ingroup algorithm
 /// Deprecated compatibility adapters for stlab's boundary-selection algorithms.
 ///
 /// Boundaries are strictly ordered toggles. The stlab counterparts document
@@ -54,6 +55,9 @@ auto boundary_view(const Range& range, bool initial) {
 }
 
 } // namespace selection_algorithm_detail
+
+/// \addtogroup selection_algorithms
+/// @{
 
 /// Appends remaining transitions; stlab::selection_operation_remainder's contract applies.
 template <typename S, typename O, typename P>
@@ -276,8 +280,8 @@ inline std::pair<typename boost::range_const_iterator<Selection>::type,
                      Selection>::type> selection_find_boundary(const Selection& selection,
                                                                typename Selection::size_type p,
                                                                std::random_access_iterator_tag) {
-    return stlab::selection_find_boundary(
-        selection_algorithm_detail::boundary_view(selection, false), p);
+    auto boundaries = selection_algorithm_detail::boundary_view(selection, false);
+    return stlab::selection_find_boundary(boundaries, p);
 }
 
 /// Locates a boundary; stlab::selection_find_boundary's contract applies.
@@ -289,8 +293,8 @@ std::pair<typename boost::range_const_iterator<Selection>::type,
               Selection>::type> selection_find_boundary(const Selection& selection,
                                                         typename Selection::size_type p,
                                                         std::forward_iterator_tag) {
-    return stlab::selection_find_boundary(
-        selection_algorithm_detail::boundary_view(selection, false), p);
+    auto boundaries = selection_algorithm_detail::boundary_view(selection, false);
+    return stlab::selection_find_boundary(boundaries, p);
 }
 
 /// Locates a boundary; stlab::selection_find_boundary's contract applies.
@@ -300,8 +304,8 @@ inline std::pair<typename boost::range_const_iterator<Selection>::type,
                  typename boost::range_size<
                      Selection>::type> selection_find_boundary(const Selection& selection,
                                                                typename Selection::size_type p) {
-    return stlab::selection_find_boundary(
-        selection_algorithm_detail::boundary_view(selection, false), p);
+    auto boundaries = selection_algorithm_detail::boundary_view(selection, false);
+    return stlab::selection_find_boundary(boundaries, p);
 }
 
 /// Stable-partitions a subrange; stlab::selection_stable_partition's iterator contract applies.
@@ -380,6 +384,8 @@ OutputIterator selection_to_index_set(const Selection& selection,
         selection_algorithm_detail::boundary_view(selection, selection.start_selected()), max_index,
         std::move(output));
 }
+
+/// @}
 
 } // namespace adobe
 
