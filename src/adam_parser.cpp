@@ -8,18 +8,16 @@
 #include <adobe/implementation/adam_parser_impl.hpp>
 #include <stlab/algorithm/binary_search.hpp>
 
+#include <algorithm>
 #include <cassert>
 #include <functional>
 #include <istream>
 #include <sstream>
 
-#include <adobe/algorithm/binary_search.hpp>
+#include <boost/range/end.hpp>
+
 #include <adobe/array.hpp>
 #include <adobe/name.hpp>
-
-#ifndef NDEBUG
-#include <adobe/algorithm/sorted.hpp>
-#endif
 
 #include <adobe/implementation/token.hpp>
 

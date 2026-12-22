@@ -6,15 +6,15 @@
 /**************************************************************************************************/
 
 #include <adobe/implementation/algorithm_ranges.hpp>
-#include <boost/range.hpp>
+#include <algorithm>
+#include <boost/range/begin.hpp>
+#include <boost/range/end.hpp>
 #include <functional>
 #include <mutex>
 #include <tuple>
 
 #include <adobe/xstring.hpp>
 
-#include <adobe/algorithm/find.hpp>
-#include <adobe/algorithm/find_match.hpp>
 #include <adobe/implementation/string_pool.hpp>
 #include <adobe/istream.hpp>
 #include <adobe/name.hpp>

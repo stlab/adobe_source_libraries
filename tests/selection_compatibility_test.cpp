@@ -10,6 +10,7 @@
 #include <doctest/doctest.h>
 
 #include <array>
+#include <cstddef>
 #include <forward_list>
 #include <functional>
 #include <iterator>
@@ -142,9 +143,9 @@ TEST_CASE("selection compatibility preserves conversion signatures and container
     auto vector_result = adobe::index_set_to_selection<std::vector<unsigned>>(range);
     CHECK(vector_result == boundaries);
     auto selected = adobe::index_set_to_selection<adobe::selection_t>(range);
-    std::array<unsigned, 6> output{};
+    std::array<std::size_t, 6> output{};
     auto end = adobe::selection_to_index_set(selected, 6, output.data());
-    CHECK(std::vector<unsigned>(output.data(), end) == std::vector<unsigned>{0, 1, 4, 5});
+    CHECK(std::vector<std::size_t>(output.data(), end) == std::vector<std::size_t>{0, 1, 4, 5});
     auto [first, missing] = adobe::find_sequence_end(indices.begin(), indices.end(), 0u);
     CHECK(first == indices.begin() + 2);
     CHECK(missing == 2);

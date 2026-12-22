@@ -3,21 +3,35 @@
     Distributed under the Boost Software License, Version 1.0.
     (See accompanying file LICENSE or copy at http://www.boost.org/LICENSE_1_0.txt)
 */
-#include <adobe/algorithm.hpp>
-#include <adobe/algorithm/filter.hpp>
+#include <adobe/algorithm/binary_search.hpp>
+#include <adobe/algorithm/copy.hpp>
+#include <adobe/algorithm/count.hpp>
+#include <adobe/algorithm/equal.hpp>
+#include <adobe/algorithm/equal_range.hpp>
+#include <adobe/algorithm/find.hpp>
 #include <adobe/algorithm/find_match.hpp>
+#include <adobe/algorithm/lower_bound.hpp>
+#include <adobe/algorithm/merge.hpp>
+#include <adobe/algorithm/minmax.hpp>
+#include <adobe/algorithm/mismatch.hpp>
+#include <adobe/algorithm/partition.hpp>
+#include <adobe/algorithm/permutation.hpp>
+#include <adobe/algorithm/remove.hpp>
+#include <adobe/algorithm/search.hpp>
+#include <adobe/algorithm/set.hpp>
+#include <adobe/algorithm/sort.hpp>
 #include <adobe/algorithm/sorted.hpp>
+#include <adobe/algorithm/transform.hpp>
 #include <adobe/algorithm/unique.hpp>
+#include <adobe/algorithm/upper_bound.hpp>
 #include <adobe/iterator/value_iterator.hpp>
 #include <adobe/mismatch.hpp>
 #include <adobe/numeric.hpp>
 #include <doctest/doctest.h>
 
 #include <array>
-#include <forward_list>
 #include <functional>
 #include <iterator>
-#include <list>
 #include <vector>
 
 namespace {

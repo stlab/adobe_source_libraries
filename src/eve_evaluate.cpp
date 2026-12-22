@@ -7,12 +7,12 @@
 
 #include <adobe/eve_evaluate.hpp>
 #include <adobe/implementation/algorithm_ranges.hpp>
-#include <boost/range.hpp>
+#include <boost/range/begin.hpp>
+#include <boost/range/end.hpp>
 
+#include <algorithm>
 #include <mutex>
 
-#include <adobe/algorithm/sort.hpp>
-#include <adobe/algorithm/transform.hpp>
 #include <adobe/cassert.hpp>
 #include <adobe/dictionary.hpp>
 #include <adobe/name.hpp>

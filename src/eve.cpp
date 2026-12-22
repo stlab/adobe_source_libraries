@@ -7,10 +7,12 @@
 
 #include <adobe/eve.hpp>
 #include <adobe/implementation/algorithm_ranges.hpp>
-#include <boost/range.hpp>
+#include <boost/range/begin.hpp>
+#include <boost/range/end.hpp>
 #include <stlab/algorithm/for_each_position.hpp>
 #include <stlab/algorithm/numeric.hpp>
 
+#include <algorithm>
 #include <array>
 #include <functional>
 #include <iterator>
@@ -19,14 +21,10 @@
 #include <boost/iterator/filter_iterator.hpp>
 #include <boost/iterator/transform_iterator.hpp>
 
-#include <adobe/algorithm/for_each.hpp>
-#include <adobe/algorithm/for_each_position.hpp>
-#include <adobe/algorithm/transform.hpp>
 #include <adobe/cassert.hpp>
 #include <adobe/cmath.hpp>
 #include <adobe/forest.hpp>
 #include <adobe/functional.hpp>
-#include <adobe/numeric.hpp>
 
 #ifndef NDEBUG
 #include <iostream>

@@ -12,8 +12,8 @@
 
 #include <adobe/config.hpp>
 
-#include <adobe/algorithm/reverse.hpp>
 #include <adobe/iterator/set_next.hpp>
+#include <stlab/algorithm/node_reverse.hpp>
 
 #include <boost/iterator/iterator_facade.hpp>
 #include <boost/range.hpp>
@@ -896,7 +896,7 @@ template <typename T>
 void forest<T>::reverse(child_iterator first, child_iterator last) {
     iterator prior(first.base());
     --prior;
-    first = unsafe::reverse_nodes(first, last);
+    first = stlab::unsafe::reverse_nodes(first, last);
     stlab::unsafe::set_next(prior, first.base());
 }
 

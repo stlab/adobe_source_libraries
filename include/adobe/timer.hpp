@@ -94,7 +94,7 @@ ones used above.
 
 #include <adobe/algorithm/minmax.hpp>
 #include <adobe/algorithm/sort.hpp>
-#include <adobe/numeric.hpp>
+#include <numeric>
 
 #include <boost/operators.hpp>
 
@@ -226,7 +226,9 @@ public:
             The summation of the split times in the accumulator, in milliseconds
     */
 
-    inline double accrued_total() const { return adobe::accumulate(time_set_m, double(0)); }
+    inline double accrued_total() const {
+        return std::accumulate(time_set_m.begin(), time_set_m.end(), double(0));
+    }
 
     /*!
         \return

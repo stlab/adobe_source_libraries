@@ -7,17 +7,16 @@
 
 #include <adobe/implementation/algorithm_ranges.hpp>
 #include <adobe/implementation/expression_filter.hpp>
-#include <boost/range.hpp>
+#include <boost/range/begin.hpp>
+#include <boost/range/end.hpp>
 
+#include <algorithm>
 #include <cctype>
 #include <functional>
 #include <iterator>
 #include <locale>
 #include <vector>
 
-#include <adobe/algorithm/copy.hpp>
-#include <adobe/algorithm/find.hpp>
-#include <adobe/algorithm/lower_bound.hpp>
 #include <adobe/functional.hpp>
 #include <adobe/table_index.hpp>
 #include <adobe/unicode.hpp>

@@ -9,9 +9,8 @@
 #include <stlab/algorithm/binary_search.hpp>
 #include <stlab/algorithm/sorted.hpp>
 
-#include <adobe/algorithm/binary_search.hpp>
-#include <adobe/algorithm/sorted.hpp>
 #include <adobe/cassert.hpp>
+#include <adobe/functional/operator.hpp>
 #include <adobe/name.hpp>
 
 /**************************************************************************************************/

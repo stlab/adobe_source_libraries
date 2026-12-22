@@ -8,8 +8,9 @@
 #include <adobe/eve_parser.hpp>
 #include <stlab/algorithm/binary_search.hpp>
 
-#include <adobe/algorithm/binary_search.hpp>
-#include <adobe/algorithm/sorted.hpp>
+#include <algorithm>
+#include <boost/range/end.hpp>
+
 #include <adobe/array.hpp>
 #include <adobe/cassert.hpp>
 #include <adobe/dictionary.hpp>

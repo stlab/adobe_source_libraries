@@ -7,14 +7,14 @@
 
 #include <adobe/implementation/algorithm_ranges.hpp>
 #include <algorithm>
-#include <boost/range.hpp>
+#include <boost/range/begin.hpp>
+#include <boost/range/end.hpp>
 #include <functional>
 #include <map>
 #include <mutex>
 #include <typeinfo>
 #include <vector>
 
-#include <adobe/algorithm/minmax.hpp>
 #include <adobe/any_regular.hpp>
 #include <adobe/cmath.hpp>
 #include <adobe/dictionary.hpp>

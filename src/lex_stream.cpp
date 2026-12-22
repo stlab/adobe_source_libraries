@@ -7,8 +7,10 @@
 
 #include <adobe/implementation/algorithm_ranges.hpp>
 #include <adobe/implementation/lex_stream.hpp>
-#include <boost/range.hpp>
+#include <boost/range/begin.hpp>
+#include <boost/range/end.hpp>
 
+#include <algorithm>
 #include <array>
 #include <cctype>
 #include <functional>

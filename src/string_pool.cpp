@@ -7,12 +7,12 @@
 
 #include <adobe/implementation/string_pool.hpp>
 
+#include <algorithm>
 #include <cassert>
 #include <cstddef>
 #include <mutex>
 #include <vector>
 
-#include <adobe/algorithm/copy.hpp>
 #include <adobe/closed_hash.hpp>
 #include <adobe/name.hpp>
 #include <adobe/string.hpp>

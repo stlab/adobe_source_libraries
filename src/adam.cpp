@@ -9,6 +9,7 @@
 #include <stlab/algorithm/append.hpp>
 #include <stlab/algorithm/sort.hpp>
 
+#include <algorithm>
 #include <bitset>
 #include <deque>
 #include <functional>
@@ -16,11 +17,6 @@
 #include <utility>
 #include <vector>
 
-#include <adobe/algorithm/append.hpp>
-#include <adobe/algorithm/find.hpp>
-#include <adobe/algorithm/for_each.hpp>
-#include <adobe/algorithm/sort.hpp>
-#include <adobe/algorithm/unique.hpp>
 #include <adobe/any_regular.hpp>
 #include <adobe/dictionary.hpp>
 #include <adobe/name.hpp>

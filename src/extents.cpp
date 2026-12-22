@@ -7,9 +7,8 @@
 
 #include <adobe/extents.hpp>
 #include <adobe/implementation/algorithm_ranges.hpp>
-#include <boost/range.hpp>
-
-#include <adobe/algorithm/equal.hpp>
+#include <boost/range/begin.hpp>
+#include <boost/range/end.hpp>
 
 #if !defined(NDEBUG) && defined(ADOBE_STD_SERIALIZATION)
 #include <adobe/any_regular.hpp>
