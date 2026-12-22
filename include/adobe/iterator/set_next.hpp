@@ -3,83 +3,68 @@
     Distributed under the Boost Software License, Version 1.0.
     (See accompanying file LICENSE_1_0.txt or copy at http://www.boost.org/LICENSE_1_0.txt)
 */
-/**************************************************************************************************/
-
 #ifndef ADOBE_ITERATOR_SET_NEXT_HPP
 #define ADOBE_ITERATOR_SET_NEXT_HPP
 
 #include <adobe/config.hpp>
+#include <stlab/iterator/set_next.hpp>
 
-#include <boost/next_prior.hpp>
+namespace adobe::unsafe {
 
-/**************************************************************************************************/
+/// Legacy node-link customization; existing specializations remain supported.
+template <class I>
+struct set_next_fn;
 
-namespace adobe {
+} // namespace adobe::unsafe
 
+namespace stlab {
+STLAB_ALGORITHM_VERSION_NAMESPACE_BEGIN()
 namespace unsafe {
 
-/*! \addtogroup adobe_iterator
-@{
-*/
-
-/*
-Example:
-
-template <>
-stuct set_next_fn<T>
-{
-    void operator()(T x, T y) const
-    {
-    //...
+/// Bridges an existing ASL link customization to stlab-algorithm.
+template <class I>
+    requires requires(I first, I next) { adobe::unsafe::set_next_fn<I>{}(first, next); }
+struct set_next_fn<I> {
+    /// Sets the successor using the existing ASL hook.
+    void operator()(const I& first, const I& next) const {
+        adobe::unsafe::set_next_fn<I>{}(first, next);
     }
 };
-*/
-
-template <typename I> // I models NodeIterator
-struct set_next_fn;   // Must be specialized
-
-/**************************************************************************************************/
-
-template <typename I> // I models NodeIterator
-inline void set_next(I x, I y) {
-    set_next_fn<I>()(x, y);
-}
-
-/**************************************************************************************************/
-
-/*
-    location: a valid forward node iterator
-    first and last - two valid node iterators
-
-    postcondition: location->first...last->next(location)
-*/
-
-template <typename I> // T models ForwardNodeIterator
-inline void splice_node_range(I location, I first, I last) {
-    I successor(boost::next(location));
-    set_next(location, first);
-    set_next(last, successor);
-}
-
-template <typename I> // I models ForwardNodeIterator
-inline void skip_next_node(I location) {
-    set_next(location, boost::next(boost::next(location)));
-}
-
-template <typename I> // I models BidirectionalNodeIterator
-inline void skip_node(I location) {
-    set_next(boost::prior(location), boost::next(location));
-}
-
-//!@}
-
-/**************************************************************************************************/
 
 } // namespace unsafe
+STLAB_ALGORITHM_VERSION_NAMESPACE_END()
+} // namespace stlab
 
-} // namespace adobe
+namespace adobe::unsafe {
 
-/**************************************************************************************************/
+/// Sets `first`'s successor to `next` using the existing customization.
+template <class I>
+[[deprecated("Use stlab::unsafe::set_next from <stlab/iterator/set_next.hpp>.")]]
+inline void set_next(I first, I next) {
+    stlab::unsafe::set_next(first, next);
+}
 
-// ADOBE_ITERATOR_SET_NEXT_HPP
+/// Inserts the inclusive node sequence after `position`, preserving node identities.
+template <class I>
+[[deprecated("Use stlab::unsafe::splice_node_range.")]]
+inline void splice_node_range(I position, I first, I last) {
+    stlab::unsafe::splice_node_range(position, first, last);
+}
+
+/// Unlinks the successor of `position`.
+template <class I>
+[[deprecated("Use stlab::unsafe::skip_next_node.")]]
+inline void skip_next_node(I position) {
+    stlab::unsafe::skip_next_node(position);
+}
+
+/// Unlinks the node at a bidirectional position.
+template <class I>
+[[deprecated("Use stlab::unsafe::skip_node.")]]
+inline void skip_node(I position) {
+    stlab::unsafe::skip_node(position);
+}
+
+} // namespace adobe::unsafe
+
 #endif

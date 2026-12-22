@@ -17,8 +17,9 @@
 #include <boost/range/begin.hpp>
 #include <boost/range/end.hpp>
 
-
 /**************************************************************************************************/
+
+#include <adobe/implementation/algorithm_ranges.hpp>
 
 namespace adobe {
 
@@ -39,8 +40,10 @@ the function object using \c std::ref() instead.
     \brief for_each implementation
 */
 template <class InputIterator, class UnaryFunction>
+[[deprecated("Use std::ranges::for_each; adapt its result to the old return type if needed.")]]
 inline void for_each(InputIterator first, InputIterator last, UnaryFunction f) {
-    std::for_each(first, last, std::bind(f, std::placeholders::_1));
+    adobe::implementation::algorithm_ranges::for_each(first, last,
+                                                      std::bind(f, std::placeholders::_1));
 }
 
 /*!
@@ -49,8 +52,9 @@ inline void for_each(InputIterator first, InputIterator last, UnaryFunction f) {
     \brief for_each implementation
 */
 template <class InputRange, class UnaryFunction>
+[[deprecated("Use std::ranges::for_each; adapt its result to the old return type if needed.")]]
 inline void for_each(InputRange& range, UnaryFunction f) {
-    adobe::for_each(boost::begin(range), boost::end(range), f);
+    adobe::implementation::algorithm_ranges::for_each(boost::begin(range), boost::end(range), f);
 }
 
 /*!
@@ -59,8 +63,9 @@ inline void for_each(InputRange& range, UnaryFunction f) {
     \brief for_each implementation
 */
 template <class InputRange, class UnaryFunction>
+[[deprecated("Use std::ranges::for_each; adapt its result to the old return type if needed.")]]
 inline void for_each(const InputRange& range, UnaryFunction f) {
-    adobe::for_each(boost::begin(range), boost::end(range), f);
+    adobe::implementation::algorithm_ranges::for_each(boost::begin(range), boost::end(range), f);
 }
 
 /**************************************************************************************************/

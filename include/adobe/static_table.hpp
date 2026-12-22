@@ -11,6 +11,8 @@
 /**************************************************************************************************/
 
 #include <adobe/config.hpp>
+#include <adobe/implementation/algorithm_ranges.hpp>
+#include <boost/range.hpp>
 
 #include <functional>
 #include <stdexcept>
@@ -162,7 +164,6 @@ The resultant type from a table lookup.
 A pair comprised of a key_type and a value_type.
 */
 
-
 /*!
 \fn result_type adobe::static_table_traits::operator()(const entry_type& x, const key_type& y) const
 
@@ -183,14 +184,12 @@ A pair comprised of a key_type and a value_type.
     <code>true</code> if <code>x</code> == <code>y</code>; <code>false</code> otherwise.
 */
 
-
 template <typename KeyType, typename ValueType>
 struct static_table_traits {
     typedef bool result_type;
     typedef KeyType key_type;
     typedef ValueType value_type;
     typedef std::pair<key_type, value_type> entry_type;
-
 
     /*!
     \return <code>true</code> if <code>x</code>'s key &lt; <code>y</code>'s key; <code>false</code>
@@ -211,7 +210,9 @@ struct static_table_traits {
 
 /**************************************************************************************************/
 
-template <typename KeyType, typename ValueType, std::size_t Size,
+template <typename KeyType,
+          typename ValueType,
+          std::size_t Size,
           typename Traits = static_table_traits<KeyType, ValueType>>
 struct static_table {
     typedef Traits traits_type;
@@ -220,7 +221,8 @@ struct static_table {
     typedef typename traits_type::entry_type entry_type;
 
     const value_type& operator()(const key_type& key) const {
-        const entry_type* iter(adobe::lower_bound(table_m, key, traits_type()));
+        const entry_type* iter(adobe::implementation::algorithm_ranges::lower_bound(
+            boost::begin(table_m), boost::end(table_m), key, traits_type()));
 
         if (iter == boost::end(table_m) || !traits_type().equal(iter->first, key))
             throw std::logic_error("static_table key not found");
@@ -229,17 +231,20 @@ struct static_table {
     }
 
     bool operator()(const key_type& key, value_type& result) const {
-        const entry_type* iter(adobe::lower_bound(table_m, key, traits_type()));
+        const entry_type* iter(adobe::implementation::algorithm_ranges::lower_bound(
+            boost::begin(table_m), boost::end(table_m), key, traits_type()));
 
-        if (iter == boost::end(table_m) || !traits_type().equal(iter->first, key))
-            return false;
+        if (iter == boost::end(table_m) || !traits_type().equal(iter->first, key)) return false;
 
         result = iter->second;
 
         return true;
     }
 
-    void sort() { adobe::sort(table_m, traits_type()); }
+    void sort() {
+        adobe::implementation::algorithm_ranges::sort(boost::begin(table_m), boost::end(table_m),
+                                                      traits_type());
+    }
 
 public:
     entry_type table_m[Size];

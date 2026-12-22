@@ -6,6 +6,8 @@
 /**************************************************************************************************/
 
 #include <adobe/eve_evaluate.hpp>
+#include <adobe/implementation/algorithm_ranges.hpp>
+#include <boost/range.hpp>
 
 #include <mutex>
 
@@ -61,7 +63,6 @@ adobe::static_name_t key_place_row = "place_row"_name;
 adobe::static_name_t key_place_column = "place_column"_name;
 adobe::static_name_t key_place_overlay = "place_overlay"_name;
 
-
 adobe::static_name_t key_guide_mask = "guide_mask"_name;
 adobe::static_name_t key_guide_balance = "guide_balance"_name;
 
@@ -107,7 +108,7 @@ void init_once_() {
                                         key_place_overlay};
     static reflected_table_range_t reflected_table_range_s;
 
-    adobe::sort(reflected);
+    adobe::implementation::algorithm_ranges::sort(boost::begin(reflected), boost::end(reflected));
 
     reflected_table_range_s.first = boost::begin(reflected);
     reflected_table_range_s.second = boost::end(reflected);
@@ -134,18 +135,20 @@ adobe::dictionary_t evaluate_named_arguments(adobe::virtual_machine_t& evaluator
 
 /**************************************************************************************************/
 
-void add_cell(adobe::sheet_t& sheet, adobe::eve_callback_suite_t::cell_type_t type,
-              adobe::name_t name, const adobe::line_position_t& position,
+void add_cell(adobe::sheet_t& sheet,
+              adobe::eve_callback_suite_t::cell_type_t type,
+              adobe::name_t name,
+              const adobe::line_position_t& position,
               const adobe::array_t& init_or_expr) {
     switch (type) {
-    case adobe::eve_callback_suite_t::constant_k:
-        sheet.add_constant(name, position, init_or_expr);
-        break;
-    case adobe::eve_callback_suite_t::logic_k:
-        sheet.add_logic(name, position, init_or_expr);
-        break;
-    default:
-        ADOBE_ASSERT(false && "cell type not supported.");
+        case adobe::eve_callback_suite_t::constant_k:
+            sheet.add_constant(name, position, init_or_expr);
+            break;
+        case adobe::eve_callback_suite_t::logic_k:
+            sheet.add_logic(name, position, init_or_expr);
+            break;
+        default:
+            ADOBE_ASSERT(false && "cell type not supported.");
     }
 }
 
@@ -153,7 +156,8 @@ void add_cell(adobe::sheet_t& sheet, adobe::eve_callback_suite_t::cell_type_t ty
 
 // REVISIT (sparent) : Copy & Paste from adam_evaluate.cpp
 
-void add_relation(adobe::sheet_t& sheet, const adobe::line_position_t& position,
+void add_relation(adobe::sheet_t& sheet,
+                  const adobe::line_position_t& position,
                   const adobe::array_t& conditional,
                   const adobe::eve_callback_suite_t::relation_t* first,
                   const adobe::eve_callback_suite_t::relation_t* last) {
@@ -188,7 +192,8 @@ namespace adobe {
 
 /**************************************************************************************************/
 
-eve_callback_suite_t bind_layout(const bind_layout_proc_t& proc, sheet_t& sheet,
+eve_callback_suite_t bind_layout(const bind_layout_proc_t& proc,
+                                 sheet_t& sheet,
                                  virtual_machine_t& evaluator) {
     init_once();
 
@@ -288,7 +293,6 @@ void apply_layout_parameters(layout_attributes_t& data, const dictionary_t& para
         }
     }
 
-
     // REVISIT (sparent) : I'm seeing a pattern here - with three cases this could be factored
 
     {
@@ -341,8 +345,8 @@ void apply_layout_parameters(layout_attributes_t& data, const dictionary_t& para
 
                 layout_attributes_t::spacing_t::iterator dest_iter(data.spacing_m.begin() + 1);
 
-                transform(spacing_array, dest_iter,
-                          [](const any_regular_t& x) { return x.cast<int>(); });
+                std::ranges::transform(spacing_array, dest_iter,
+                                       [](const any_regular_t& x) { return x.cast<int>(); });
             } else {
                 double tmp(data.spacing_m[1]);
                 iter->second.cast(tmp); // Try getting as number
@@ -380,12 +384,10 @@ adobe::any_regular_t layout_variables(adobe::sheet_t& layout_sheet, adobe::name_
     adobe::name_t* found(
         std::lower_bound(reflected_range_g->first, reflected_range_g->second, name));
 
-    if (found != reflected_range_g->second && *found == name)
-        return adobe::any_regular_t(name);
+    if (found != reflected_range_g->second && *found == name) return adobe::any_regular_t(name);
 
     return layout_sheet.get(name);
 }
-
 
 /**************************************************************************************************/
 

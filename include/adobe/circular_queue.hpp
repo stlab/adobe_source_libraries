@@ -17,6 +17,7 @@
 
 #include <boost/operators.hpp>
 
+#include <algorithm>
 #include <cassert>
 #include <vector>
 
@@ -27,7 +28,6 @@ namespace adobe {
 \defgroup other_container Other containers: circular_queue, table_index, static_table, etc.
 \ingroup container
 */
-
 
 /*!
 \typedef adobe::circular_queue::value_type
@@ -207,7 +207,6 @@ without throwing. See the requirements for \ref stldoc_Assignable.
     Linear. \c size() of larger queue elements are swapped.
 */
 
-
 /**************************************************************************************************/
 
 #if 1 // REVISIT (fbrereto) : Possible compiler optimization?
@@ -294,7 +293,7 @@ private:
         swap(x.is_empty_m, y.is_empty_m);
     }
 
-    friend bool operator==<>(const circular_queue& x, const circular_queue& y);
+    friend bool operator== <>(const circular_queue& x, const circular_queue& y);
 
     typedef typename std::vector<value_type> container_t;
     typedef typename container_t::iterator iterator;
@@ -327,23 +326,25 @@ private:
 /**************************************************************************************************/
 
 template <typename T>
-circular_queue<T>::circular_queue(std::size_t capacity)
-    : container_m(capacity), begin_m(boost::begin(container_m)), end_m(boost::begin(container_m)),
-      is_empty_m(true) {}
+circular_queue<T>::circular_queue(std::size_t capacity) :
+    container_m(capacity), begin_m(boost::begin(container_m)), end_m(boost::begin(container_m)),
+    is_empty_m(true) {}
 
 #if !defined(ADOBE_NO_DOCUMENTATION)
 
 /**************************************************************************************************/
 
 template <typename T>
-circular_queue<T>::circular_queue(const circular_queue& rhs)
-    : container_m(rhs.capacity()), begin_m(boost::begin(container_m)),
-      end_m(boost::begin(container_m)), is_empty_m(rhs.is_empty_m) {
-    if (is_empty_m)
-        return;
+circular_queue<T>::circular_queue(const circular_queue& rhs) :
+    container_m(rhs.capacity()), begin_m(boost::begin(container_m)),
+    end_m(boost::begin(container_m)), is_empty_m(rhs.is_empty_m) {
+    if (is_empty_m) return;
 
-    end_m = copy(rhs.first_range(), end_m);
-    end_m = copy(rhs.second_range(), end_m);
+    end_m = std::ranges::copy(boost::begin(rhs.first_range()), boost::end(rhs.first_range()), end_m)
+                .out;
+    end_m =
+        std::ranges::copy(boost::begin(rhs.second_range()), boost::end(rhs.second_range()), end_m)
+            .out;
 }
 
 /**************************************************************************************************/
@@ -379,10 +380,8 @@ void circular_queue<T>::push_back(T x) {
 
     bool was_full(full());
 
-    if (++end_m == boost::end(container_m))
-        end_m = boost::begin(container_m);
-    if (was_full)
-        begin_m = end_m;
+    if (++end_m == boost::end(container_m)) end_m = boost::begin(container_m);
+    if (was_full) begin_m = end_m;
 
     is_empty_m = false;
 }
@@ -392,8 +391,7 @@ void circular_queue<T>::push_back(T x) {
 template <typename T>
 void circular_queue<T>::pop_front() ADOBE_NOTHROW {
     assert(!empty());
-    if (++begin_m == boost::end(container_m))
-        begin_m = boost::begin(container_m);
+    if (++begin_m == boost::end(container_m)) begin_m = boost::begin(container_m);
     is_empty_m = begin_m == end_m;
 }
 
@@ -402,8 +400,7 @@ void circular_queue<T>::pop_front() ADOBE_NOTHROW {
 template <typename T>
 void circular_queue<T>::putback() ADOBE_NOTHROW {
     assert(!full());
-    if (begin_m == boost::begin(container_m))
-        begin_m = boost::end(container_m);
+    if (begin_m == boost::begin(container_m)) begin_m = boost::end(container_m);
     --begin_m;
     is_empty_m = false;
 }
@@ -412,8 +409,7 @@ void circular_queue<T>::putback() ADOBE_NOTHROW {
 
 template <typename T>
 typename circular_queue<T>::size_type circular_queue<T>::size() const ADOBE_NOTHROW {
-    if (begin_m < end_m)
-        return std::distance(begin_m, end_m);
+    if (begin_m < end_m) return std::distance(begin_m, end_m);
 
     return is_empty_m ? 0 : capacity() - std::distance(end_m, begin_m);
 }
@@ -429,8 +425,7 @@ bool operator==(const circular_queue<T>& x, const circular_queue<T>& y) {
     */
     typedef typename circular_queue<T>::const_range const_range;
 
-    if (x.size() != y.size())
-        return false;
+    if (x.size() != y.size()) return false;
 
     const_range sequence1[] = {x.first_range(), x.second_range()};
     const_range sequence2[] = {y.first_range(), y.second_range()};

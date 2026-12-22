@@ -6,7 +6,7 @@
 /**************************************************************************************************/
 
 #include <adobe/implementation/adam_parser_impl.hpp>
-
+#include <stlab/algorithm/binary_search.hpp>
 
 #include <cassert>
 #include <functional>
@@ -16,7 +16,6 @@
 #include <adobe/algorithm/binary_search.hpp>
 #include <adobe/array.hpp>
 #include <adobe/name.hpp>
-
 
 #ifndef NDEBUG
 #include <adobe/algorithm/sorted.hpp>
@@ -62,12 +61,12 @@ bool keyword_lookup(const adobe::name_t& name) {
 #ifndef NDEBUG
     static bool inited = false;
     if (!inited) {
-        assert(is_sorted(keyword_table));
+        assert(std::ranges::is_sorted(keyword_table, std::less<>{}));
         inited = true;
     }
 #endif
 
-    return binary_search(keyword_table, name, adobe::less(), constructor<name_t>()) !=
+    return stlab::binary_find(keyword_table, name, adobe::less(), constructor<name_t>()) !=
            boost::end(keyword_table);
 }
 
@@ -81,16 +80,17 @@ namespace adobe {
 
 /**************************************************************************************************/
 
-adam_parser::adam_parser(std::istream& in, const line_position_t& position)
-    : expression_parser(in, position) {
+adam_parser::adam_parser(std::istream& in, const line_position_t& position) :
+    expression_parser(in, position) {
     set_keyword_extension_lookup(std::bind(&keyword_lookup, _1));
 }
 
 /**************************************************************************************************/
 
-adam_parser::adam_parser(std::istream& in, const line_position_t& position,
-                         const adam_callback_suite_t& callbacks)
-    : expression_parser(in, position), adam_callback_suite_m(callbacks) {
+adam_parser::adam_parser(std::istream& in,
+                         const line_position_t& position,
+                         const adam_callback_suite_t& callbacks) :
+    expression_parser(in, position), adam_callback_suite_m(callbacks) {
     set_keyword_extension_lookup(std::bind(&keyword_lookup, _1));
 
     assert(adam_callback_suite_m.add_cell_proc_m); // all callbacks are required.
@@ -100,7 +100,8 @@ adam_parser::adam_parser(std::istream& in, const line_position_t& position,
 
 /**************************************************************************************************/
 
-void parse(std::istream& stream, const line_position_t& position,
+void parse(std::istream& stream,
+           const line_position_t& position,
            const adam_callback_suite_t& callbacks) {
     adam_parser(stream, position, callbacks).parse();
 }
@@ -141,10 +142,8 @@ bool adam_parser::is_sheet_specifier(name_t& name) {
     /* REVISIT (sparent) : Top level block is ignored. */
 
     is_token(lead_comment_k);
-    if (!is_keyword(sheet_k))
-        return false;
-    if (!is_identifier(name))
-        throw_exception("sheet name identifier expected");
+    if (!is_keyword(sheet_k)) return false;
+    if (!is_identifier(name)) throw_exception("sheet name identifier expected");
     require_token(open_brace_k);
     while (is_qualified_cell_decl()) {
     }
@@ -214,8 +213,7 @@ bool adam_parser::is_invariant_set_decl() {
 
 //  external_set_decl       = "external"    ":" { [lead_comment] identifier end_statement }.
 bool adam_parser::is_external_set_decl() {
-    if (!is_keyword(external_k))
-        return false;
+    if (!is_keyword(external_k)) return false;
 
     require_token(colon_k);
 
@@ -227,8 +225,7 @@ bool adam_parser::is_external_set_decl() {
         (void)is_lead_comment(detailed);
 
         line_position_t position = next_position();
-        if (!is_identifier(cell_name))
-            break;
+        if (!is_identifier(cell_name)) break;
         require_end_statement(brief);
 
         adam_callback_suite_m.add_external_proc_m(cell_name, position, brief, detailed);
@@ -248,8 +245,7 @@ bool adam_parser::is_interface_cell_decl(const string& detailed) {
 
     bool linked(!is_keyword(unlink_k));
 
-    if (!is_identifier(cell_name))
-        return false;
+    if (!is_identifier(cell_name)) return false;
 
     (void)is_initializer(initializer_position, initializer);
 
@@ -272,8 +268,7 @@ bool adam_parser::is_input_cell_decl(const string& detailed) {
     line_position_t position;
     string brief;
 
-    if (!is_identifier(cell_name))
-        return false;
+    if (!is_identifier(cell_name)) return false;
 
     (void)is_initializer(position, initializer);
 
@@ -294,8 +289,7 @@ bool adam_parser::is_output_cell_decl(const string& detailed) {
     array_t expression;
     string brief; // REVISIT (fbreret) do something with me
 
-    if (!is_named_decl(cell_name, position, expression, brief))
-        return false;
+    if (!is_named_decl(cell_name, position, expression, brief)) return false;
 
     adam_callback_suite_m.add_cell_proc_m(adam_callback_suite_t::output_k, cell_name, position,
                                           expression, brief, detailed);
@@ -312,10 +306,8 @@ bool adam_parser::is_constant_cell_decl(const string& detailed) {
     array_t initializer;
     string brief;
 
-    if (!is_identifier(cell_name))
-        return false;
-    if (!is_initializer(position, initializer))
-        throw_exception("initializer required");
+    if (!is_identifier(cell_name)) return false;
+    if (!is_initializer(position, initializer)) throw_exception("initializer required");
     require_end_statement(brief);
 
     adam_callback_suite_m.add_cell_proc_m(adam_callback_suite_t::constant_k, cell_name, position,
@@ -357,8 +349,7 @@ bool adam_parser::is_invariant_cell_decl(const string& detailed) {
     array_t expression;
     string brief;
 
-    if (!is_named_decl(cell_name, position, expression, brief))
-        return false;
+    if (!is_named_decl(cell_name, position, expression, brief)) return false;
 
     adam_callback_suite_m.add_cell_proc_m(adam_callback_suite_t::invariant_k, cell_name, position,
                                           expression, brief, detailed);
@@ -370,8 +361,10 @@ bool adam_parser::is_invariant_cell_decl(const string& detailed) {
 
 //  relate_decl             = [conditional] "relate" "{" relate_expression relate_expression {
 // relate_expression } "}" [trail_comment]
-bool adam_parser::is_relate_decl(line_position_t& position, array_t& expression,
-                                 relation_set_t& relation_set, string& brief) {
+bool adam_parser::is_relate_decl(line_position_t& position,
+                                 array_t& expression,
+                                 relation_set_t& relation_set,
+                                 string& brief) {
     /*
         REVISIT (sparent) : A relation_set_t needs a position independent of the continitional
         expression in order to report overconstraints. Here we "fudge" and reuse the conditional
@@ -380,13 +373,11 @@ bool adam_parser::is_relate_decl(line_position_t& position, array_t& expression,
     bool conditional(is_conditional(position, expression));
 
     if (!is_keyword(relate_k)) {
-        if (conditional)
-            throw_exception("relate required");
+        if (conditional) throw_exception("relate required");
         return false;
     }
 
-    if (!conditional)
-        position = next_position();
+    if (!conditional) position = next_position();
 
     require_token(open_brace_k);
 
@@ -421,13 +412,11 @@ bool adam_parser::is_relate_expression_decl(relation_t& relation) {
     (void)is_lead_comment(relation.detailed_m);
 
     name_t cell_name;
-    if (!is_identifier(cell_name))
-        return false;
+    if (!is_identifier(cell_name)) return false;
     relation.name_set_m.push_back(cell_name);
 
     while (is_token(comma_k)) {
-        if (!is_identifier(cell_name))
-            throw_exception("identifier required");
+        if (!is_identifier(cell_name)) throw_exception("identifier required");
         relation.name_set_m.push_back(cell_name);
     }
 
@@ -440,12 +429,12 @@ bool adam_parser::is_relate_expression_decl(relation_t& relation) {
 /**************************************************************************************************/
 
 //  named_decl              = identifier define_expression end_statement.
-bool adam_parser::is_named_decl(name_t& cell_name, line_position_t& position, array_t& expression,
+bool adam_parser::is_named_decl(name_t& cell_name,
+                                line_position_t& position,
+                                array_t& expression,
                                 string& brief) {
-    if (!is_identifier(cell_name))
-        return false;
-    if (!is_define_expression(position, expression))
-        throw_exception("define_expression required");
+    if (!is_identifier(cell_name)) return false;
+    if (!is_define_expression(position, expression)) throw_exception("define_expression required");
     require_end_statement(brief);
     return true;
 }
@@ -454,8 +443,7 @@ bool adam_parser::is_named_decl(name_t& cell_name, line_position_t& position, ar
 
 //  initializer             = ":" expression.
 bool adam_parser::is_initializer(line_position_t& position, array_t& expression) {
-    if (!is_token(colon_k))
-        return false;
+    if (!is_token(colon_k)) return false;
 
     position = next_position();
     require_expression(expression);
@@ -467,8 +455,7 @@ bool adam_parser::is_initializer(line_position_t& position, array_t& expression)
 
 //  define_expression       = "<==" expression.
 bool adam_parser::is_define_expression(line_position_t& position, array_t& expression) {
-    if (!is_token(is_k))
-        return false;
+    if (!is_token(is_k)) return false;
 
     position = next_position();
     require_expression(expression);
@@ -480,8 +467,7 @@ bool adam_parser::is_define_expression(line_position_t& position, array_t& expre
 //  conditional = "when" "(" expression ")".
 
 bool adam_parser::is_conditional(line_position_t& position, array_t& expression) {
-    if (!is_keyword(when_k))
-        return false;
+    if (!is_keyword(when_k)) return false;
 
     require_token(open_parenthesis_k);
 
@@ -504,16 +490,14 @@ void adam_parser::require_end_statement(string& brief) {
 /**************************************************************************************************/
 
 bool adam_parser::is_set_decl(name_t token, set_decl_t set_decl) {
-    if (!is_keyword(token))
-        return false;
+    if (!is_keyword(token)) return false;
 
     require_token(colon_k);
 
     while (true) {
         string detailed;
         (void)is_lead_comment(detailed);
-        if (!(this->*set_decl)(detailed))
-            break;
+        if (!(this->*set_decl)(detailed)) break;
     }
 
     return true;

@@ -5,7 +5,9 @@
 */
 /**************************************************************************************************/
 
+#include <adobe/implementation/algorithm_ranges.hpp>
 #include <algorithm>
+#include <boost/range.hpp>
 #include <functional>
 #include <map>
 #include <mutex>
@@ -122,8 +124,7 @@ name_t known_type_name(const std::type_info& type) {
 }
 
 adobe::name_t type_name(const adobe::any_regular_t& val) {
-    if (name_t result = known_type_name(val.type_info()); result)
-        return result;
+    if (name_t result = known_type_name(val.type_info()); result) return result;
     return name_t{val.type_info().name()};
 }
 
@@ -155,21 +156,19 @@ adobe::any_regular_t xml_unescape_function(const adobe::any_regular_t& arg) {
 
 adobe::any_regular_t localize_function(const adobe::any_regular_t& arg) {
     const auto& parameters{cast<adobe::array_t>(arg)};
-    if (parameters.size() != 1)
-        throw std::runtime_error("localize: parameter error");
+    if (parameters.size() != 1) throw std::runtime_error("localize: parameter error");
 
     return adobe::any_regular_t(
-        adobe::localization_ready()
-            ? adobe::localization_invoke(cast<std::string>(parameters.front()))
-            : cast<std::string>(parameters.front()));
+        adobe::localization_ready() ?
+            adobe::localization_invoke(cast<std::string>(parameters.front())) :
+            cast<std::string>(parameters.front()));
 }
 
 /**************************************************************************************************/
 
 adobe::any_regular_t round_function(const adobe::any_regular_t& arg) {
     const auto& parameters{cast<adobe::array_t>(arg)};
-    if (parameters.size() == 0)
-        throw std::runtime_error("round: parameter error");
+    if (parameters.size() == 0) throw std::runtime_error("round: parameter error");
 
     return adobe::any_regular_t(adobe::round(cast<double>(parameters.front())));
 }
@@ -178,34 +177,31 @@ adobe::any_regular_t round_function(const adobe::any_regular_t& arg) {
 
 adobe::any_regular_t min_function(const adobe::any_regular_t& arg) {
     const auto& parameters{cast<adobe::array_t>(arg)};
-    if (parameters.size() == 0)
-        throw std::runtime_error("min: parameter error");
+    if (parameters.size() == 0) throw std::runtime_error("min: parameter error");
 
-    return *adobe::min_element(parameters,
-                               std::bind(std::less<double>(),
-                                         std::bind(adobe::any_regular_t::transform<double>(), _1),
-                                         std::bind(adobe::any_regular_t::transform<double>(), _2)));
+    return *adobe::implementation::algorithm_ranges::min_element(
+        boost::begin(parameters), boost::end(parameters),
+        std::bind(std::less<double>(), std::bind(adobe::any_regular_t::transform<double>(), _1),
+                  std::bind(adobe::any_regular_t::transform<double>(), _2)));
 }
 
 /**************************************************************************************************/
 
 adobe::any_regular_t max_function(const adobe::any_regular_t& arg) {
     const auto& parameters{cast<adobe::array_t>(arg)};
-    if (parameters.size() == 0)
-        throw std::runtime_error("max: parameter error");
+    if (parameters.size() == 0) throw std::runtime_error("max: parameter error");
 
-    return *adobe::max_element(parameters,
-                               std::bind(std::less<double>(),
-                                         std::bind(adobe::any_regular_t::transform<double>(), _1),
-                                         std::bind(adobe::any_regular_t::transform<double>(), _2)));
+    return *adobe::implementation::algorithm_ranges::max_element(
+        boost::begin(parameters), boost::end(parameters),
+        std::bind(std::less<double>(), std::bind(adobe::any_regular_t::transform<double>(), _1),
+                  std::bind(adobe::any_regular_t::transform<double>(), _2)));
 }
 
 /**************************************************************************************************/
 
 adobe::any_regular_t typeof_function(const adobe::any_regular_t& arg) {
     const auto& parameters{cast<adobe::array_t>(arg)};
-    if (parameters.size() == 0)
-        throw std::runtime_error("typeof: parameter error");
+    if (parameters.size() == 0) throw std::runtime_error("typeof: parameter error");
 
     return adobe::any_regular_t(type_name(parameters.front()));
 }
@@ -293,8 +289,7 @@ namespace adobe {
 /**************************************************************************************************/
 
 const char* type_name(const std::type_info& type) {
-    if (name_t result = known_type_name(type); result)
-        return result.c_str();
+    if (name_t result = known_type_name(type); result) return result.c_str();
     return type.name();
 }
 
@@ -488,8 +483,7 @@ void virtual_machine_t::implementation_t::evaluate(const array_t& expression) {
         e.cast(op_name);
 
         if (op_name && op_name.c_str()[0] == '.') {
-            if (!operator_override(op_name))
-                ((*this).*(find_operator(op_name)))();
+            if (!operator_override(op_name)) ((*this).*(find_operator(op_name)))();
         } else {
             value_stack_m.push_back(e);
         }
@@ -652,8 +646,7 @@ void virtual_machine_t::implementation_t::variable_operator() {
 
     pop_back();
 
-    if (!variable_lookup_m)
-        throw std::logic_error("No variable lookup installed.");
+    if (!variable_lookup_m) throw std::logic_error("No variable lookup installed.");
 
     value_stack_m.push_back(variable_lookup_m(variable));
 }
@@ -755,8 +748,8 @@ void virtual_machine_t::implementation_t::function_operator() {
 
 virtual_machine_t::virtual_machine_t() : object_m(new implementation_t) {}
 
-virtual_machine_t::virtual_machine_t(const virtual_machine_t& rhs)
-    : object_m(new implementation_t(*rhs.object_m)) {}
+virtual_machine_t::virtual_machine_t(const virtual_machine_t& rhs) :
+    object_m(new implementation_t(*rhs.object_m)) {}
 
 virtual_machine_t& virtual_machine_t::operator=(const virtual_machine_t& rhs) {
     *object_m = *(rhs.object_m);

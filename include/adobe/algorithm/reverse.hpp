@@ -21,6 +21,10 @@
 
 /**************************************************************************************************/
 
+#include <adobe/implementation/algorithm_ranges.hpp>
+#include <stlab/algorithm/node_reverse.hpp>
+#include <stlab/algorithm/reverse_until.hpp>
+
 namespace adobe {
 
 /**************************************************************************************************/
@@ -41,15 +45,11 @@ namespace unsafe {
 /*!
 \ingroup node_algorithm
 */
-template <typename I> // I models NodeIterator
+template <typename I>
+// I models NodeIterator
+[[deprecated("Use stlab::unsafe::reverse_append from stlab-algorithm.")]]
 I reverse_append(I first, I last, I result) {
-    while (first != last) {
-        I prior(first);
-        ++first;
-        adobe::unsafe::set_next(prior, result);
-        result = prior;
-    }
-    return result;
+    return stlab::unsafe::reverse_append(first, last, result);
 }
 
 /*!
@@ -58,24 +58,29 @@ I reverse_append(I first, I last, I result) {
 template <typename R, // R models NodeRange
           typename I>
 // I models NodeIterator
+[[deprecated("Use stlab::unsafe::reverse_append from stlab-algorithm.")]]
+// I models NodeIterator
 inline I reverse_append(R& range, I result) {
-    return adobe::unsafe::reverse_append(boost::begin(range), boost::end(range), result);
+    return stlab::unsafe::reverse_append(boost::begin(range), boost::end(range), result);
 }
 
 /*!
 \ingroup node_algorithm
 */
-template <typename I> // I models NodeIterator
+template <typename I>
+[[deprecated("Use stlab::unsafe::reverse_nodes from stlab-algorithm.")]]
 inline I reverse_nodes(I first, I last) {
-    return adobe::unsafe::reverse_append(first, last, last);
+    return stlab::unsafe::reverse_nodes(first, last);
 }
 
 /*!
 \ingroup node_algorithm
 */
-template <typename R> // R models NodeRange
+template <typename R>
+// R models NodeRange
+[[deprecated("Use stlab::unsafe::reverse_nodes from stlab-algorithm.")]]
 inline typename boost::range_iterator<R>::type reverse_nodes(R& range) {
-    return adobe::unsafe::reverse_nodes(boost::begin(range), boost::end(range));
+    return stlab::unsafe::reverse_nodes(boost::begin(range), boost::end(range));
 }
 
 /**************************************************************************************************/
@@ -89,8 +94,10 @@ inline typename boost::range_iterator<R>::type reverse_nodes(R& range) {
     \brief reverse implementation
 */
 template <class BidirectionalRange>
+// I models Bidirectional Iterator
+[[deprecated("Use std::ranges::reverse; adapt its result to the old return type if needed.")]]
 inline void reverse(BidirectionalRange& range) {
-    std::reverse(boost::begin(range), boost::end(range));
+    adobe::implementation::algorithm_ranges::reverse(boost::begin(range), boost::end(range));
 }
 
 /*!
@@ -99,8 +106,10 @@ inline void reverse(BidirectionalRange& range) {
     \brief reverse implementation
 */
 template <class BidirectionalRange, class OutputIterator>
+[[deprecated("Use std::ranges::reverse_copy; adapt its result to the old return type if needed.")]]
 inline void reverse_copy(BidirectionalRange& range, OutputIterator result) {
-    std::reverse_copy(boost::begin(range), boost::end(range), result);
+    adobe::implementation::algorithm_ranges::reverse_copy(boost::begin(range), boost::end(range),
+                                                          result);
 }
 
 /*!
@@ -109,8 +118,10 @@ inline void reverse_copy(BidirectionalRange& range, OutputIterator result) {
     \brief reverse implementation
 */
 template <class BidirectionalRange, class OutputIterator>
+[[deprecated("Use std::ranges::reverse_copy; adapt its result to the old return type if needed.")]]
 inline void reverse_copy(const BidirectionalRange& range, OutputIterator result) {
-    std::reverse_copy(boost::begin(range), boost::end(range), result);
+    adobe::implementation::algorithm_ranges::reverse_copy(boost::begin(range), boost::end(range),
+                                                          result);
 }
 
 /**************************************************************************************************/
@@ -119,17 +130,10 @@ inline void reverse_copy(const BidirectionalRange& range, OutputIterator result)
 
     \brief reverse implementation
 */
-template <typename I> // I models Bidirectional Iterator
+template <typename I>
+[[deprecated("Use stlab::reverse_until from stlab-algorithm.")]]
 std::pair<I, I> reverse_until(I f, I m, I l) {
-    while (f != m && m != l) {
-        --l;
-
-        std::iter_swap(f, l);
-
-        ++f;
-    }
-
-    return std::pair<I, I>(f, l);
+    return stlab::reverse_until(f, m, l);
 }
 
 /**************************************************************************************************/

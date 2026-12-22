@@ -6,6 +6,8 @@
 /**************************************************************************************************/
 
 #include <adobe/extents.hpp>
+#include <adobe/implementation/algorithm_ranges.hpp>
+#include <boost/range.hpp>
 
 #include <adobe/algorithm/equal.hpp>
 
@@ -56,7 +58,8 @@ std::ostream& operator<<(std::ostream& s, const adobe::extents_t& x) {
 bool operator==(const adobe::extents_t::slice_t& x, const adobe::extents_t::slice_t& y) {
     return x.length_m == y.length_m && x.outset_m == y.outset_m && x.frame_m == y.frame_m &&
            x.inset_m == y.inset_m && x.guide_set_m.size() == y.guide_set_m.size() &&
-           adobe::equal(x.guide_set_m, y.guide_set_m.begin());
+           adobe::implementation::algorithm_ranges::equal(
+               boost::begin(x.guide_set_m), boost::end(x.guide_set_m), y.guide_set_m.begin());
 }
 
 /**************************************************************************************************/

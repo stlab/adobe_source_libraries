@@ -9,6 +9,7 @@
 #define ADOBE_ALGORITHM_SELECT_HPP
 
 #include <cassert>
+#include <stlab/algorithm/select.hpp>
 
 namespace adobe {
 
@@ -47,8 +48,9 @@ equivalent elements, minimum should return the first and maximum the second.
     \brief select_0 implementation
 */
 template <class T, class R>
+[[deprecated("Use stlab::select_0_2")]]
 inline const T& select_0_2(const T& a, const T& b, R r) {
-    return r(b, a) ? b : a;
+    return stlab::select_0_2(a, b, r);
 }
 
 /*!
@@ -56,8 +58,9 @@ inline const T& select_0_2(const T& a, const T& b, R r) {
     \brief select_0 implementation
 */
 template <class T, class R>
+[[deprecated("Use stlab::select_0_2")]]
 inline T& select_0_2(T& a, T& b, R r) {
-    return r(b, a) ? b : a;
+    return stlab::select_0_2(a, b, r);
 }
 
 /*!
@@ -65,8 +68,9 @@ inline T& select_0_2(T& a, T& b, R r) {
     \brief select_0 implementation
 */
 template <class T, class R>
+[[deprecated("Use stlab::select_1_2")]]
 inline const T& select_1_2(const T& a, const T& b, R r) {
-    return r(b, a) ? a : b;
+    return stlab::select_1_2(a, b, r);
 }
 
 /*!
@@ -74,8 +78,9 @@ inline const T& select_1_2(const T& a, const T& b, R r) {
     \brief select_0 implementation
 */
 template <class T, class R>
+[[deprecated("Use stlab::select_1_2")]]
 inline T& select_1_2(T& a, T& b, R r) {
-    return r(b, a) ? a : b;
+    return stlab::select_1_2(a, b, r);
 }
 
 /*!
@@ -83,9 +88,9 @@ inline T& select_1_2(T& a, T& b, R r) {
     \brief select_1_ab implementation
 */
 template <typename T, typename R>
+[[deprecated("Use stlab::select_1_3_ac")]]
 inline const T& select_1_3_ac(const T& a, const T& b, const T& c, R r) {
-    assert(!r(c, a) && "WARNING (sparent) : a and b must be non-decreasing");
-    return r(b, a) ? a : select_0_2(b, c, r);
+    return stlab::select_1_3_ac(a, b, c, r);
 }
 
 /*!
@@ -93,9 +98,9 @@ inline const T& select_1_3_ac(const T& a, const T& b, const T& c, R r) {
     \brief select_1_ab implementation
 */
 template <typename T, typename R>
+[[deprecated("Use stlab::select_1_3_ac")]]
 inline T& select_1_3_ac(T& a, T& b, T& c, R r) {
-    assert(!r(c, a) && "WARNING (sparent) : a and b must be non-decreasing");
-    return r(b, a) ? a : select_0_2(b, c, r);
+    return stlab::select_1_3_ac(a, b, c, r);
 }
 
 /*!
@@ -103,9 +108,9 @@ inline T& select_1_3_ac(T& a, T& b, T& c, R r) {
     \brief select_1_ab implementation
 */
 template <typename T, typename R>
+[[deprecated("Use stlab::select_1_3_ab")]]
 inline const T& select_1_3_ab(const T& a, const T& b, const T& c, R r) {
-    assert(!r(b, a) && "WARNING (sparent) : a and b must be non-decreasing");
-    return r(c, b) ? select_1_2(a, c, r) : b;
+    return stlab::select_1_3_ab(a, b, c, r);
 }
 
 /*!
@@ -113,9 +118,9 @@ inline const T& select_1_3_ab(const T& a, const T& b, const T& c, R r) {
     \brief select_1_ab implementation
 */
 template <typename T, typename R>
+[[deprecated("Use stlab::select_1_3_ab")]]
 inline T& select_1_3_ab(T& a, T& b, T& c, R r) {
-    assert(!r(b, a) && "WARNING (sparent) : a and b must be non-decreasing");
-    return r(c, b) ? select_1_2(a, c, r) : b;
+    return stlab::select_1_3_ab(a, b, c, r);
 }
 
 /*!
@@ -123,8 +128,9 @@ inline T& select_1_3_ab(T& a, T& b, T& c, R r) {
     \brief select_1 implementation
 */
 template <typename T, typename R>
+[[deprecated("Use stlab::select_1_3")]]
 inline const T& select_1_3(const T& a, const T& b, const T& c, R r) {
-    return r(b, a) ? select_1_3_ab(b, a, c, r) : select_1_3_ab(a, b, c, r);
+    return stlab::select_1_3(a, b, c, r);
 }
 
 /*!
@@ -132,8 +138,9 @@ inline const T& select_1_3(const T& a, const T& b, const T& c, R r) {
     \brief select_1 implementation
 */
 template <typename T, typename R>
+[[deprecated("Use stlab::select_1_3")]]
 inline T& select_1_3(T& a, T& b, T& c, R r) {
-    return r(b, a) ? select_1_3_ab(b, a, c, r) : select_1_3_ab(a, b, c, r);
+    return stlab::select_1_3(a, b, c, r);
 }
 
 /**************************************************************************************************/

@@ -9,6 +9,7 @@
 #define ADOBE_ALGORITHM_FOR_EACH_POSITION_HPP
 
 #include <adobe/config.hpp>
+#include <stlab/algorithm/for_each_position.hpp>
 
 #include <boost/range/begin.hpp>
 #include <boost/range/end.hpp>
@@ -33,23 +34,6 @@ i.e. from first to last.
 Linear. Exactly <code>last - first</code> applications of \c f.
 */
 /**************************************************************************************************/
-#ifndef ADOBE_NO_DOCUMENTATION
-namespace implementation {
-
-/**************************************************************************************************/
-
-template <class InputIterator, class UnaryFunction>
-void for_each_position(InputIterator first, InputIterator last, UnaryFunction f) {
-    while (first != last) {
-        f(first);
-        ++first;
-    }
-}
-
-/**************************************************************************************************/
-
-} // namespace implementation
-#endif
 /**************************************************************************************************/
 /*!
     \ingroup for_each_position
@@ -57,8 +41,9 @@ void for_each_position(InputIterator first, InputIterator last, UnaryFunction f)
     \brief for_each_position implementation
 */
 template <class InputIterator, class UnaryFunction>
+[[deprecated("Use stlab::for_each_position")]]
 inline void for_each_position(InputIterator first, InputIterator last, UnaryFunction f) {
-    adobe::implementation::for_each_position(first, last, std::bind(f, std::placeholders::_1));
+    stlab::for_each_position(first, last, f);
 }
 
 /*!
@@ -67,8 +52,9 @@ inline void for_each_position(InputIterator first, InputIterator last, UnaryFunc
     \brief for_each_position implementation
 */
 template <class InputRange, class UnaryFunction>
+[[deprecated("Use stlab::for_each_position")]]
 inline void for_each_position(InputRange& range, UnaryFunction f) {
-    adobe::for_each_position(boost::begin(range), boost::end(range), f);
+    stlab::for_each_position(boost::begin(range), boost::end(range), f);
 }
 
 /*!
@@ -77,8 +63,9 @@ inline void for_each_position(InputRange& range, UnaryFunction f) {
     \brief for_each_position implementation
 */
 template <class InputRange, class UnaryFunction>
+[[deprecated("Use stlab::for_each_position")]]
 inline void for_each_position(const InputRange& range, UnaryFunction f) {
-    adobe::for_each_position(boost::begin(range), boost::end(range), f);
+    stlab::for_each_position(boost::begin(range), boost::end(range), f);
 }
 
 /**************************************************************************************************/

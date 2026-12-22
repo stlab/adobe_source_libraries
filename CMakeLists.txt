@@ -30,6 +30,7 @@ file(GLOB SOURCES CONFIGURE_DEPENDS
 
 set(ASL_TESTS
     adam_smoke/adam_smoke_test.cpp
+    algorithm_compatibility_test.cpp
     algorithm_clamp_test.cpp
     algorithm_iterator_operations_test.cpp
     algorithm_median_test.cpp
@@ -63,6 +64,7 @@ set(ASL_TESTS
     property_model_eval/property_model_test.cpp
     reduction_test.cpp
     selection_test.cpp
+    selection_compatibility_test.cpp
     serialization_test.cpp
     serializable/serializable_test.cpp
     sha_smoke_test.cpp
@@ -103,6 +105,13 @@ cpp_library_setup(
 ################################################################################
 # Dependencies
 
+CPMAddPackage(
+    NAME stlab-algorithm
+    GITHUB_REPOSITORY stlab/stlab-algorithm
+    GIT_TAG 1ff693be51647d6760540f6791f0562553434bd0
+    OPTIONS "STLAB_ALGORITHM_INSTALL OFF"
+)
+
 set(ASL_BOOST_COMPONENTS
     system signals2 range multiprecision date_time
     concept_check config core function_types fusion iterator mpl utility
@@ -131,8 +140,11 @@ function(target_link_boost target)
         target_link_libraries(${target} PUBLIC
             "$<BUILD_INTERFACE:Boost::${component}>" "${install_link}")
     endforeach()
+    cpp_library_map_dependency("stlab::algorithm" "stlab-algorithm")
     target_link_libraries(${target} PUBLIC
-        stlab::copy-on-write stlab::enum-ops)
+        stlab::copy-on-write stlab::enum-ops
+        $<BUILD_INTERFACE:stlab::algorithm>
+        $<INSTALL_INTERFACE:stlab::$<1:algorithm>>)
 endfunction(target_link_boost)
 
 file(MAKE_DIRECTORY "${PROJECT_BINARY_DIR}/include/adobe")
@@ -180,6 +192,10 @@ if(PROJECT_IS_TOP_LEVEL AND BUILD_TESTING)
     foreach(test_source IN LISTS ASL_TESTS)
         get_filename_component(test_target "${test_source}" NAME_WE)
         if(TARGET "${test_target}")
+            # Existing ASL tests intentionally exercise the deprecated migration adapters.
+            target_compile_options("${test_target}" PRIVATE
+                $<$<CXX_COMPILER_ID:MSVC>:/wd4996>
+                $<$<NOT:$<CXX_COMPILER_ID:MSVC>>:-Wno-deprecated-declarations>)
             target_include_directories("${test_target}" PRIVATE "${PROJECT_SOURCE_DIR}/tests/support")
             target_link_libraries("${test_target}" PRIVATE asl_doctest_main)
         endif()

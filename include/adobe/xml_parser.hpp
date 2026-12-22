@@ -11,6 +11,8 @@
 /**************************************************************************************************/
 
 #include <adobe/config.hpp>
+#include <adobe/implementation/algorithm_ranges.hpp>
+#include <boost/range.hpp>
 
 #include <adobe/algorithm/set.hpp>
 #include <adobe/any_regular.hpp>
@@ -84,7 +86,8 @@ struct attribute_set_t : public boost::equality_comparable<attribute_set_t> {
         false otherwise.
     */
     bool lower_bound(const value_type& attribute, set_type::iterator& result) {
-        result = adobe::lower_bound(set_m.write(), attribute, less_key_only_t());
+        result = adobe::implementation::algorithm_ranges::lower_bound(
+            boost::begin(set_m.write()), boost::end(set_m.write()), attribute, less_key_only_t());
 
         return result != set_m.write().end() && token_range_equal(result->first, attribute.first);
     }
@@ -108,7 +111,8 @@ struct attribute_set_t : public boost::equality_comparable<attribute_set_t> {
         const-equivalent of lower_bound for attribute_set_t.
     */
     bool lower_bound(const value_type& attribute, set_type::const_iterator& result) const {
-        result = adobe::lower_bound(*set_m, attribute, less_key_only_t());
+        result = adobe::implementation::algorithm_ranges::lower_bound(
+            boost::begin(*set_m), boost::end(*set_m), attribute, less_key_only_t());
 
         return result != set_m->end() && token_range_equal(result->first, attribute.first);
     }
@@ -132,8 +136,7 @@ struct attribute_set_t : public boost::equality_comparable<attribute_set_t> {
     mapped_type operator[](const key_type& key) const {
         set_type::const_iterator result;
 
-        if (lower_bound(key, result))
-            return result->second;
+        if (lower_bound(key, result)) return result->second;
 
         return mapped_type();
     }
@@ -153,11 +156,12 @@ struct attribute_set_t : public boost::equality_comparable<attribute_set_t> {
         left unchanged.
     */
     attribute_set_t merge(const attribute_set_t& other_set) const {
-
         attribute_set_t merged;
 
-        adobe::set_union(*set_m, *other_set.set_m, std::back_inserter(merged.set_m.write()),
-                         less_key_only_t());
+        adobe::implementation::algorithm_ranges::set_union(
+            boost::begin(*set_m), boost::end(*set_m), boost::begin(*other_set.set_m),
+            boost::end(*other_set.set_m), std::back_inserter(merged.set_m.write()),
+            less_key_only_t());
 
         return merged;
     }
@@ -328,11 +332,13 @@ inline std::ostream& operator<<(std::ostream& s, const attribute_set_t& attribut
         else
             not_first = true;
 
-        adobe::copy(first->first, std::ostream_iterator<char>(s));
+        adobe::implementation::algorithm_ranges::copy(
+            boost::begin(first->first), boost::end(first->first), std::ostream_iterator<char>(s));
 
         s << "='";
 
-        adobe::copy(first->second, std::ostream_iterator<char>(s));
+        adobe::implementation::algorithm_ranges::copy(
+            boost::begin(first->second), boost::end(first->second), std::ostream_iterator<char>(s));
 
         s << "'";
     }
@@ -347,12 +353,14 @@ inline std::size_t attribute_set_t::count_same(const attribute_set_t& other_set,
     std::size_t result(0);
 
     if (mapped_matters)
-        result =
-            adobe::set_intersection(*set_m, *other_set.set_m, counting_output_iterator(), less_t())
-                .count();
+        result = adobe::implementation::algorithm_ranges::set_intersection(
+                     boost::begin(*set_m), boost::end(*set_m), boost::begin(*other_set.set_m),
+                     boost::end(*other_set.set_m), counting_output_iterator(), less_t())
+                     .count();
     else
-        result = adobe::set_intersection(*set_m, *other_set.set_m, counting_output_iterator(),
-                                         less_key_only_t())
+        result = adobe::implementation::algorithm_ranges::set_intersection(
+                     boost::begin(*set_m), boost::end(*set_m), boost::begin(*other_set.set_m),
+                     boost::end(*other_set.set_m), counting_output_iterator(), less_key_only_t())
                      .count();
 
 #if 0
@@ -420,14 +428,18 @@ public:
     using preorder_predicate_t = std::function<bool(const token_range_t&)>;
     using token_type = xml_lex_t::token_type;
 
-    xml_parser_t(uchar_ptr_t first, uchar_ptr_t last, const line_position_t& position,
-                 preorder_predicate_t predicate, callback_proc_t callback, O output)
-        : pred_m(predicate), callback_m(callback), output_m(output),
-          token_stream_m(first, last, position), preorder_mode_m(false) {}
+    xml_parser_t(uchar_ptr_t first,
+                 uchar_ptr_t last,
+                 const line_position_t& position,
+                 preorder_predicate_t predicate,
+                 callback_proc_t callback,
+                 O output) :
+        pred_m(predicate), callback_m(callback), output_m(output),
+        token_stream_m(first, last, position), preorder_mode_m(false) {}
 
-    xml_parser_t(const xml_parser_t& rhs)
-        : pred_m(rhs.pred_m), callback_m(rhs.callback_m), output_m(rhs.output_m),
-          token_stream_m(rhs.token_stream_m), preorder_mode_m(rhs.preorder_mode_m) {}
+    xml_parser_t(const xml_parser_t& rhs) :
+        pred_m(rhs.pred_m), callback_m(rhs.callback_m), output_m(rhs.output_m),
+        token_stream_m(rhs.token_stream_m), preorder_mode_m(rhs.preorder_mode_m) {}
 
     xml_parser_t& operator=(const xml_parser_t& rhs) {
         pred_m = rhs.pred_m;
@@ -570,9 +582,12 @@ protected:
     bool is_bom(token_range_t& bom);
     bool is_xml_decl(token_range_t& xml_decl);
 
-    void content_callback(token_range_t& result_element, const token_range_t& old_element,
-                          const token_range_t& start_tag, const attribute_set_t attribute_set,
-                          const token_range_t& content, bool preorder_parent);
+    void content_callback(token_range_t& result_element,
+                          const token_range_t& old_element,
+                          const token_range_t& start_tag,
+                          const attribute_set_t attribute_set,
+                          const token_range_t& content,
+                          bool preorder_parent);
 
     preorder_predicate_t pred_m;
     callback_proc_t callback_m;
@@ -613,12 +628,12 @@ inline token_range_t xml_element_linefeed(const token_range_t& /*entire_element_
         return static_token_range("&cr;&lf;");
 #elif ADOBE_PLATFORM_MAC
         return static_token_range("&cr;");
-#elif ADOBE_PLATFORM_UNIX || ADOBE_PLATFORM_LINUX || ADOBE_PLATFORM_BSD ||                         \
-    ADOBE_PLATFORM_SOLARIS || ADOBE_PLATFORM_IRIX || ADOBE_PLATFORM_HPUX ||                        \
+#elif ADOBE_PLATFORM_UNIX || ADOBE_PLATFORM_LINUX || ADOBE_PLATFORM_BSD ||  \
+    ADOBE_PLATFORM_SOLARIS || ADOBE_PLATFORM_IRIX || ADOBE_PLATFORM_HPUX || \
     ADOBE_PLATFORM_CYGWIN || ADOBE_PLATFORM_AIX
         return static_token_range("&lf;");
 #else
-#error                                                                                             \
+#error \
     "Line ending for platform unknown - please configure and report the results to stlab.adobe.com"
 #endif
     }
@@ -661,8 +676,7 @@ template <typename O> // O models OutputIterator
 bool xml_parser_t<O>::is_token(xml_lex_token_set_t token_name) {
     const token_type& result(get_token());
 
-    if (result.enum_m == token_name)
-        return true;
+    if (result.enum_m == token_name) return true;
 
     putback();
 
@@ -675,8 +689,7 @@ template <typename O> // O models OutputIterator
 void xml_parser_t<O>::require_token(xml_lex_token_set_t token_name, token_range_t& token_range) {
     const token_type& result(get_token());
 
-    if (result.enum_m != token_name)
-        throw_exception(result.enum_m, token_name);
+    if (result.enum_m != token_name) throw_exception(result.enum_m, token_name);
 
     token_range = result.range_m;
 }
@@ -687,8 +700,7 @@ template <typename O> // O models OutputIterator
 void xml_parser_t<O>::require_token(xml_lex_token_set_t token_name) {
     const token_type& result(get_token());
 
-    if (result.enum_m != token_name)
-        throw_exception(result.enum_m, token_name);
+    if (result.enum_m != token_name) throw_exception(result.enum_m, token_name);
 }
 
 /**************************************************************************************************/
@@ -698,7 +710,8 @@ void xml_parser_t<O>::content_callback(token_range_t& result_element,
                                        const token_range_t& old_element,
                                        const token_range_t& start_tag,
                                        const attribute_set_t attribute_set,
-                                       const token_range_t& content, bool preorder_parent) {
+                                       const token_range_t& content,
+                                       bool preorder_parent) {
     if (preorder_parent) {
         // if we are in preorder mode and we are the preorder_parent,
         // we send the content to the client callback function.
@@ -711,7 +724,8 @@ void xml_parser_t<O>::content_callback(token_range_t& result_element,
             // In the case when the new content is the same as the old element,
             // the user has opted to echo the element to the output unchanged.
 
-            adobe::copy(old_element, output_m);
+            adobe::implementation::algorithm_ranges::copy(boost::begin(old_element),
+                                                          boost::end(old_element), output_m);
         } else {
             // otherwise we need to parse the new content before we can move on to
             // the rest of the parse. The new parser has the same predicate and
@@ -748,8 +762,7 @@ bool xml_parser_t<O>::is_element(token_range_t& element) {
     token_range_t open_tag;
     token_range_t close_tag;
 
-    if (!is_token(xml_token_open_tag_k, open_tag))
-        return false;
+    if (!is_token(xml_token_open_tag_k, open_tag)) return false;
 
     token_range_t start_tag;
     token_range_t end_tag;
@@ -772,7 +785,6 @@ bool xml_parser_t<O>::is_element(token_range_t& element) {
 
         preorder_mode_m = pred_m(start_tag);
 
-
         // preorder_parent is used to denote which frame in the stack began
         // the preorder traversal, as it is this frame alone that can turn
         // it back off again.
@@ -793,7 +805,8 @@ bool xml_parser_t<O>::is_element(token_range_t& element) {
             token_range_t result(callback_m(token_range_t(open_tag.first, close_tag.second),
                                             start_tag, attribute_set, token_range_t()));
 
-            adobe::copy(result, output_m);
+            adobe::implementation::algorithm_ranges::copy(boost::begin(result), boost::end(result),
+                                                          output_m);
         }
 
         return true;
@@ -809,14 +822,11 @@ bool xml_parser_t<O>::is_element(token_range_t& element) {
     // as we see them; in this case we need to output the opening
     // tag before we can go on to the content parsing.
 
-    if (!preorder_mode_m)
-        std::copy(open_tag.first, close_of_open_tag.second, output_m);
+    if (!preorder_mode_m) std::copy(open_tag.first, close_of_open_tag.second, output_m);
 
-    if (!is_content(content))
-        throw std::runtime_error("Content expected but not found.");
+    if (!is_content(content)) throw std::runtime_error("Content expected but not found.");
 
-    if (!is_e_tag(end_tag, close_tag))
-        throw std::runtime_error("End tag expected but not found.");
+    if (!is_e_tag(end_tag, close_tag)) throw std::runtime_error("End tag expected but not found.");
 
     if (!token_range_equal(start_tag, end_tag))
         throw std::runtime_error("Start tag and end tag do not have the same name.");
@@ -827,8 +837,11 @@ bool xml_parser_t<O>::is_element(token_range_t& element) {
         // then we need to output the closing tag before
         // we can go on to the rest of the parse.
 
-        adobe::copy(content, output_m);
-        adobe::copy(token_range_t(end_tag.first - 2, end_tag.second + 1), output_m);
+        adobe::implementation::algorithm_ranges::copy(boost::begin(content), boost::end(content),
+                                                      output_m);
+        adobe::implementation::algorithm_ranges::copy(
+            boost::begin(token_range_t(end_tag.first - 2, end_tag.second + 1)),
+            boost::end(token_range_t(end_tag.first - 2, end_tag.second + 1)), output_m);
     } else {
         // In this instance we are continuing a preorder parse...
 
@@ -865,7 +878,8 @@ bool xml_parser_t<O>::is_content(token_range_t& content) {
         // in the case when we are not in preorder mode this range of char_data
         // needs to be sent directly to the output.
         else {
-            adobe::copy(char_data, output_m);
+            adobe::implementation::algorithm_ranges::copy(boost::begin(char_data),
+                                                          boost::end(char_data), output_m);
         }
     }
 
@@ -879,8 +893,7 @@ bool xml_parser_t<O>::is_content(token_range_t& content) {
                     // but extending (possibly even starting, too) the token_range
                     // for the preorder element.
 
-                    if (!content.first)
-                        content.first = result.first;
+                    if (!content.first) content.first = result.first;
 
                     content.second = result.second;
                 } else {
@@ -888,7 +901,9 @@ bool xml_parser_t<O>::is_content(token_range_t& content) {
                     // reference-transformed token_range result directly to
                     // the output.
 
-                    adobe::copy(implementation::transform_reference(result), output_m);
+                    adobe::implementation::algorithm_ranges::copy(
+                        boost::begin(implementation::transform_reference(result)),
+                        boost::end(implementation::transform_reference(result)), output_m);
                 }
             }
         } else if (is_element(result)) {
@@ -898,15 +913,15 @@ bool xml_parser_t<O>::is_content(token_range_t& content) {
                     // but extending (possibly even starting, too) the token_range
                     // for the preorder element.
 
-                    if (!content.first)
-                        content.first = result.first;
+                    if (!content.first) content.first = result.first;
 
                     content.second = result.second;
                 } else {
                     // if we're not in preorder mode, we pass the element's
                     // token_range result directly to the output.
 
-                    adobe::copy(result, output_m);
+                    adobe::implementation::algorithm_ranges::copy(boost::begin(result),
+                                                                  boost::end(result), output_m);
                 }
             }
         } else if (is_token(xml_token_comment_k, result)) {
@@ -929,7 +944,8 @@ bool xml_parser_t<O>::is_content(token_range_t& content) {
             if (preorder_mode_m) {
                 content.second = char_data.second;
             } else {
-                adobe::copy(char_data, output_m);
+                adobe::implementation::algorithm_ranges::copy(boost::begin(char_data),
+                                                              boost::end(char_data), output_m);
             }
         }
     }
@@ -941,8 +957,7 @@ bool xml_parser_t<O>::is_content(token_range_t& content) {
 
 template <typename O> // O models OutputIterator
 bool xml_parser_t<O>::is_e_tag(token_range_t& name, token_range_t& close_tag) {
-    if (!is_token(xml_token_open_slash_tag_k))
-        return false;
+    if (!is_token(xml_token_open_slash_tag_k)) return false;
 
     require_token(xml_token_name_k, name);
 
@@ -1000,17 +1015,20 @@ bool xml_parser_t<O>::is_bom(token_range_t& bom) {
 
     if (is_token(xml_token_char_data_k, bom)) {
         if (adobe::token_range_size(utf8_bom) <= adobe::token_range_size(bom) &&
-            adobe::equal(utf8_bom, bom.first)) {
+            adobe::implementation::algorithm_ranges::equal(boost::begin(utf8_bom),
+                                                           boost::end(utf8_bom), bom.first)) {
             bom.second = bom.first;
             std::advance(bom.second, adobe::token_range_size(utf8_bom));
 
             result = true;
         } else if (adobe::token_range_size(utf16_be_bom) <= adobe::token_range_size(bom) &&
-                   adobe::equal(utf16_be_bom, bom.first)) {
+                   adobe::implementation::algorithm_ranges::equal(
+                       boost::begin(utf16_be_bom), boost::end(utf16_be_bom), bom.first)) {
             // it's a bom, but it's not a format the parser supports
             throw_exception("utf16be bom encountered; xml_parser_t only supports utf8 encoding");
         } else if (adobe::token_range_size(utf16_le_bom) <= adobe::token_range_size(bom) &&
-                   adobe::equal(utf16_le_bom, bom.first)) {
+                   adobe::implementation::algorithm_ranges::equal(
+                       boost::begin(utf16_le_bom), boost::end(utf16_le_bom), bom.first)) {
             // it's a bom, but it's not a format the parser supports
             throw_exception("utf16le bom encountered; xml_parser_t only supports utf8 encoding");
         }
@@ -1080,7 +1098,8 @@ void xml_parser_t<O>::parse_content() {
             token_range_t result(
                 this->callback_m(content, token_range_t(), attribute_set_t(), content));
 
-            adobe::copy(result, this->output_m);
+            adobe::implementation::algorithm_ranges::copy(boost::begin(result), boost::end(result),
+                                                          this->output_m);
         } else {
             break;
         }
@@ -1121,10 +1140,12 @@ functions indicated.
         application callbacks
 */
 template <typename O> // O models OutputIterator
-inline xml_parser_t<O>
-make_xml_parser(uchar_ptr_t first, uchar_ptr_t last, const line_position_t& position,
-                typename xml_parser_t<O>::preorder_predicate_t predicate,
-                typename xml_parser_t<O>::callback_proc_t callback, O output) {
+inline xml_parser_t<O> make_xml_parser(uchar_ptr_t first,
+                                       uchar_ptr_t last,
+                                       const line_position_t& position,
+                                       typename xml_parser_t<O>::preorder_predicate_t predicate,
+                                       typename xml_parser_t<O>::callback_proc_t callback,
+                                       O output) {
     return xml_parser_t<O>(first, last, position, predicate, callback, output);
 }
 

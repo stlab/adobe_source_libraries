@@ -6,6 +6,8 @@
 /**************************************************************************************************/
 
 #include <adobe/adam.hpp>
+#include <stlab/algorithm/append.hpp>
+#include <stlab/algorithm/sort.hpp>
 
 #include <bitset>
 #include <deque>
@@ -157,18 +159,25 @@ public:
     void add_constant(name_t, any_regular_t value);
     void add_logic(name_t, const line_position_t&, const array_t& expression);
     void add_invariant(name_t, const line_position_t&, const array_t& expression);
-    void add_interface(name_t, bool linked, const line_position_t&, const array_t& initializer,
-                       const line_position_t&, const array_t& expression);
+    void add_interface(name_t,
+                       bool linked,
+                       const line_position_t&,
+                       const array_t& initializer,
+                       const line_position_t&,
+                       const array_t& expression);
     void add_interface(name_t, any_regular_t initial);
 
-    void add_relation(const line_position_t&, const array_t& conditional, const relation_t* first,
+    void add_relation(const line_position_t&,
+                      const array_t& conditional,
+                      const relation_t* first,
                       const relation_t* last);
     connection_t monitor_value(name_t, const monitor_value_t&); // output only
 
     // input only
-    connection_t monitor_enabled(name_t, const name_t* first, const name_t* last,
+    connection_t monitor_enabled(name_t,
+                                 const name_t* first,
+                                 const name_t* last,
                                  const monitor_enabled_t&);
-
 
     connection_t monitor_contributing(name_t, const dictionary_t&, const monitor_contributing_t&);
 
@@ -201,10 +210,12 @@ private:
     typedef vector<relation_t> relation_set_t;
 
     struct relation_cell_t {
-        relation_cell_t(const line_position_t& position, const array_t& conditional,
-                        const relation_t* first, const relation_t* last)
-            : resolved_m(false), position_m(position), conditional_m(conditional),
-              terms_m(first, last) {}
+        relation_cell_t(const line_position_t& position,
+                        const array_t& conditional,
+                        const relation_t* first,
+                        const relation_t* last) :
+            resolved_m(false), position_m(position), conditional_m(conditional),
+            terms_m(first, last) {}
 
         bool resolved_m;
 
@@ -226,13 +237,20 @@ private:
         typedef empty_copy<boost::signals2::signal<void(const cell_bits_t&)>>
             monitor_contributing_list_t;
 
-        cell_t(access_specifier_t specifier, name_t, const calculator_t& calculator,
-               std::size_t cell_set_pos, cell_t*); // output
-        cell_t(access_specifier_t specifier, name_t, any_regular_t,
+        cell_t(access_specifier_t specifier,
+               name_t,
+               const calculator_t& calculator,
+               std::size_t cell_set_pos,
+               cell_t*); // output
+        cell_t(access_specifier_t specifier,
+               name_t,
+               any_regular_t,
                std::size_t cell_set_pos); // constant
 
         cell_t(name_t, any_regular_t, std::size_t cell_set_pos); // input cell
-        cell_t(name_t, bool linked, const calculator_t& init_expression,
+        cell_t(name_t,
+               bool linked,
+               const calculator_t& init_expression,
                std::size_t cell_set_pos); // interface cell (input)
 
 #if 0
@@ -313,7 +331,8 @@ private:
 
     any_regular_t calculate_expression(const line_position_t& position, const array_t& expression);
 
-    any_regular_t calculate_indexed(const line_position_t& position, const array_t& expression,
+    any_regular_t calculate_indexed(const line_position_t& position,
+                                    const array_t& expression,
                                     std::size_t index) {
         return calculate_expression(position, expression).cast<array_t>()[index];
     }
@@ -322,8 +341,10 @@ private:
 
     void initialize_one(cell_t& cell);
 
-    void enabled_filter(const cell_bits_t& touch_set, std::size_t contributing_index_pos,
-                        monitor_enabled_t monitor, const cell_bits_t& new_priority_accessed_bits,
+    void enabled_filter(const cell_bits_t& touch_set,
+                        std::size_t contributing_index_pos,
+                        monitor_enabled_t monitor,
+                        const cell_bits_t& new_priority_accessed_bits,
                         const cell_bits_t& new_active_bits);
 
     //    std::size_t cell_set_to_contributing(std::size_t cell_set_pos) const;
@@ -347,11 +368,10 @@ private:
 
     /// Returns whether any output cells in the relation are resolved.
     bool resolved(const relation_t& relation) const {
-        return find_if(relation.name_set_m, [&](const auto& name) {
+        return std::ranges::find_if(relation.name_set_m, [&](const auto& name) {
                    return output_cell(name).resolved_m;
                }) != relation.name_set_m.end();
     }
-
 
     /*
         NOTE (sparent) : cell_t contains boost::signals2::signal<> which is not copyable. The cells
@@ -434,8 +454,7 @@ void sheet_t::implementation_t::enabled_filter(const cell_bits_t& touch_set,
         A change there might go unnoticed and cause the control active state to go out of sync.
     */
 
-    if (unchanged_priority_accessed_touch && (active == new_active))
-        return;
+    if (unchanged_priority_accessed_touch && (active == new_active)) return;
 
     monitor(new_active ||
             (value_accessed_m.test(cell.cell_set_pos_m) && new_priority_accessed_touch.any()));
@@ -449,8 +468,7 @@ void sheet_t::implementation_t::enabled_filter(const cell_bits_t& touch_set,
 */
 
 void sheet_t::implementation_t::cell_t::calculate() {
-    if (evaluated_m)
-        return;
+    if (evaluated_m) return;
     // REVISIT (sparent) : review resolved_m resolved issue.
     // assert(resolved_m && "Cell in an invalid state?");
 
@@ -468,41 +486,46 @@ void sheet_t::implementation_t::cell_t::calculate() {
 
 /**************************************************************************************************/
 
-sheet_t::implementation_t::cell_t::cell_t(name_t name, any_regular_t x, std::size_t cell_set_pos)
-    : specifier_m(access_input), name_m(name), invariant_m(false), priority_m(0), resolved_m(true),
-      evaluated_m(true), relation_count_m(0), initial_relation_count_m(0), dirty_m(false),
-      state_m(std::move(x)), cell_set_pos_m(cell_set_pos), interface_input_m(0) {
+sheet_t::implementation_t::cell_t::cell_t(name_t name, any_regular_t x, std::size_t cell_set_pos) :
+    specifier_m(access_input), name_m(name), invariant_m(false), priority_m(0), resolved_m(true),
+    evaluated_m(true), relation_count_m(0), initial_relation_count_m(0), dirty_m(false),
+    state_m(std::move(x)), cell_set_pos_m(cell_set_pos), interface_input_m(0) {
     init_contributing_m.set(cell_set_pos);
 }
 
 /**************************************************************************************************/
 
-sheet_t::implementation_t::cell_t::cell_t(name_t name, bool linked, const calculator_t& initializer,
-                                          std::size_t cell_set_pos)
-    : specifier_m(access_interface_input), name_m(name), calculator_m(initializer),
-      linked_m(linked), invariant_m(false), priority_m(0), resolved_m(true), evaluated_m(true),
-      relation_count_m(0), initial_relation_count_m(0), cell_set_pos_m(cell_set_pos),
-      interface_input_m(0) {
+sheet_t::implementation_t::cell_t::cell_t(name_t name,
+                                          bool linked,
+                                          const calculator_t& initializer,
+                                          std::size_t cell_set_pos) :
+    specifier_m(access_interface_input), name_m(name), calculator_m(initializer), linked_m(linked),
+    invariant_m(false), priority_m(0), resolved_m(true), evaluated_m(true), relation_count_m(0),
+    initial_relation_count_m(0), cell_set_pos_m(cell_set_pos), interface_input_m(0) {
     contributing_m.set(cell_set_pos);
 }
 
 /**************************************************************************************************/
 
-sheet_t::implementation_t::cell_t::cell_t(access_specifier_t specifier, name_t name,
-                                          const calculator_t& calculator, std::size_t cell_set_pos,
-                                          cell_t* input)
-    : specifier_m(specifier), name_m(name), calculator_m(calculator), linked_m(false),
-      invariant_m(false), priority_m(0), resolved_m(false), evaluated_m(!calculator_m),
-      relation_count_m(0), initial_relation_count_m(0), cell_set_pos_m(cell_set_pos),
-      interface_input_m(input) {}
+sheet_t::implementation_t::cell_t::cell_t(access_specifier_t specifier,
+                                          name_t name,
+                                          const calculator_t& calculator,
+                                          std::size_t cell_set_pos,
+                                          cell_t* input) :
+    specifier_m(specifier), name_m(name), calculator_m(calculator), linked_m(false),
+    invariant_m(false), priority_m(0), resolved_m(false), evaluated_m(!calculator_m),
+    relation_count_m(0), initial_relation_count_m(0), cell_set_pos_m(cell_set_pos),
+    interface_input_m(input) {}
 
 /**************************************************************************************************/
 
-sheet_t::implementation_t::cell_t::cell_t(access_specifier_t specifier, name_t name,
-                                          any_regular_t x, std::size_t cell_set_pos)
-    : specifier_m(specifier), name_m(name), linked_m(false), invariant_m(false), priority_m(0),
-      resolved_m(true), evaluated_m(true), relation_count_m(0), initial_relation_count_m(0),
-      state_m(std::move(x)), cell_set_pos_m(cell_set_pos), interface_input_m(0) {}
+sheet_t::implementation_t::cell_t::cell_t(access_specifier_t specifier,
+                                          name_t name,
+                                          any_regular_t x,
+                                          std::size_t cell_set_pos) :
+    specifier_m(specifier), name_m(name), linked_m(false), invariant_m(false), priority_m(0),
+    resolved_m(true), evaluated_m(true), relation_count_m(0), initial_relation_count_m(0),
+    state_m(std::move(x)), cell_set_pos_m(cell_set_pos), interface_input_m(0) {}
 
 /**************************************************************************************************/
 
@@ -520,12 +543,14 @@ void sheet_t::add_input(name_t input, const line_position_t& position, const arr
     object_m->add_input(input, position, initializer);
 }
 
-void sheet_t::add_output(name_t output, const line_position_t& position,
+void sheet_t::add_output(name_t output,
+                         const line_position_t& position,
                          const array_t& expression) {
     object_m->add_output(output, position, expression);
 }
 
-void sheet_t::add_constant(name_t constant, const line_position_t& position,
+void sheet_t::add_constant(name_t constant,
+                           const line_position_t& position,
                            const array_t& initializer) {
     object_m->add_constant(constant, position, initializer);
 }
@@ -538,13 +563,17 @@ void sheet_t::add_logic(name_t logic, const line_position_t& position, const arr
     object_m->add_logic(logic, position, expression);
 }
 
-void sheet_t::add_invariant(name_t invariant, const line_position_t& position,
+void sheet_t::add_invariant(name_t invariant,
+                            const line_position_t& position,
                             const array_t& expression) {
     object_m->add_invariant(invariant, position, expression);
 }
 
-void sheet_t::add_interface(name_t name, bool linked, const line_position_t& position1,
-                            const array_t& initializer, const line_position_t& position2,
+void sheet_t::add_interface(name_t name,
+                            bool linked,
+                            const line_position_t& position1,
+                            const array_t& initializer,
+                            const line_position_t& position2,
                             const array_t& expression) {
     object_m->add_interface(name, linked, position1, initializer, position2, expression);
 }
@@ -553,8 +582,10 @@ void sheet_t::add_interface(name_t name, any_regular_t initial) {
     object_m->add_interface(name, std::move(initial));
 }
 
-void sheet_t::add_relation(const line_position_t& position, const array_t& conditional,
-                           const relation_t* first, const relation_t* last) {
+void sheet_t::add_relation(const line_position_t& position,
+                           const array_t& conditional,
+                           const relation_t* first,
+                           const relation_t* last) {
     object_m->add_relation(position, conditional, first, last);
 }
 
@@ -562,12 +593,14 @@ sheet_t::connection_t sheet_t::monitor_value(name_t output, const monitor_value_
     return object_m->monitor_value(output, monitor);
 }
 
-sheet_t::connection_t sheet_t::monitor_contributing(name_t output, const dictionary_t& mark,
+sheet_t::connection_t sheet_t::monitor_contributing(name_t output,
+                                                    const dictionary_t& mark,
                                                     const monitor_contributing_t& monitor) {
     return object_m->monitor_contributing(output, mark, monitor);
 }
 
-sheet_t::connection_t sheet_t::monitor_enabled(name_t input, const name_t* first,
+sheet_t::connection_t sheet_t::monitor_enabled(name_t input,
+                                               const name_t* first,
                                                const name_t* last,
                                                const monitor_enabled_t& monitor) {
     return object_m->monitor_enabled(input, first, last, monitor);
@@ -610,15 +643,15 @@ dictionary_t sheet_t::contributing_to_cell(name_t x) const {
 
 /**************************************************************************************************/
 
-sheet_t::implementation_t::implementation_t(virtual_machine_t& machine)
-    : name_index_m(std::hash<name_t>(), equal_to(), &cell_t::name_m),
-      input_index_m(std::hash<name_t>(), equal_to(), &cell_t::name_m),
-      output_index_m(std::hash<name_t>(), equal_to(), &cell_t::name_m), priority_high_m(0),
-      priority_low_m(0), machine_m(machine), get_count_m(0), has_output_m(false),
-      initialize_mode_m(false)
+sheet_t::implementation_t::implementation_t(virtual_machine_t& machine) :
+    name_index_m(std::hash<name_t>(), equal_to(), &cell_t::name_m),
+    input_index_m(std::hash<name_t>(), equal_to(), &cell_t::name_m),
+    output_index_m(std::hash<name_t>(), equal_to(), &cell_t::name_m), priority_high_m(0),
+    priority_low_m(0), machine_m(machine), get_count_m(0), has_output_m(false),
+    initialize_mode_m(false)
 #ifndef NDEBUG
-      ,
-      updated_m(false), check_update_reentrancy_m(false)
+    ,
+    updated_m(false), check_update_reentrancy_m(false)
 #endif
 {
 }
@@ -654,8 +687,7 @@ void sheet_t::implementation_t::set(name_t n, const any_regular_t& v) {
 
     // Leave contributing untouched.
 
-    if (iter->specifier_m == access_input)
-        init_dirty_m.set(iter->cell_set_pos_m);
+    if (iter->specifier_m == access_input) init_dirty_m.set(iter->cell_set_pos_m);
 }
 
 /**************************************************************************************************/
@@ -683,8 +715,7 @@ void sheet_t::implementation_t::touch(const name_t* first, const name_t* last) {
             Perhaps the client should be keeping two lists and this would go back to an error.
         */
 
-        if (iter != input_index_m.end())
-            index.push_back(*iter);
+        if (iter != input_index_m.end()) index.push_back(*iter);
 
         ++first;
     }
@@ -701,14 +732,14 @@ void sheet_t::implementation_t::touch(const name_t* first, const name_t* last) {
 
 /**************************************************************************************************/
 
-void sheet_t::implementation_t::add_input(name_t name, const line_position_t& position,
+void sheet_t::implementation_t::add_input(name_t name,
+                                          const line_position_t& position,
                                           const array_t& initializer) {
     scope_value_t<bool> scope(initialize_mode_m, true);
 
     any_regular_t initial_value;
 
-    if (initializer.size())
-        initial_value = calculate_expression(position, initializer);
+    if (initializer.size()) initial_value = calculate_expression(position, initializer);
 
     cell_set_m.push_back(cell_t(name, std::move(initial_value), cell_set_m.size()));
     // REVISIT (sparent) : Non-transactional on failure.
@@ -720,9 +751,9 @@ void sheet_t::implementation_t::add_input(name_t name, const line_position_t& po
     }
 }
 
-
 /**************************************************************************************************/
-void sheet_t::implementation_t::add_output(name_t name, const line_position_t& position,
+void sheet_t::implementation_t::add_output(name_t name,
+                                           const line_position_t& position,
                                            const array_t& expression) {
     // REVISIT (sparent) : Non-transactional on failure.
     cell_set_m.push_back(cell_t(
@@ -740,11 +771,11 @@ void sheet_t::implementation_t::add_output(name_t name, const line_position_t& p
     has_output_m = true;
 }
 
-
 /**************************************************************************************************/
 // REVISIT (sparent) : Hacked glom of input/output pair.
 
-void sheet_t::implementation_t::add_interface(name_t name, bool linked,
+void sheet_t::implementation_t::add_interface(name_t name,
+                                              bool linked,
                                               const line_position_t& position1,
                                               const array_t& initializer_expression,
                                               const line_position_t& position2,
@@ -765,8 +796,7 @@ void sheet_t::implementation_t::add_interface(name_t name, bool linked,
     // REVISIT (sparent) : Non-transactional on failure.
     input_index_m.insert(cell_set_m.back());
 
-    if (initializer_expression.size())
-        initialize_one(cell_set_m.back());
+    if (initializer_expression.size()) initialize_one(cell_set_m.back());
 
     if (expression.size()) {
         // REVISIT (sparent) : Non-transactional on failure.
@@ -812,7 +842,8 @@ void sheet_t::implementation_t::add_interface(name_t name, any_regular_t initial
 
 /**************************************************************************************************/
 
-void sheet_t::implementation_t::add_constant(name_t name, const line_position_t& position,
+void sheet_t::implementation_t::add_constant(name_t name,
+                                             const line_position_t& position,
                                              const array_t& initializer) {
     scope_value_t<bool> scope(initialize_mode_m, true);
 
@@ -838,7 +869,8 @@ void sheet_t::implementation_t::add_constant(name_t name, any_regular_t value) {
 
 /**************************************************************************************************/
 
-void sheet_t::implementation_t::add_logic(name_t logic, const line_position_t& position,
+void sheet_t::implementation_t::add_logic(name_t logic,
+                                          const line_position_t& position,
                                           const array_t& expression) {
     cell_set_m.push_back(cell_t(
         access_logic, logic,
@@ -853,7 +885,8 @@ void sheet_t::implementation_t::add_logic(name_t logic, const line_position_t& p
 
 /**************************************************************************************************/
 
-void sheet_t::implementation_t::add_invariant(name_t name, const line_position_t& position,
+void sheet_t::implementation_t::add_invariant(name_t name,
+                                              const line_position_t& position,
                                               const array_t& expression) {
     // REVISIT (sparent) : Non-transactional on failure.
     cell_set_m.push_back(cell_t(
@@ -874,7 +907,8 @@ void sheet_t::implementation_t::add_invariant(name_t name, const line_position_t
 /**************************************************************************************************/
 
 void sheet_t::implementation_t::add_relation(const line_position_t& position,
-                                             const array_t& conditional, const relation_t* first,
+                                             const array_t& conditional,
+                                             const relation_t* first,
                                              const relation_t* last) {
     relation_cell_set_m.push_back(relation_cell_t(position, conditional, first, last));
     relation_cell_t& relation = relation_cell_set_m.back();
@@ -887,7 +921,7 @@ void sheet_t::implementation_t::add_relation(const line_position_t& position,
         cell_set.insert(cell_set.end(), first->name_set_m.begin(), first->name_set_m.end());
     }
 
-    sort_unique(cell_set);
+    stlab::sort_unique(cell_set);
 
     for (vector<name_t>::iterator f = cell_set.begin(), l = cell_set.end(); f != l; ++f) {
         index_t::iterator p = output_index_m.find(*f);
@@ -916,7 +950,8 @@ any_regular_t sheet_t::implementation_t::calculate_expression(const line_positio
 
 /**************************************************************************************************/
 
-sheet_t::connection_t sheet_t::implementation_t::monitor_enabled(name_t n, const name_t* first,
+sheet_t::connection_t sheet_t::implementation_t::monitor_enabled(name_t n,
+                                                                 const name_t* first,
                                                                  const name_t* last,
                                                                  const monitor_enabled_t& monitor) {
     assert(updated_m && "Must call sheet_t::update() prior to monitor_enabled.");
@@ -950,9 +985,8 @@ sheet_t::connection_t sheet_t::implementation_t::monitor_enabled(name_t n, const
 }
 
 /**************************************************************************************************/
-sheet_t::connection_t
-sheet_t::implementation_t::monitor_invariant_dependent(name_t n,
-                                                       const monitor_invariant_t& monitor) {
+sheet_t::connection_t sheet_t::implementation_t::monitor_invariant_dependent(
+    name_t n, const monitor_invariant_t& monitor) {
     assert(updated_m && "Must call sheet_t::update() prior to monitor_invariant_dependent.");
 
     index_t::iterator iter(output_index_m.find(n));
@@ -984,9 +1018,8 @@ sheet_t::connection_t sheet_t::implementation_t::monitor_value(name_t name,
 
 /**************************************************************************************************/
 
-sheet_t::connection_t
-sheet_t::implementation_t::monitor_contributing(name_t n, const dictionary_t& mark,
-                                                const monitor_contributing_t& monitor) {
+sheet_t::connection_t sheet_t::implementation_t::monitor_contributing(
+    name_t n, const dictionary_t& mark, const monitor_contributing_t& monitor) {
     assert(updated_m && "Must call sheet_t::update() prior to monitor_contributing.");
 
     index_t::iterator iter(output_index_m.find(n));
@@ -1028,13 +1061,12 @@ void sheet_t::implementation_t::flow(cell_bits_t& priority_accessed) {
     // Generate the set of cells connected to unresolved relations
     vector<cell_t*> cells;
     for (const auto& relation : relation_cell_set_m) {
-        if (!relation.resolved_m)
-            append(cells, relation.edges_m);
+        if (!relation.resolved_m) stlab::append(cells, relation.edges_m);
     }
-    sort_unique(cells);
+    stlab::sort_unique(cells);
 
     // sort the cells by priority
-    sort(cells, less(), &cell_t::priority);
+    std::ranges::sort(cells, less(), &cell_t::priority);
 
     // mark that the priority of these cells was accessed for enablement
     // REVISIT <seanparent@google.com> : This is an approximation for enablement that could do
@@ -1059,19 +1091,17 @@ void sheet_t::implementation_t::flow(cell_bits_t& priority_accessed) {
         cell_t& cell = *cells.back();
         cells.pop_back();
 
-        if (cell.relation_count_m == 0)
-            continue;
+        if (cell.relation_count_m == 0) continue;
 
         cell.resolved_m = true;
 
         for (const auto& relation : cell.relation_index_m) {
-            if (relation->resolved_m)
-                continue;
+            if (relation->resolved_m) continue;
 
             --cell.relation_count_m;
 
-            auto term =
-                find_if(relation->terms_m, [&](const auto& term) { return !resolved(term); });
+            auto term = std::ranges::find_if(relation->terms_m,
+                                             [&](const auto& term) { return !resolved(term); });
 
             // REVISIT (sparent) : Better error reporting here.
             if (term == relation->terms_m.end())
@@ -1091,8 +1121,7 @@ void sheet_t::implementation_t::flow(cell_bits_t& priority_accessed) {
                 auto& out_cell = output_cell(term->name_set_m[n]);
 
                 // REVISIT (sparent) : Better error reporting here.
-                if (out_cell.term_m)
-                    throw logic_error("over constrained.");
+                if (out_cell.term_m) throw logic_error("over constrained.");
 
                 if (count == 1) {
                     out_cell.term_m =
@@ -1126,19 +1155,17 @@ void sheet_t::implementation_t::flow(cell_bits_t& priority_accessed) {
             vector<name_t> remaining_cells;
 
             for (const auto& in_term : relation->terms_m) {
-                if (&in_term == &(*term))
-                    continue;
-                append(remaining_cells, in_term.name_set_m);
+                if (&in_term == &(*term)) continue;
+                stlab::append(remaining_cells, in_term.name_set_m);
             }
 
-            sort_unique(remaining_cells);
+            stlab::sort_unique(remaining_cells);
 
             /// REVISIT (sean-parent) : Rather than for_each we should have a set of in place
             /// transform algorithms. This is transform_if taking a projection and a predicate.
             for (const auto& name : remaining_cells) {
                 auto& out_cell = output_cell(name);
-                if (out_cell.resolved_m)
-                    continue;
+                if (out_cell.resolved_m) continue;
                 --out_cell.relation_count_m;
             }
         }
@@ -1158,8 +1185,8 @@ void sheet_t::implementation_t::update() {
 
     value_accessed_m.reset();
 
-    for_each(cell_set_m, &cell_t::clear_dirty);
-    for_each(relation_cell_set_m, &relation_cell_t::clear_resolved);
+    std::ranges::for_each(cell_set_m, &cell_t::clear_dirty);
+    std::ranges::for_each(relation_cell_set_m, &relation_cell_t::clear_resolved);
 
     // Solve the conditionals.
 
@@ -1168,8 +1195,7 @@ void sheet_t::implementation_t::update() {
     for (relation_cell_set_t::iterator current_cell(relation_cell_set_m.begin()),
          last_cell(relation_cell_set_m.end());
          current_cell != last_cell; ++current_cell) {
-        if (current_cell->conditional_m.empty())
-            continue;
+        if (current_cell->conditional_m.empty()) continue;
 
         if (!calculate_expression(current_cell->position_m, current_cell->conditional_m)
                  .cast<bool>()) {
@@ -1192,9 +1218,7 @@ void sheet_t::implementation_t::update() {
     for (relation_cell_set_t::iterator first(relation_cell_set_m.begin()),
          last(relation_cell_set_m.end());
          first != last; ++first) {
-        if (first->resolved_m)
-            continue;
-
+        if (first->resolved_m) continue;
 
         std::clog << "(warning) relation unnecessary and ignored\n" << first->position_m;
     }
@@ -1216,8 +1240,7 @@ void sheet_t::implementation_t::update() {
 
             cell.calculate();
 
-            if (cell.specifier_m == access_interface_output)
-                get_stack_m.pop_back();
+            if (cell.specifier_m == access_interface_output) get_stack_m.pop_back();
 
             cell.contributing_m = accumulate_contributing_m;
 
@@ -1244,10 +1267,8 @@ void sheet_t::implementation_t::update() {
          iter != last; ++iter) {
         cell_t& cell(**iter);
 
-        if (!cell.state_m.cast<bool>())
-            poison |= cell.contributing_m;
+        if (!cell.state_m.cast<bool>()) poison |= cell.contributing_m;
     }
-
 
     /*
         REVISIT (sparent) : Shoule we report conditional_indirect_contributing with the invariants?
@@ -1276,12 +1297,10 @@ void sheet_t::implementation_t::update() {
         cell_t& cell(*iter);
         bool invariant((poison & cell.contributing_m).none());
 
-        if (invariant != cell.invariant_m)
-            cell.monitor_invariant_m(invariant);
+        if (invariant != cell.invariant_m) cell.monitor_invariant_m(invariant);
         cell.invariant_m = invariant;
 
-        if (cell.dirty_m)
-            cell.monitor_value_m(cell.state_m);
+        if (cell.dirty_m) cell.monitor_value_m(cell.state_m);
 
         /*
             REVISIT (sparent) : Is there any way to prune this down a
@@ -1329,14 +1348,11 @@ void sheet_t::implementation_t::reinitialize() {
     scope_value_t<bool> scope(initialize_mode_m, true);
 
     for (index_t::iterator f = output_index_m.begin(), l = output_index_m.end(); f != l; ++f) {
-
-        if (!f->interface_input_m)
-            continue;
+        if (!f->interface_input_m) continue;
 
         cell_t& cell = *f->interface_input_m;
 
-        if ((init_dirty_m & cell.init_contributing_m).none())
-            continue;
+        if ((init_dirty_m & cell.init_contributing_m).none()) continue;
 
         initialize_one(cell);
     }
@@ -1419,7 +1435,6 @@ void sheet_t::implementation_t::set(const dictionary_t& dict) {
         set(iter->first, iter->second);
     }
 }
-
 
 /**************************************************************************************************/
 
@@ -1526,13 +1541,11 @@ any_regular_t sheet_t::implementation_t::get(name_t variable_name) {
         if (cell.specifier_m != access_input && cell.specifier_m != access_constant)
             cell.contributing_m |= conditional_indirect_contributing_m;
     } catch (...) {
-        if (cell.specifier_m == access_interface_output)
-            get_stack_m.pop_back();
+        if (cell.specifier_m == access_interface_output) get_stack_m.pop_back();
         throw;
     }
 
-    if (cell.specifier_m == access_interface_output)
-        get_stack_m.pop_back();
+    if (cell.specifier_m == access_interface_output) get_stack_m.pop_back();
 
     return cell.state_m;
 }

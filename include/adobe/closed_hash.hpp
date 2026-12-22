@@ -11,6 +11,8 @@
 /**************************************************************************************************/
 
 #include <adobe/config.hpp>
+#include <adobe/implementation/algorithm_ranges.hpp>
+#include <boost/range.hpp>
 
 #include <adobe/closed_hash_fwd.hpp>
 
@@ -49,7 +51,8 @@ namespace implementation {
 /**************************************************************************************************/
 
 template <typename T, typename V> // V is value_type(T) const qualified
-class closed_hash_iterator : public boost::iterator_facade<closed_hash_iterator<T, V>, V,
+class closed_hash_iterator : public boost::iterator_facade<closed_hash_iterator<T, V>,
+                                                           V,
                                                            std::bidirectional_iterator_tag> {
     typedef boost::iterator_facade<closed_hash_iterator<T, V>, V, std::bidirectional_iterator_tag>
         inherited_t;
@@ -89,8 +92,10 @@ private:
 
     explicit closed_hash_iterator(node_t* node) : node_m(node) {}
 
-    friend class version_1::closed_hash_set<value_type, typename T::key_transform,
-                                            typename T::hasher, typename T::key_equal,
+    friend class version_1::closed_hash_set<value_type,
+                                            typename T::key_transform,
+                                            typename T::hasher,
+                                            typename T::key_equal,
                                             typename T::allocator_type>;
     friend class boost::iterator_core_access;
     friend struct unsafe::set_next_fn<closed_hash_iterator>;
@@ -260,7 +265,8 @@ private:
     typedef node_t* node_ptr;
 
     typedef boost::compressed_pair<
-        hasher, boost::compressed_pair<key_equal, boost::compressed_pair<key_transform, header_t*>>>
+        hasher,
+        boost::compressed_pair<key_equal, boost::compressed_pair<key_transform, header_t*>>>
         data_t;
 
     data_t data_m;
@@ -280,7 +286,9 @@ public:
         allocate(allocator_type(), n);
     }
 
-    closed_hash_set(size_type n, const hasher& hf, const key_equal& eq = key_equal(),
+    closed_hash_set(size_type n,
+                    const hasher& hf,
+                    const key_equal& eq = key_equal(),
                     const key_transform& kf = key_transform(),
                     const allocator_type& a = allocator_type()) {
         header() = 0;
@@ -302,8 +310,12 @@ public:
     }
 
     template <typename I> // I models InputIterator
-    closed_hash_set(I f, I l, size_type n, const hasher& hf = hasher(),
-                    const key_equal& eq = key_equal(), const key_transform& kf = key_transform(),
+    closed_hash_set(I f,
+                    I l,
+                    size_type n,
+                    const hasher& hf = hasher(),
+                    const key_equal& eq = key_equal(),
+                    const key_transform& kf = key_transform(),
                     const allocator_type& a = allocator_type()) {
         header() = 0;
         data_m.first() = hf;
@@ -337,8 +349,7 @@ public:
     size_type capacity() const { return header() ? capacity_() : 0; }
 
     void reserve(size_type n) {
-        if (n <= capacity())
-            return;
+        if (n <= capacity()) return;
 
         if (!header())
             allocate(allocator_type(), n);
@@ -378,7 +389,7 @@ public:
             location = next;
         }
 
-        unsafe::skip_node(location);
+        stlab::unsafe::skip_node(location);
         erase_raw(location);
 
         --header()->size();
@@ -388,8 +399,7 @@ public:
 
     std::size_t erase(const key_type& key) {
         iterator node(find(key));
-        if (node == end())
-            return 0;
+        if (node == end()) return 0;
         erase(node);
         return 1;
     }
@@ -408,14 +418,12 @@ public:
     iterator find(const key_type& key) { return find(key, hash_function()(key)); }
 
     iterator find(const key_type& key, std::size_t hash) {
-        if (!header())
-            return iterator(0);
+        if (!header()) return iterator(0);
 
         iterator node = bucket_(hash);
         iterator last = end_();
 
-        if (node.state() != std::size_t(state_home))
-            return last;
+        if (node.state() != std::size_t(state_home)) return last;
 
         return find(node, last, key);
     }
@@ -426,11 +434,9 @@ public:
 
     std::pair<const_iterator, const_iterator> equal_range(const key_type& key, size_t hash) const {
         const_iterator result = find(key, hash);
-        if (result == end())
-            return std::make_pair(result, result);
+        if (result == end()) return std::make_pair(result, result);
         return std::make_pair(result, boost::next(result));
     }
-
 
     std::pair<iterator, iterator> equal_range(const key_type& key) {
         return equal_range(key, hash_function()(key));
@@ -438,11 +444,9 @@ public:
 
     std::pair<iterator, iterator> equal_range(const key_type& key, std::size_t hash) {
         iterator result = find(key, hash);
-        if (result == end())
-            return std::make_pair(result, result);
+        if (result == end()) return std::make_pair(result, result);
         return std::make_pair(result, boost::next(result));
     }
-
 
     std::size_t count(const key_type& key) const { return count(key, hash_function()(key)); }
     std::size_t count(const key_type& key, std::size_t hash) const {
@@ -476,38 +480,37 @@ public:
     */
 
     std::pair<iterator, bool> insert(value_type x, std::size_t hash) {
-        if (capacity() == size())
-            reserve(size() ? 2 * size() : 3);
+        if (capacity() == size()) reserve(size() ? 2 * size() : 3);
 
         iterator node = bucket_(hash);
 
         switch (node.state()) {
-        case state_home: {
-            iterator found = find(node, end_(), key_function()(x));
-            if (found != end()) {
-                return std::make_pair(found, false);
+            case state_home: {
+                iterator found = find(node, end_(), key_function()(x));
+                if (found != end()) {
+                    return std::make_pair(found, false);
+                }
+
+                iterator free(begin_free());
+                insert_raw(free, std::move(x), state_misplaced);
+                stlab::unsafe::splice_node_range(node, free, free);
+                node = free;
+            } break;
+            case state_misplaced: {
+                iterator free(begin_free());
+                insert_raw(free, std::move(*node), state_misplaced);
+
+                stlab::unsafe::set_next(boost::prior(node), free);
+                stlab::unsafe::set_next(free, boost::next(node));
+
+                erase_raw(node);
             }
-
-            iterator free(begin_free());
-            insert_raw(free, std::move(x), state_misplaced);
-            unsafe::splice_node_range(node, free, free);
-            node = free;
-        } break;
-        case state_misplaced: {
-            iterator free(begin_free());
-            insert_raw(free, std::move(*node), state_misplaced);
-
-            unsafe::set_next(boost::prior(node), free);
-            unsafe::set_next(free, boost::next(node));
-
-            erase_raw(node);
-        }
-        // fall through
-        default: // state_free
-        {
-            insert_raw(node, std::move(x), state_home);
-            unsafe::splice_node_range(end(), node, node);
-        }
+            // fall through
+            default: // state_free
+            {
+                insert_raw(node, std::move(x), state_home);
+                stlab::unsafe::splice_node_range(end(), node, node);
+            }
         }
         header()->size() += 1;
         return std::make_pair(node, true);
@@ -527,19 +530,16 @@ public:
     friend void swap(closed_hash_set& x, closed_hash_set& y) { std::swap(x.data_m, y.data_m); }
 
     friend bool operator==(const closed_hash_set& x, const closed_hash_set& y) {
-        if (x.size() != y.size())
-            return false;
+        if (x.size() != y.size()) return false;
         for (const_iterator first(x.begin()), last(x.end()); first != last; ++first) {
             const_iterator iter(y.find(y.key_function()(*first)));
-            if (iter == y.end() || !(*first == *iter))
-                return false;
+            if (iter == y.end() || !(*first == *iter)) return false;
         }
         return true;
     }
 
 private:
     typedef typename allocator_type::template rebind<char>::other raw_allocator;
-
 
     void allocate(const allocator_type& a, size_type n) {
         // table of primes such that p[n + 1] = next_prime(2 * p[n])
@@ -554,10 +554,10 @@ private:
 
         assert(!header() && "WARNING (sparent@adobe.com) : About to write over allocated header.");
 
-        if (n == 0 && a == allocator_type())
-            return;
+        if (n == 0 && a == allocator_type()) return;
 
-        n = *adobe::lower_bound(prime_table, n);
+        n = *adobe::implementation::algorithm_ranges::lower_bound(boost::begin(prime_table),
+                                                                  boost::end(prime_table), n);
 
         raw_allocator alloc(a);
 
@@ -579,7 +579,6 @@ private:
         set_next_raw(*prior, header()->free_tail());
     }
 
-
     // precondition: header() != NULL
     iterator end_() { return iterator(header()->used_tail().address()); }
 
@@ -594,8 +593,7 @@ private:
     // preconditino: [f, l) is not empty
     iterator find(iterator f, iterator l, const key_type& key) {
         do {
-            if (key_eq()(key, key_function()(*f)))
-                return f;
+            if (key_eq()(key, key_function()(*f))) return f;
             ++f;
         } while ((f != l) && (f.state() != std::size_t(state_home)));
 
@@ -606,14 +604,14 @@ private:
     static void insert_raw(iterator location, value_type x, std::size_t state) {
         adobe::construct_at<value_type>(&*location, std::move(x));
         location.set_state(state);
-        unsafe::skip_node(location);
+        stlab::unsafe::skip_node(location);
     }
 
     // location points to a used but detatched node
     void erase_raw(iterator location) {
         destroy(&*location);
         location.set_state(state_free);
-        unsafe::splice_node_range(end_free(), location, location);
+        stlab::unsafe::splice_node_range(end_free(), location, location);
     }
 
     iterator begin_free() { return iterator(header() ? header()->free_tail().next() : 0); }
@@ -640,7 +638,6 @@ pair.
 
 template <typename Key, typename T, typename Hash, typename Pred, typename A>
 class closed_hash_map : public closed_hash_set<std::pair<Key, T>, get_element<0>, Hash, Pred, A> {
-
     using set_type = closed_hash_set<std::pair<Key, T>, get_element<0>, Hash, Pred, A>;
 
 public:
@@ -663,7 +660,6 @@ public:
     friend void swap(closed_hash_map& x, closed_hash_map& y) {
         swap(static_cast<set_type&>(x), static_cast<set_type&>(y));
     }
-
 
     friend bool operator==(const closed_hash_map& x, const closed_hash_map& y) {
         return static_cast<const set_type&>(x) == static_cast<const set_type&>(y);
@@ -697,7 +693,6 @@ public:
 /**************************************************************************************************/
 
 static_assert(sizeof(closed_hash_set<int>) == sizeof(void*));
-
 
 #ifndef ADOBE_NO_DOCUMENTATION
 

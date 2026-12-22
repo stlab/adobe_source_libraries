@@ -18,6 +18,8 @@
 
 /**************************************************************************************************/
 
+#include <adobe/implementation/algorithm_ranges.hpp>
+
 namespace adobe {
 
 /**************************************************************************************************/
@@ -38,9 +40,12 @@ Linear: at most <code>last - first</code> applications of \c comp.
     \brief find_match implementation
 */
 template <class InputIterator, class T, class Compare>
-inline InputIterator find_match(InputIterator first, InputIterator last, const T& value,
+[[deprecated("Use std::ranges::find_if with a bound predicate.")]]
+inline InputIterator find_match(InputIterator first,
+                                InputIterator last,
+                                const T& value,
                                 Compare comp) {
-    return std::find_if(first, last, std::bind(comp, value, std::placeholders::_1));
+    return std::ranges::find_if(first, last, std::bind(comp, value, std::placeholders::_1));
 }
 
 /*!
@@ -49,9 +54,12 @@ inline InputIterator find_match(InputIterator first, InputIterator last, const T
     \brief find_match implementation
 */
 template <class InputRange, class T, class Compare>
+[[deprecated("Use std::ranges::find_if with a bound predicate.")]]
 inline typename boost::range_iterator<InputRange>::type find_match(InputRange& range,
-                                                                   const T& value, Compare comp) {
-    return adobe::find_match(boost::begin(range), boost::end(range), value, comp);
+                                                                   const T& value,
+                                                                   Compare comp) {
+    return std::ranges::find_if(boost::begin(range), boost::end(range),
+                                std::bind(comp, value, std::placeholders::_1));
 }
 
 /*!
@@ -60,9 +68,12 @@ inline typename boost::range_iterator<InputRange>::type find_match(InputRange& r
     \brief find_match implementation
 */
 template <class InputRange, class T, class Compare>
-inline typename boost::range_const_iterator<InputRange>::type
-find_match(const InputRange& range, const T& value, Compare comp) {
-    return adobe::find_match(boost::begin(range), boost::end(range), value, comp);
+[[deprecated("Use std::ranges::find_if with a bound predicate.")]]
+inline typename boost::range_const_iterator<InputRange>::type find_match(const InputRange& range,
+                                                                         const T& value,
+                                                                         Compare comp) {
+    return std::ranges::find_if(boost::begin(range), boost::end(range),
+                                std::bind(comp, value, std::placeholders::_1));
 }
 
 /*!
@@ -70,9 +81,11 @@ find_match(const InputRange& range, const T& value, Compare comp) {
 
     \brief find_match implementation
 */
-template <class InputIterator, class T, class Compare>
+template <class InputIterator, class T, class Compare = std::equal_to<T>>
+[[deprecated("Use std::ranges::find_if with a bound predicate.")]]
 inline InputIterator find_match(InputIterator first, InputIterator last, const T& value) {
-    return std::find_if(first, last, std::bind(std::equal_to<T>(), value, std::placeholders::_1));
+    return std::ranges::find_if(first, last,
+                                std::bind(std::equal_to<T>{}, value, std::placeholders::_1));
 }
 
 /*!
@@ -80,10 +93,12 @@ inline InputIterator find_match(InputIterator first, InputIterator last, const T
 
     \brief find_match implementation
 */
-template <class InputRange, class T, class Compare>
-inline typename boost::range_iterator<InputRange>::type find_match(InputRange& range,
-                                                                   const T& value) {
-    return adobe::find_match(boost::begin(range), boost::end(range), value);
+template <class InputRange, class T, class Compare = std::equal_to<T>>
+[[deprecated("Use std::ranges::find_if with a bound predicate.")]]
+inline
+    typename boost::range_iterator<InputRange>::type find_match(InputRange& range, const T& value) {
+    return std::ranges::find_if(boost::begin(range), boost::end(range),
+                                std::bind(std::equal_to<T>{}, value, std::placeholders::_1));
 }
 
 /*!
@@ -91,12 +106,13 @@ inline typename boost::range_iterator<InputRange>::type find_match(InputRange& r
 
     \brief find_match implementation
 */
-template <class InputRange, class T, class Compare>
+template <class InputRange, class T, class Compare = std::equal_to<T>>
+[[deprecated("Use std::ranges::find_if with a bound predicate.")]]
 inline typename boost::range_const_iterator<InputRange>::type find_match(const InputRange& range,
                                                                          const T& value) {
-    return adobe::find_match(boost::begin(range), boost::end(range), value);
+    return std::ranges::find_if(boost::begin(range), boost::end(range),
+                                std::bind(std::equal_to<T>{}, value, std::placeholders::_1));
 }
-
 
 /**************************************************************************************************/
 

@@ -3,927 +3,384 @@
     Distributed under the Boost Software License, Version 1.0.
     (See accompanying file LICENSE_1_0.txt or copy at http://www.boost.org/LICENSE_1_0.txt)
 */
-/**************************************************************************************************/
 
 #ifndef ADOBE_ALGORITHM_SELECTION_HPP
 #define ADOBE_ALGORITHM_SELECTION_HPP
 
 #include <adobe/config.hpp>
 
-#include <algorithm>
 #include <functional>
 #include <iterator>
-#include <vector>
+#include <ranges>
+#include <utility>
 
+#include <boost/next_prior.hpp>
 #include <boost/range/begin.hpp>
 #include <boost/range/end.hpp>
-#include <boost/range/size.hpp>
+#include <boost/range/iterator.hpp>
 #include <boost/range/size_type.hpp>
-#include <boost/range/value_type.hpp>
 
-#include <adobe/algorithm/other_of.hpp>
-#include <adobe/algorithm/rotate.hpp>
-#include <adobe/iterator/type_functions.hpp>
-
-/**************************************************************************************************/
+#include <stlab/algorithm/selection_algorithms.hpp>
 
 namespace adobe {
 
-/**************************************************************************************************/
-/*!
-    \defgroup selection_algorithms selection
-    \ingroup algorithm
+/// \defgroup selection_algorithms selection
+/// Deprecated compatibility adapters for stlab's boundary-selection algorithms.
+///
+/// Boundaries are strictly ordered toggles. The stlab counterparts document
+/// preconditions, complexity, and shared examples; these adapters preserve those
+/// contracts and legacy return types. Boost iterator-pair data ranges remain supported.
+namespace selection_algorithm_detail {
 
-    \par Terminology:
-        - Selection: A collection of iterators in sorted order over a sequence. When considering a
-          sequence the selection is initially "off". As the algorithm passes over a position within
-          the list of selection points, the selection is toggled.
+/// A borrowed boundary range retaining the state before its first boundary.
+template <class Range>
+struct boundary_selection {
+    Range boundaries;
+    bool initial;
 
-    This set of functions behave in similar manner to the suite of operations in the STL. What makes
-    these algorithms different from their STL counterparts is that you are supplied the initial
-    ranges of "good" and "bad" positions in the form of the selection; thus there is no need for a
-    predicate. It is as if the "floor" of the algorithm's processing tree were removed, as the leaf
-    nodes are merely for discerning the state of an element by means of the predicate.
-*/
-/**************************************************************************************************/
-/*!
-    \ingroup selection_algorithms
-
-    When one selection is exhausted this algorithm will complete the selection operation for the
-    remainder of the other selection.
-*/
-template <typename S, // S models ForwardIterator, value_type(S) == I
-          typename O, // O models OutputIterator
-          typename P>
-// P models BinaryPredicate
-inline O selection_operation_remainder(S first, S last, O output, bool this_inside,
-                                       bool other_inside, P pred) {
-    bool prev_op_result(pred(this_inside, other_inside));
-
-    while (first != last) {
-        this_inside = !this_inside;
-
-        bool cur_op_result(pred(this_inside, other_inside));
-
-        if (prev_op_result != cur_op_result)
-            *output++ = *first;
-
-        prev_op_result = cur_op_result;
-
-        ++first;
-    }
-
-    return output;
-}
-
-/**************************************************************************************************/
-/*!
-    \ingroup selection_algorithms
-
-    \brief xor funtion object
-*/
-template <typename C1,      // C1 models ConvertibleToBool
-          typename C2 = C1> // C2 models ConvertibleToBool
-struct logical_xor {
-    /// \return <code>x != y</code>
-    bool operator()(const C1& x, const C2& y) const {
-        return static_cast<bool>(x) != static_cast<bool>(y);
-    }
+    /// Borrows the first boundary.
+    auto begin() const { return boundaries.begin(); }
+    /// Borrows the end sentinel.
+    auto end() const { return boundaries.end(); }
+    /// Returns the state preceding every boundary.
+    bool start_selected() const { return initial; }
 };
 
-/**************************************************************************************************/
-/*!
-    \ingroup selection_algorithms
-
-    \brief selection_operation implementation
-*/
-template <typename S1, // S1 models ForwardIterator, value_type(S1) == value_type(S2)
-          typename S2, // S2 models ForwardIterator, value_type(S2) == value_type(S1)
-          typename O,  // O models OutputIterator
-          typename P,  // P models BinaryPredicate
-          typename C>
-// C models StrictWeakOrdering
-O selection_operation(S1 s1_first, S1 s1_last, S2 s2_first, S2 s2_last, O output, bool s1_inside,
-                      bool s2_inside, P pred, C comp) {
-    if (s1_first == s1_last)
-        return selection_operation_remainder(s2_first, s2_last, output, s2_inside, s1_inside, pred);
-    else if (s2_first == s2_last)
-        return selection_operation_remainder(s1_first, s1_last, output, s1_inside, s2_inside, pred);
-
-    bool prev_op_result(pred(s1_inside, s2_inside));
-
-    while (true) {
-        typename std::iterator_traits<S1>::value_type next(comp(*s1_first, *s2_first) ? *s1_first
-                                                                                      : *s2_first);
-
-        if (*s1_first == next) {
-            s1_inside = !s1_inside;
-
-            ++s1_first;
-        }
-
-        if (*s2_first == next) {
-            s2_inside = !s2_inside;
-
-            ++s2_first;
-        }
-
-        bool cur_op_result(pred(s1_inside, s2_inside));
-
-        if (prev_op_result != cur_op_result)
-            *output++ = next;
-
-        prev_op_result = cur_op_result;
-
-        if (s1_first == s1_last)
-            return selection_operation_remainder(s2_first, s2_last, output, s2_inside, s1_inside,
-                                                 pred);
-        else if (s2_first == s2_last)
-            return selection_operation_remainder(s1_first, s1_last, output, s1_inside, s2_inside,
-                                                 pred);
-    }
-
-    return output;
+/// Borrows a Boost-compatible boundary range and associates its initial state.
+template <class Range>
+auto boundary_view(const Range& range, bool initial) {
+    return boundary_selection{std::ranges::subrange(boost::begin(range), boost::end(range)),
+                              initial};
 }
 
-/**************************************************************************************************/
-/*!
-    \ingroup selection_algorithms
+} // namespace selection_algorithm_detail
 
-    \brief selection_union implementation
-*/
-template <typename S1, // S1 models ForwardIterator, value_type(S1) == I
-          typename S2, // S2 models ForwardIterator, value_type(S2) == I
-          typename O,  // O models OutputIterator
-          typename C>
-// C models StrictWeakOrdering
-inline O selection_union(S1 s1_first, S1 s1_last, S2 s2_first, S2 s2_last, O output, C comp,
-                         bool s1_inside = false, bool s2_inside = false) {
-    return selection_operation(s1_first, s1_last, s2_first, s2_last, output, s1_inside, s2_inside,
-                               std::logical_or<bool>(), comp);
+/// Appends remaining transitions; stlab::selection_operation_remainder's contract applies.
+template <typename S, typename O, typename P>
+[[deprecated("Use stlab::selection_operation_remainder")]]
+inline O selection_operation_remainder(
+    S first, S last, O output, bool this_inside, bool other_inside, P pred) {
+    return stlab::selection_operation_remainder(first, last, std::move(output), this_inside,
+                                                other_inside, std::move(pred));
 }
 
-/**************************************************************************************************/
-/*!
-    \ingroup selection_algorithms
+/// Returns Boolean exclusive-or; stlab::logical_xor's contract and example apply.
+template <typename C1, typename C2 = C1>
+struct [[deprecated("Use stlab::logical_xor")]] logical_xor {
+    /// Returns whether the Boolean values differ.
+    bool operator()(const C1& x, const C2& y) const { return stlab::logical_xor<C1, C2>{}(x, y); }
+};
 
-    \brief selection_intersection implementation
-*/
-template <typename S1, // S1 models ForwardIterator, value_type(S1) == I
-          typename S2, // S2 models ForwardIterator, value_type(S2) == I
-          typename O,  // O models OutputIterator
-          typename C>
-// C models StrictWeakOrdering
-inline O selection_intersection(S1 s1_first, S1 s1_last, S2 s2_first, S2 s2_last, O output, C comp,
-                                bool s1_inside = false, bool s2_inside = false) {
-    return selection_operation(s1_first, s1_last, s2_first, s2_last, output, s1_inside, s2_inside,
-                               std::logical_and<bool>(), comp);
+/// Appends combined transitions; stlab::selection_operation's contract applies.
+template <typename S1, typename S2, typename O, typename P, typename C>
+[[deprecated("Use stlab::selection_operation")]]
+O selection_operation(S1 first1,
+                      S1 last1,
+                      S2 first2,
+                      S2 last2,
+                      O output,
+                      bool inside1,
+                      bool inside2,
+                      P pred,
+                      C comp) {
+    return stlab::selection_operation(first1, last1, first2, last2, std::move(output), inside1,
+                                      inside2, std::move(pred), std::move(comp));
 }
 
-/**************************************************************************************************/
-/*!
-    \ingroup selection_algorithms
-
-    \brief selection_difference implementation
-*/
-template <typename S1, // S1 models ForwardIterator, value_type(S1) == I
-          typename S2, // S2 models ForwardIterator, value_type(S2) == I
-          typename O,  // O models OutputIterator
-          typename C>
-// C models StrictWeakOrdering
-inline O selection_difference(S1 s1_first, S1 s1_last, S2 s2_first, S2 s2_last, O output, C comp,
-                              bool s1_inside = false, bool s2_inside = false) {
-    return selection_intersection(s1_first, s1_last, s2_first, s2_last, output, comp, s1_inside,
-                                  !s2_inside);
+/// Appends union transitions; stlab::selection_union's contract applies.
+template <typename S1, typename S2, typename O, typename C>
+[[deprecated("Use stlab::selection_union")]]
+inline O selection_union(S1 first1,
+                         S1 last1,
+                         S2 first2,
+                         S2 last2,
+                         O output,
+                         C comp,
+                         bool inside1 = false,
+                         bool inside2 = false) {
+    return stlab::selection_union(first1, last1, first2, last2, std::move(output), std::move(comp),
+                                  inside1, inside2);
 }
 
-/**************************************************************************************************/
-/*!
-    \ingroup selection_algorithms
-
-    \brief selection_symmetric_difference implementation
-*/
-template <typename S1, // S1 models ForwardIterator, value_type(S1) == I
-          typename S2, // S2 models ForwardIterator, value_type(S2) == I
-          typename O,  // O models OutputIterator
-          typename C>
-// C models StrictWeakOrdering
-inline O selection_symmetric_difference(S1 s1_first, S1 s1_last, S2 s2_first, S2 s2_last, O output,
-                                        C comp, bool s1_inside = false, bool s2_inside = false) {
-    return selection_operation(s1_first, s1_last, s2_first, s2_last, output, s1_inside, s2_inside,
-                               logical_xor<bool>(), comp);
+/// Appends intersection transitions; stlab::selection_intersection's contract applies.
+template <typename S1, typename S2, typename O, typename C>
+[[deprecated("Use stlab::selection_intersection")]]
+inline O selection_intersection(S1 first1,
+                                S1 last1,
+                                S2 first2,
+                                S2 last2,
+                                O output,
+                                C comp,
+                                bool inside1 = false,
+                                bool inside2 = false) {
+    return stlab::selection_intersection(first1, last1, first2, last2, std::move(output),
+                                         std::move(comp), inside1, inside2);
 }
 
-/**************************************************************************************************/
-/*!
-    \ingroup selection_algorithms
-
-    \brief selection_includes implementation
-*/
-template <typename S1, // S1 models InputIterator, value_type(S1) == I
-          typename S2, // S2 models InputIterator, value_type(S2) == I
-          typename C>
-// C models StrictWeakOrdering
-inline bool selection_includes(S1 s1_first, S1 s1_last, S2 s2_first, S2 s2_last, C comp,
-                               bool s1_inside = false, bool s2_inside = false) {
-    if (s1_inside == s2_inside) {
-        typedef typename std::iterator_traits<S1>::value_type value_type;
-
-        std::vector<value_type> result;
-
-        selection_intersection(s1_first, s1_last, s2_first, s2_last, std::back_inserter(result),
-                               comp, s1_inside, s2_inside);
-
-        return std::equal(s2_first, s2_last, result.begin());
-    } else if (s1_inside) {
-        return selection_includes(std::next(s1_first), s1_last, s2_first, s2_last, comp,
-                                  !s1_inside, s2_inside);
-    }
-
-    // s2_inside == true
-    return selection_includes(s1_first, s1_last, std::next(s2_first), s2_last, comp, s1_inside,
-                              !s2_inside);
+/// Appends difference transitions; stlab::selection_difference's contract applies.
+template <typename S1, typename S2, typename O, typename C>
+[[deprecated("Use stlab::selection_difference")]]
+inline O selection_difference(S1 first1,
+                              S1 last1,
+                              S2 first2,
+                              S2 last2,
+                              O output,
+                              C comp,
+                              bool inside1 = false,
+                              bool inside2 = false) {
+    return stlab::selection_difference(first1, last1, first2, last2, std::move(output),
+                                       std::move(comp), inside1, inside2);
 }
 
-/**************************************************************************************************/
-/*!
-    \ingroup selection_algorithms
+/// Appends exclusive-or transitions; stlab::selection_symmetric_difference's contract applies.
+template <typename S1, typename S2, typename O, typename C>
+[[deprecated("Use stlab::selection_symmetric_difference")]]
+inline O selection_symmetric_difference(S1 first1,
+                                        S1 last1,
+                                        S2 first2,
+                                        S2 last2,
+                                        O output,
+                                        C comp,
+                                        bool inside1 = false,
+                                        bool inside2 = false) {
+    return stlab::selection_symmetric_difference(first1, last1, first2, last2, std::move(output),
+                                                 std::move(comp), inside1, inside2);
+}
 
-    \brief selection_intersection implementation
-*/
+/// Tests interval inclusion; stlab::selection_includes's contract applies.
+template <typename S1, typename S2, typename C>
+[[deprecated("Use stlab::selection_includes")]]
+inline bool selection_includes(
+    S1 first1, S1 last1, S2 first2, S2 last2, C comp, bool inside1 = false, bool inside2 = false) {
+    return stlab::selection_includes(first1, last1, first2, last2, std::move(comp), inside1,
+                                     inside2);
+}
+
+/// Returns an independent intersection; stlab::selection_intersection's contract applies.
 template <typename Selection1, typename Selection2>
+[[deprecated("Use stlab::selection_intersection")]]
 Selection1 selection_intersection(const Selection1& x, const Selection2& y) {
-    if (&x == &y)
-        return x;
-
-    Selection1 result(start_selected(x) && start_selected(y));
-
-    adobe::selection_intersection(x.begin(), x.end(), y.begin(), y.end(),
-                                  std::back_inserter(result),
-                                  std::less<typename boost::range_value<Selection1>::type>(),
-                                  start_selected(x), start_selected(y));
-
-    return result;
+    return stlab::selection_intersection(x, y);
 }
 
-/**************************************************************************************************/
-/*!
-    \ingroup selection_algorithms
-
-    \brief selection_union implementation
-*/
+/// Returns an independent union; stlab::selection_union's contract applies.
 template <typename Selection1, typename Selection2>
+[[deprecated("Use stlab::selection_union")]]
 Selection1 selection_union(const Selection1& x, const Selection2& y) {
-    if (&x == &y)
-        return x;
-
-    Selection1 result(start_selected(x) || start_selected(y));
-
-    adobe::selection_union(x.begin(), x.end(), y.begin(), y.end(), std::back_inserter(result),
-                           std::less<typename boost::range_value<Selection1>::type>(),
-                           start_selected(x), start_selected(y));
-
-    return result;
+    return stlab::selection_union(x, y);
 }
 
-/**************************************************************************************************/
-/*!
-    \ingroup selection_algorithms
-
-    \brief selection_difference implementation
-*/
+/// Returns an independent difference; stlab::selection_difference's contract applies.
 template <typename Selection1, typename Selection2>
+[[deprecated("Use stlab::selection_difference")]]
 Selection1 selection_difference(const Selection1& x, const Selection2& y) {
-    if (&x == &y)
-        return Selection1();
-
-    Selection1 result(start_selected(x) != start_selected(y));
-
-    adobe::selection_difference(x.begin(), x.end(), y.begin(), y.end(), std::back_inserter(result),
-                                std::less<typename boost::range_value<Selection1>::type>(),
-                                start_selected(x), start_selected(y));
-
-    return result;
+    return stlab::selection_difference(x, y);
 }
 
-/**************************************************************************************************/
-/*!
-    \ingroup selection_algorithms
-
-    \brief selection_symmetric_difference implementation
-*/
+/// Returns an independent exclusive-or; stlab::selection_symmetric_difference's contract applies.
 template <typename Selection1, typename Selection2>
+[[deprecated("Use stlab::selection_symmetric_difference")]]
 Selection1 selection_symmetric_difference(const Selection1& x, const Selection2& y) {
-    if (&x == &y)
-        return Selection1();
-
-    Selection1 result(start_selected(x) != start_selected(y));
-
-    adobe::selection_symmetric_difference(
-        x.begin(), x.end(), y.begin(), y.end(), std::back_inserter(result),
-        std::less<typename boost::range_value<Selection1>::type>(), start_selected(x),
-        start_selected(y));
-
-    return result;
+    return stlab::selection_symmetric_difference(x, y);
 }
 
-/**************************************************************************************************/
-/*!
-    \ingroup selection_algorithms
-
-    \brief selection_includes implementation
-*/
+/// Tests interval inclusion; stlab::selection_includes's contract applies.
 template <typename Selection1, typename Selection2>
+[[deprecated("Use stlab::selection_includes")]]
 bool selection_includes(const Selection1& x, const Selection2& y) {
-    if (&x == &y)
-        return true;
-
-    return adobe::selection_includes(x.begin(), x.end(), y.begin(), y.end(),
-                                     std::less<typename boost::range_value<Selection1>::type>(),
-                                     start_selected(x), start_selected(y));
+    return stlab::selection_includes(
+        selection_algorithm_detail::boundary_view(x, x.start_selected()),
+        selection_algorithm_detail::boundary_view(y, y.start_selected()));
 }
 
-/**************************************************************************************************/
-/*!
-    \ingroup selection_algorithms
-
-    \brief invert implementation
-*/
+/// Toggles the initial state by calling x.invert(); its member contract applies.
+/// Example: invert an initially empty selection to select every position.
 template <typename Selection>
+[[deprecated("Use selection.invert()")]]
 inline void invert(Selection& x) {
     x.invert();
 }
 
-/**************************************************************************************************/
-/*!
-    \ingroup selection_algorithms
-
-    \brief start_selected implementation
-*/
+/// Returns x.start_selected(); its member contract applies.
+/// Example: an inverted empty selection starts selected.
 template <typename Selection>
+[[deprecated("Use selection.start_selected()")]]
 inline bool start_selected(const Selection& x) {
     return x.start_selected();
 }
 
-/**************************************************************************************************/
-/*!
-    \ingroup selection_algorithms
-
-    \return the number of selection boundaries present in \c x.
-*/
+/// Returns the number of boundaries via x.size(); its member contract applies.
+/// Example: boundaries {1,3} have size 2.
 template <typename Selection>
+[[deprecated("Use selection.size()")]]
 inline typename boost::range_size<Selection>::type size(const Selection& x) {
     return x.size();
 }
 
-/**************************************************************************************************/
-/*!
-    \ingroup selection_algorithms
-
-    \return Given a container, returns the number of elements selected by the selection \c x.
-*/
+/// Counts selected elements; stlab::selection_size's contract applies.
 template <typename Selection, typename ForwardRange>
+[[deprecated("Use stlab::selection_size")]]
 typename boost::range_size<Selection>::type size(const Selection& x, const ForwardRange& range) {
-    typedef typename boost::range_const_iterator<Selection>::type selection_const_iterator;
-    typedef typename boost::range_size<Selection>::type selection_size_type;
-    typedef typename boost::range_const_iterator<ForwardRange>::type range_const_iterator;
-
-    if (x.empty())
-        return 0;
-
-    // this is the case when the selection has no elements, but it starts selected
-    // (in other words, every item in the selection is toggled as selected)
-    if (x.size() == 0)
-        return boost::size(range);
-
-    selection_const_iterator s_iter(boost::begin(x));
-    selection_const_iterator s_last(boost::end(x));
-
-    range_const_iterator prev(boost::begin(range));
-    range_const_iterator iter(std::next(prev, *s_iter));
-    range_const_iterator last(boost::end(range));
-
-    selection_size_type result(0);
-    bool inside(start_selected(x));
-
-    while (true) {
-        if (inside)
-            result += static_cast<selection_size_type>(std::distance(prev, iter));
-
-        if (iter == last)
-            break;
-
-        prev = iter;
-
-        iter = ++s_iter == s_last ? last : std::next(boost::begin(range), *s_iter);
-
-        inside = !inside;
-    }
-
-    return result;
+    return static_cast<typename boost::range_size<Selection>::type>(
+        stlab::selection_size(selection_algorithm_detail::boundary_view(x, x.start_selected()),
+                              std::ranges::subrange(boost::begin(range), boost::end(range))));
 }
 
-/**************************************************************************************************/
-/*!
-    \ingroup selection_algorithms
-
-    \return Whether or not \c index is contained within Selection \c x.
-*/
+/// Tests the selected state at index; stlab::is_selected's contract applies.
 template <typename Selection>
+[[deprecated("Use stlab::is_selected")]]
 bool is_selected(const Selection& x, typename Selection::value_type index) {
-    typename boost::range_const_iterator<Selection>::type found(
-        std::upper_bound(boost::begin(x), boost::end(x), index));
-    typename boost::range_size<Selection>::type count(std::distance(boost::begin(x), found));
-
-    return (count % 2 == 1) != start_selected(x);
+    return stlab::is_selected(selection_algorithm_detail::boundary_view(x, x.start_selected()),
+                              index);
 }
 
-/**************************************************************************************************/
-/*!
-    \ingroup selection_algorithms
-
-    \todo (fbrereto) this looks eerily familiar to selection_foreach; they can probably collapse
-    with an "assign and advance" iterator adaptor wrapped over the output iterator.
-*/
+/// Copies selected elements; stlab::selection_copy's contract applies.
 template <typename Selection, typename ForwardRange, typename OutputIterator>
-OutputIterator selection_copy(const Selection& x, const ForwardRange& range,
+[[deprecated("Use stlab::selection_copy")]]
+OutputIterator selection_copy(const Selection& x,
+                              const ForwardRange& range,
                               OutputIterator output) {
-    typedef typename boost::range_const_iterator<Selection>::type selection_const_iterator;
-    typedef typename boost::range_const_iterator<ForwardRange>::type range_const_iterator;
-
-    if (boost::size(range) == 0)
-        return output;
-
-    bool inside(start_selected(x));
-
-    selection_const_iterator s_iter(boost::begin(x));
-    selection_const_iterator s_last(boost::end(x));
-
-    range_const_iterator iter(boost::begin(range));
-    range_const_iterator last(boost::end(range));
-
-    while (iter != last) {
-        if (s_iter != s_last && iter == std::next(boost::begin(range), *s_iter)) {
-            ++s_iter;
-
-            inside = !inside;
-        }
-
-        if (inside)
-            *output++ = *iter;
-
-        ++iter;
-    }
-
-    return output;
+    return stlab::selection_copy(selection_algorithm_detail::boundary_view(x, x.start_selected()),
+                                 std::ranges::subrange(boost::begin(range), boost::end(range)),
+                                 std::move(output));
 }
 
-/**************************************************************************************************/
-/*!
-    \ingroup selection_algorithms
-
-    \brief selection_partition_copy implementation
-*/
-template <typename Selection, typename ForwardRange, typename O1, // O1 models OutputIterator
-          typename O2>
-// O2 models OutputIterator
-std::pair<O1, O2> selection_partition_copy(const Selection& selection, ForwardRange& range,
-                                           O1 false_output, O2 true_output) {
-    typedef typename boost::range_const_iterator<Selection>::type selection_const_iterator;
-    typedef typename boost::range_iterator<ForwardRange>::type range_iterator;
-
-    if (boost::size(range) == 0)
-        return std::make_pair(false_output, true_output);
-
-    selection_const_iterator selection_first(boost::begin(selection));
-    selection_const_iterator selection_last(boost::end(selection));
-
-    range_iterator first(boost::begin(range));
-    range_iterator last(boost::end(range));
-
-    bool inside(start_selected(selection));
-
-    while (true) {
-        range_iterator copy_last(selection_first == selection_last
-                                     ? last
-                                     : std::next(boost::begin(range), *selection_first));
-
-        // REVISIT (fbrereto) : It'd be nice to collapse the following into ? :
-        //                      notation, but some compilers require that the
-        //                      types returned by ? : be the same, which we cannot
-        //                      guarantee here.
-        if (inside)
-            std::copy(first, copy_last, true_output);
-        else
-            std::copy(first, copy_last, false_output);
-
-        if (copy_last == last)
-            break;
-
-        first = copy_last;
-        ++selection_first;
-        inside = !inside;
-    }
-
-    return std::make_pair(false_output, true_output);
+/// Copies both subsequences; stlab::selection_partition_copy's contract applies.
+template <typename Selection, typename ForwardRange, typename O1, typename O2>
+[[deprecated("Use stlab::selection_partition_copy")]]
+std::pair<O1, O2> selection_partition_copy(const Selection& selection,
+                                           ForwardRange& range,
+                                           O1 false_output,
+                                           O2 true_output) {
+    return stlab::selection_partition_copy(
+        selection_algorithm_detail::boundary_view(selection, selection.start_selected()),
+        std::ranges::subrange(boost::begin(range), boost::end(range)), std::move(false_output),
+        std::move(true_output));
 }
 
-/**************************************************************************************************/
-/*!
-    \ingroup selection_algorithms
-
-    \brief selection_foreach implementation
-*/
+/// Returns proc after selected-element visits; stlab::selection_foreach's contract applies.
 template <typename Selection, typename ForwardRange, typename UnaryFunction>
+[[deprecated("Use stlab::selection_foreach")]]
 UnaryFunction selection_foreach(const Selection& x, const ForwardRange& range, UnaryFunction proc) {
-    typedef typename boost::range_const_iterator<Selection>::type selection_const_iterator;
-    typedef typename boost::range_const_iterator<ForwardRange>::type range_const_iterator;
-
-    bool inside(start_selected(x));
-
-    selection_const_iterator s_iter(boost::begin(x));
-    selection_const_iterator s_last(boost::end(x));
-
-    range_const_iterator iter(boost::begin(range));
-    range_const_iterator last(boost::end(range));
-
-    while (iter != last) {
-        if (s_iter != s_last && iter == std::next(boost::begin(range), *s_iter)) {
-            ++s_iter;
-
-            inside = !inside;
-        }
-
-        if (inside)
-            proc(*iter);
-
-        ++iter;
-    }
-
-    return proc;
+    return stlab::selection_foreach(
+        selection_algorithm_detail::boundary_view(x, x.start_selected()),
+        std::ranges::subrange(boost::begin(range), boost::end(range)), std::move(proc));
 }
 
-/**************************************************************************************************/
-/*!
-    \ingroup selection_algorithms
-
-    This is a RandomAccessIterator implementation of selection_find_boundary
-*/
+/// Locates a boundary; stlab::selection_find_boundary's contract applies.
+/// The legacy dispatch tag does not change the result.
 template <typename Selection>
+[[deprecated("Use stlab::selection_find_boundary without a dispatch tag")]]
 inline std::pair<typename boost::range_const_iterator<Selection>::type,
-                 typename boost::range_size<Selection>::type>
-selection_find_boundary(const Selection& selection, typename Selection::size_type p,
-                        std::random_access_iterator_tag) {
-    typedef typename boost::range_const_iterator<Selection>::type const_iterator;
-    typedef typename boost::range_size<Selection>::type size_type;
-    typedef std::pair<const_iterator, size_type> result_type;
-
-    const_iterator bound(std::lower_bound(boost::begin(selection), boost::end(selection), p));
-
-    return result_type(bound,
-                       static_cast<size_type>(std::distance(boost::begin(selection), bound)));
+                 typename boost::range_size<
+                     Selection>::type> selection_find_boundary(const Selection& selection,
+                                                               typename Selection::size_type p,
+                                                               std::random_access_iterator_tag) {
+    return stlab::selection_find_boundary(
+        selection_algorithm_detail::boundary_view(selection, false), p);
 }
 
-/**************************************************************************************************/
-/*!
-    \ingroup selection_algorithms
-
-    This is a ForwardIterator implementation of selection_find_boundary
-*/
+/// Locates a boundary; stlab::selection_find_boundary's contract applies.
+/// The legacy dispatch tag does not change the result.
 template <typename Selection>
+[[deprecated("Use stlab::selection_find_boundary without a dispatch tag")]]
 std::pair<typename boost::range_const_iterator<Selection>::type,
-          typename boost::range_size<Selection>::type>
-selection_find_boundary(const Selection& selection, typename Selection::size_type p,
-                        std::forward_iterator_tag) {
-    typedef typename boost::range_const_iterator<Selection>::type const_iterator;
-    typedef typename boost::range_size<Selection>::type size_type;
-    typedef std::pair<const_iterator, size_type> result_type;
-
-    const_iterator iter(boost::begin(selection));
-    const_iterator last(boost::end(selection));
-    size_type boundary_count(0);
-
-    while (iter != last && *iter < p) {
-        ++boundary_count;
-        ++iter;
-    }
-
-    return result_type(iter, boundary_count);
+          typename boost::range_size<
+              Selection>::type> selection_find_boundary(const Selection& selection,
+                                                        typename Selection::size_type p,
+                                                        std::forward_iterator_tag) {
+    return stlab::selection_find_boundary(
+        selection_algorithm_detail::boundary_view(selection, false), p);
 }
 
-/**************************************************************************************************/
-/*!
-    \ingroup selection_algorithms
-
-    selection_find_boundary will take a selection and, given a position p,
-    will divide the selection into two subsets: the subset of the selection
-    before (or at) p and the subset of the selection selection after p.
-
-    This will dispatch to the appropriate split_selection implementation
-    based on the iterator_category of the iterators.
-
-    \param selection is a container modeling the SequenceConcept
-    \param p the point at which the selection is to be split
-
-    \return
-    A pair of values. The first is a SelectionIterator to an index
-    divding the selection by p. The second value is a count of the number of
-    selection boundaries iterated over to get to the SelectionIterator.
-*/
+/// Locates a boundary; stlab::selection_find_boundary's contract applies.
 template <typename Selection>
+[[deprecated("Use stlab::selection_find_boundary")]]
 inline std::pair<typename boost::range_const_iterator<Selection>::type,
-                 typename boost::range_size<Selection>::type>
-selection_find_boundary(const Selection& selection, typename Selection::size_type p) {
-    typedef typename boost::range_const_iterator<Selection>::type const_iterator;
-    typedef typename boost::range_size<Selection>::type size_type;
-    typedef std::pair<const_iterator, size_type> result_type;
-    typedef typename iterator_category<const_iterator>::type iterator_category;
-
-    if (boost::size(selection) == 0)
-        return result_type(boost::end(selection), 0);
-
-    return selection_find_boundary(selection, p, iterator_category());
+                 typename boost::range_size<
+                     Selection>::type> selection_find_boundary(const Selection& selection,
+                                                               typename Selection::size_type p) {
+    return stlab::selection_find_boundary(
+        selection_algorithm_detail::boundary_view(selection, false), p);
 }
 
-/**************************************************************************************************/
-/*!
-    \ingroup selection_algorithms
-
-    stable_partition_selection takes a collection of elements defined by a selection and partitons
-    them according to whether or not they are part of the selection. The algorithm is stable.
-    The result is an iterator that is the boundary between the two partitions. For example:
-
-    <pre>
-    1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30
-           |---R1----|              |------R2------|              |------R3------|
-    </pre>
-
-    becomes:
-
-    <pre>
-    1 2 3 4 10 11 12 13 14 20 21 22 23 24 30 5 6 7 8 9 15 16 17 18 19 25 26 27 28 29
-                                            |---------------------------------------|
-                                            p
-    </pre>
-
-    \par Storage Requirements:
-
-    The algorithm is in-situ.
-
-    \par Time Complexity:
-
-    <code>O(N log N)</code>, where \c N is the number of elements affected by the algorithm. This is
-    a range from the first item affected (be that the first item in the selection, or p if p comes
-    before it) to the last item affected (be that one before the last item in the selection, or p if
-    p comes after it).
-*/
+/// Stable-partitions a subrange; stlab::selection_stable_partition's iterator contract applies.
 template <typename SelectionIterator, typename RangeIterator>
+[[deprecated("Use stlab::selection_stable_partition")]]
 RangeIterator selection_stable_partition(SelectionIterator selection_first,
-                                         SelectionIterator selection_last, RangeIterator first,
-                                         RangeIterator range_first, RangeIterator range_last,
+                                         SelectionIterator selection_last,
+                                         RangeIterator first,
+                                         RangeIterator range_first,
+                                         RangeIterator range_last,
                                          std::size_t boundary_count = 0) {
-    std::size_t n(static_cast<std::size_t>(std::distance(selection_first, selection_last)));
-
-    if (n == 0)
-        return boundary_count % 2 ? range_first : range_last;
-
-    std::size_t half(n / 2);
-    SelectionIterator selection_middle(std::next(selection_first, half));
-    RangeIterator range_middle(std::next(first, *selection_middle));
-
-    RangeIterator i(selection_stable_partition(selection_first, selection_middle, first,
-                                               range_first, range_middle, boundary_count));
-
-    RangeIterator j(selection_stable_partition(std::next(selection_middle), selection_last, first,
-                                               range_middle, range_last,
-                                               boundary_count + half + 1));
-
-    return other_of(adobe::rotate(i, range_middle, j), range_middle);
+    return stlab::selection_stable_partition(selection_first, selection_last, first, range_first,
+                                             range_last, boundary_count);
 }
 
-/**************************************************************************************************/
-/*!
-    \ingroup selection_algorithms
-
-    A SelectionConcept-based version of \c selection_stable_partition.
-*/
+/// Stable-partitions unselected-first; stlab::selection_stable_partition's contract applies.
 template <typename Selection, typename ForwardRange>
-inline typename boost::range_iterator<ForwardRange>::type
-selection_stable_partition(const Selection& selection, ForwardRange& range) {
-    return selection_stable_partition(boost::begin(selection), boost::end(selection),
-                                      boost::begin(range), boost::begin(range), boost::end(range),
-                                      start_selected(selection));
+[[deprecated("Use stlab::selection_stable_partition")]]
+inline typename boost::range_iterator<ForwardRange>::type selection_stable_partition(
+    const Selection& selection, ForwardRange& range) {
+    return stlab::selection_stable_partition(
+        selection_algorithm_detail::boundary_view(selection, selection.start_selected()),
+        std::ranges::subrange(boost::begin(range), boost::end(range)));
 }
 
-/**************************************************************************************************/
-/*!
-    \ingroup selection_algorithms
-
-    stable_partition_selection_about takes a collection of elements defined by a selection and moves
-    them to a position (p) within the sequence. The algorithm is stable. The result is a pair of
-    iterators [ p_first, p_last ) that contain the selection moved to p. For example:
-
-    <pre>
-    1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30
-           |---R1----|              |------R2------|        p     |------R3------|
-    </pre>
-
-    becomes:
-
-    <pre>
-    1 2 3 4 10 11 12 13 14 20 21 22 5 6 7 8 9 15 16 17 18 19 25 26 27 28 29 23 24 30
-                                   |---------------------------------------|
-                                   p_first                                 p_last
-    </pre>
-
-    The problem is broken down into two basic subproblems, namely, moving those ranges that are
-    before p forward to p, and moving those ranges after p backward to p. These two problems are
-    each an issue of modified stable partitioning.
-
-    \par Storage Requirements:
-
-    The algorithm is in-situ.
-
-    \par Time Complexity:
-
-    <code>O(N log N)</code>, where \c N is the number of elements affected by the algorithm. This is
-    a range from the first item affected (be that the first item in the selection, or p if p comes
-    before it) to the last item affected (be that one before the last item in the selection, or p if
-    p comes after it).
-*/
+/// Moves selected elements to p; stlab::selection_stable_partition_about's contract applies.
+/// prior_boundary_count supplies additional toggles before selection.start_selected().
 template <typename Selection, typename ForwardRange>
+[[deprecated("Use stlab::selection_stable_partition_about")]]
 std::pair<typename boost::range_iterator<ForwardRange>::type,
-          typename boost::range_iterator<ForwardRange>::type>
-selection_stable_partition_about(
-    const Selection& selection, ForwardRange& range, std::size_t p,
-    typename boost::range_size<Selection>::type prior_boundary_count = 0) {
-    typedef typename boost::range_size<Selection>::type size_type;
-    typedef typename boost::range_const_iterator<Selection>::type selection_const_iterator;
-    typedef typename boost::range_iterator<ForwardRange>::type range_iterator;
-
-    std::pair<selection_const_iterator, size_type> selection_split =
-        adobe::selection_find_boundary(selection, p);
-
-    range_iterator first(boost::begin(range));
-    range_iterator range_p(std::next(first, p));
-    range_iterator last(boost::end(range));
-
-    range_iterator i(selection_stable_partition(boost::begin(selection), selection_split.first,
-                                                first, first, range_p, prior_boundary_count));
-
-    range_iterator j(selection_stable_partition(selection_split.first, boost::end(selection), first,
-                                                range_p, last, selection_split.second + 1));
-
-    return std::pair<range_iterator, range_iterator>(i, j);
+          typename boost::range_iterator<ForwardRange>::
+              type> selection_stable_partition_about(const Selection& selection,
+                                                     ForwardRange& range,
+                                                     std::size_t p,
+                                                     typename boost::range_size<Selection>::type
+                                                         prior_boundary_count = 0) {
+    return stlab::selection_stable_partition_about(
+        selection_algorithm_detail::boundary_view(selection, selection.start_selected()),
+        std::ranges::subrange(boost::begin(range), boost::end(range)), p, prior_boundary_count);
 }
 
-/**************************************************************************************************/
-/*!
- \ingroup selection_algorithms
-
- Finds end of the non-interrupted sequence in a strictly increasing set of indices, starting with
- number n
-
- \pre [f, l) is a sorted (strictly increasing) set of indices
-
- \return
- A pair of values. The first is a iterator for the next element of a non-interupted sequence
- The second is the last number of a non-interrupted sequence .
-
- E.g. in an array of [0, 1, 2, 3, 7, 9, 10, 12]
-  : when called with value of ((iter 1), (iter 12), 1) : returns {(iter 7), 3};
-  : when called with value of ((iter 9), (iter 12), 8) : returns {(iter 9), 8};
-
- */
-template <typename I, typename N> // I models ForwardIterator
-std::pair<I, N> find_sequence_end(I f, I l, N n) {
-    while (f != l && n == *f) {
-        ++n;
-        ++f;
-    }
-    return {f, n};
+/// Finds a consecutive run's end; stlab::find_sequence_end's contract applies.
+template <typename I, typename N>
+[[deprecated("Use stlab::find_sequence_end")]]
+std::pair<I, N> find_sequence_end(I first, I last, N n) {
+    return stlab::find_sequence_end(first, last, n);
 }
 
-
-/**************************************************************************************************/
-/*!
-  \ingroup selection_algorithms
-
-  Takes an subset of strictly increasing set of indices and converts them to a boundary-based
-  Selection via its output iterator
-
-  \pre [f, l) is a sorted (strictly increasing) set of indices
-
-*/
-
-template <typename I, // I models ForwardIterator
-          typename O> // O models OutputIterator>
-void index_set_to_selection(I f, I l, O output) {
-    while (f != l) {
-        auto n = *f;
-        *output++ = n;
-        ++f;
-        ++n;
-        std::tie(f, n) = find_sequence_end(f, l, n);
-        *output++ = n;
-    }
+/// Appends index-set boundaries; stlab::index_set_to_selection's iterator contract applies.
+/// The legacy overload discards the advanced output iterator.
+template <typename I, typename O>
+[[deprecated("Use stlab::index_set_to_selection")]]
+void index_set_to_selection(I first, I last, O output) {
+    stlab::index_set_to_selection(first, last, std::move(output));
 }
 
-/**************************************************************************************************/
-/*!
-  \ingroup selection_algorithms
-
-  Takes an strictly increasing set of indices and converts them to a boundary-based Selection
-
-  \pre index_set is a sorted (strictly increasing) set of indices
-
-  If you have an arbitrary set of selected indices (unsorted, and/or possible duplicate entries),
-  sort and remove duplicates first, following PSEUDOCODE here:
-
-     auto sorted_selected_set = DEEP_COPY(index_set);
-
-     (DEEP COPY depends on the nature of index_set ForwardRange type:
-      - If you are using std::vector<>, a simple assignment would suffice
-      - However, generally ForwardRange doesn't necessarily own elements, so extra effort may be
-  needed to ensure proper duplication that results in a sortable container.)
-
-
-     std::sort(sorted_selected_set.begin(), sorted_selected_set.end());
-
-     auto last = std::unique(sorted_selected_set.begin(), sorted_selected_set.end());
-
-     sorted_selected_set.erase(last, sorted_selected_set.end());
-
-     Selection result = index_set_to_selection<Selection>(sorted_selected_set);
-
-     return result;
-
-  \return
-  A Selection.
- */
-
+/// Returns index-set boundaries in a default-constructed Selection.
+/// stlab::index_set_to_selection's iterator contract applies; O(N) time/result storage.
+/// Unlike the state-bearing stlab range overload, Selection may be an ordinary vector.
 template <typename Selection, typename ForwardRange>
+[[deprecated("Use stlab::index_set_to_selection with an output iterator")]]
 Selection index_set_to_selection(const ForwardRange& index_set) {
-
     Selection result;
-
-    index_set_to_selection(std::begin(index_set), std::end(index_set), std::back_inserter(result));
-
+    stlab::index_set_to_selection(boost::begin(index_set), boost::end(index_set),
+                                  std::back_inserter(result));
     return result;
 }
 
-/**************************************************************************************************/
-/*!
-    \ingroup selection_algorithms
-
-    Takes a boundary-based Selection and converts them to a set of indices
-
-    Example usage:
-
-    (std::size_t total_size is the known total number of elements in our set,
-     since that information is not known to by a Selection object)
-
-    std::vector<std::size_t> indexSet;
-    selection_to_index_set(selection, total_size, std::back_inserter(indexSet));
-
-*/
+/// Appends selected indices; stlab::selection_to_index_set's contract applies.
 template <typename Selection, typename OutputIterator>
+[[deprecated("Use stlab::selection_to_index_set")]]
 OutputIterator selection_to_index_set(const Selection& selection,
                                       typename boost::range_size<Selection>::type max_index,
                                       OutputIterator output) {
-    typedef typename boost::range_size<Selection>::type size_type;
-    typedef typename boost::range_const_iterator<Selection>::type selection_const_iterator;
-
-    bool selected(start_selected(selection));
-    size_type index(0);
-    selection_const_iterator iter(boost::begin(selection));
-    selection_const_iterator last(boost::end(selection));
-
-    while (iter != last) {
-        while (index != *iter && index != max_index) {
-            if (selected)
-                *output++ = index;
-
-            ++index;
-        }
-
-        selected = !selected;
-        ++iter;
-    }
-
-    if (selected)
-        while (index != max_index)
-            *output++ = index++;
-
-    return output;
+    return stlab::selection_to_index_set(
+        selection_algorithm_detail::boundary_view(selection, selection.start_selected()), max_index,
+        std::move(output));
 }
-
-/**************************************************************************************************/
 
 } // namespace adobe
 
-/**************************************************************************************************/
-
 #endif
-
-/**************************************************************************************************/
