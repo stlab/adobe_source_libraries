@@ -150,3 +150,40 @@ TEST_CASE("selection compatibility preserves conversion signatures and container
     CHECK(first == indices.begin() + 2);
     CHECK(missing == 2);
 }
+
+TEST_CASE("selection compatibility retains Boolean flags and constant operations") {
+    CHECK_FALSE(adobe::logical_xor<int>{}(2, 4));
+    std::array<double, 3> left{4.3, 6.0, 7.35};
+    std::array<double, 2> right{5.0, 8.0};
+    std::array<double, 5> output{};
+    auto end = adobe::selection_operation(
+        left.begin(), left.end(), right.begin(), right.end(), output.begin(), true, false,
+        [](bool, bool) { return true; }, std::less<>{});
+    CHECK(end == output.begin());
+    end = adobe::selection_operation_remainder(left.begin(), left.end(), output.begin(), true,
+                                               false, [](bool, bool) { return false; });
+    CHECK(end == output.begin());
+    end = adobe::selection_union(left.begin(), left.end(), right.begin(), right.end(),
+                                 output.begin(), std::less<>{}, true, false);
+    CHECK(std::vector<double>(output.begin(), end) == std::vector<double>{4.3, 5.0, 8.0});
+    struct key {
+        int value;
+    };
+    std::array keys{key{1}, key{3}};
+    std::array<key, 2> copied{};
+    auto copied_end = adobe::selection_operation_remainder(keys.begin(), keys.end(), copied.begin(),
+                                                           false, false, std::logical_or<>{});
+    CHECK(copied_end == copied.end());
+    CHECK(copied[0].value == 1);
+    CHECK(copied[1].value == 3);
+}
+
+TEST_CASE("selection gather compatibility combines initial state with prior boundary parity") {
+    std::array<std::size_t, 3> boundaries{1, 3, 4};
+    adobe::selection_t selected(boundaries.begin(), boundaries.end(), true);
+    std::array values{0, 1, 2, 3, 4};
+    auto range = std::make_pair(values.begin(), values.end());
+    auto gathered = adobe::selection_stable_partition_about(selected, range, 2, 1);
+    CHECK(values == std::array{0, 1, 2, 4, 3});
+    CHECK(gathered == std::pair(values.begin() + 1, values.begin() + 4));
+}
