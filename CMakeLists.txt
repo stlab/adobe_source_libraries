@@ -108,7 +108,7 @@ cpp_library_setup(
 CPMAddPackage(
     NAME stlab-algorithm
     GITHUB_REPOSITORY stlab/stlab-algorithm
-    GIT_TAG d23dc9933909863914eab612ed72a593d677b807
+    GIT_TAG cdd41ffb41c3dec9005f1b583a7ddbb67de96a01
     OPTIONS "STLAB_ALGORITHM_INSTALL OFF"
 )
 
