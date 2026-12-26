@@ -68,8 +68,9 @@ struct set_next_fn<stlab::STLAB_FOREST_VERSION_NAMESPACE()::child_iterator<I>> {
 
 /// Returns a Boost iterator range over the immediate children of `x`.
 template <class I>
-requires requires {
+requires requires(I& x) {
     typename std::iterator_traits<I>::iterator_category;
+    x.edge();
 }
 auto child_range(const I& x) { return boost::make_iterator_range(stlab::child_range(x)); }
 

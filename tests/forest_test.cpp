@@ -15,6 +15,7 @@
 #include <iterator>
 #include <type_traits>
 #include <utility>
+#include <vector>
 
 namespace adobe {
 
@@ -67,6 +68,13 @@ TEST_CASE("Adobe forest helpers retain the Boost range interface") {
 }
 
 namespace {
+
+template <class I>
+concept has_adobe_child_range = requires(const I& cursor) {
+    adobe::child_range(cursor);
+};
+
+static_assert(!has_adobe_child_range<std::vector<int>::const_iterator>);
 
 template <bool Writable>
 struct edge_cursor : forest<int>::iterator {
