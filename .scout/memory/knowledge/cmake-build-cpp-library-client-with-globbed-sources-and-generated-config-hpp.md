@@ -22,7 +22,7 @@ source: inferred
 
 # CMake build: cpp-library client with globbed sources and generated config.hpp
 
-ASL is a client of stlab/cpp-library (pinned `gh:stlab/cpp-library@7.2.0` via CPM in CMakeLists.txt). `cpp_library_setup(... NAMESPACE adobe ...)` creates the single library target `asl` (exported as `adobe::asl`, package `adobe-asl`), its tests, install, and Doxygen docs.
+ASL uses the cpp-library version pinned by CPM in `CMakeLists.txt`. `cpp_library_setup(... NAMESPACE adobe ...)` creates the single library target `asl` (exported as `adobe::asl`, package `adobe-asl`), its tests, install, and Doxygen docs.
 
 Editing consequences:
 - Headers are `file(GLOB_RECURSE ... include/adobe/*.hpp)` and sources are a NON-recursive `file(GLOB ... src/*.cpp)`, both `CONFIGURE_DEPENDS`. A new header anywhere under include/adobe or a new top-level src/*.cpp is picked up automatically; a .cpp in a src/ subdirectory is not.
