@@ -15,6 +15,7 @@
 #include <stlab/forest.hpp>
 #include <stlab/forest_algorithms.hpp>
 
+#include <iterator>
 #include <utility>
 
 namespace adobe {
@@ -67,8 +68,8 @@ struct set_next_fn<stlab::STLAB_FOREST_VERSION_NAMESPACE()::child_iterator<I>> {
 
 /// Returns a Boost iterator range over the immediate children of `x`.
 template <class I>
-requires requires(I& x) {
-    x.edge() = stlab::forest_edge::leading;
+requires requires {
+    typename std::iterator_traits<I>::iterator_category;
 }
 auto child_range(const I& x) { return boost::make_iterator_range(stlab::child_range(x)); }
 

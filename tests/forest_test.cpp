@@ -66,35 +66,60 @@ TEST_CASE("Adobe forest helpers retain the Boost range interface") {
     CHECK(*root == 23);
 }
 
-TEST_CASE("Adobe child range accepts a cursor with mutable-only edge access") {
-    using iterator = forest<int>::iterator;
-    struct mutable_edge_cursor : iterator {
-        decltype(auto) edge() { return iterator::edge(); }
-        mutable_edge_cursor& operator++() {
-            iterator::operator++();
-            return *this;
-        }
-        mutable_edge_cursor operator++(int) {
-            auto prior = *this;
-            ++*this;
-            return prior;
-        }
-        mutable_edge_cursor& operator--() {
-            iterator::operator--();
-            return *this;
-        }
-        mutable_edge_cursor operator--(int) {
-            auto prior = *this;
-            --*this;
-            return prior;
-        }
-    };
-    static_assert(std::bidirectional_iterator<mutable_edge_cursor>);
+namespace {
+
+template <bool Writable>
+struct edge_cursor : forest<int>::iterator {
+    using base_iterator = forest<int>::iterator;
+
+    decltype(auto) edge() {
+        if constexpr (Writable)
+            return base_iterator::edge();
+        else
+            return static_cast<stlab::forest_edge>(base_iterator::edge());
+    }
+    edge_cursor& operator++() {
+        base_iterator::operator++();
+        return *this;
+    }
+    edge_cursor operator++(int) {
+        auto prior = *this;
+        ++*this;
+        return prior;
+    }
+    edge_cursor& operator--() {
+        base_iterator::operator--();
+        return *this;
+    }
+    edge_cursor operator--(int) {
+        auto prior = *this;
+        --*this;
+        return prior;
+    }
+
+    friend edge_cursor leading_of(edge_cursor cursor) requires(!Writable) {
+        return {stlab::leading_of(static_cast<base_iterator>(cursor))};
+    }
+    friend edge_cursor trailing_of(edge_cursor cursor) requires(!Writable) {
+        return {stlab::trailing_of(static_cast<base_iterator>(cursor))};
+    }
+    friend void pivot(edge_cursor& cursor) requires(!Writable) {
+        stlab::pivot(static_cast<base_iterator&>(cursor));
+    }
+};
+
+} // namespace
+
+TEST_CASE_TEMPLATE("Adobe child range accepts customized edge access",
+                   Cursor,
+                   edge_cursor<true>,
+                   edge_cursor<false>) {
+    static_assert(std::bidirectional_iterator<Cursor>);
 
     forest<int> f;
     const auto root = f.insert(f.end(), 17);
     f.insert(adobe::trailing_of(root), 42);
-    const mutable_edge_cursor cursor{root};
+    const Cursor cursor{root};
     const auto children = adobe::child_range(cursor);
 
     REQUIRE_FALSE(children.empty());
