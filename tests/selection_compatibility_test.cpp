@@ -27,6 +27,57 @@ struct selection_accumulator {
     void operator()(int value) { values.push_back(value); }
 };
 
+/// Counts increments across copies of a forward iterator over boundary values.
+struct counted_boundary_iterator {
+    using iterator_category = std::forward_iterator_tag;
+    using value_type = std::size_t;
+    using difference_type = std::ptrdiff_t;
+    using pointer = const value_type*;
+    using reference = const value_type&;
+
+    pointer position{};
+    std::size_t* increments{};
+
+    /// Borrows the current boundary.
+    reference operator*() const { return *position; }
+    /// Advances one boundary and records that increment.
+    counted_boundary_iterator& operator++() {
+        ++position;
+        ++*increments;
+        return *this;
+    }
+    /// Advances one boundary and returns the previous iterator.
+    counted_boundary_iterator operator++(int) {
+        auto copy = *this;
+        ++*this;
+        return copy;
+    }
+    friend bool operator==(const counted_boundary_iterator&,
+                           const counted_boundary_iterator&) = default;
+};
+
+/// Borrows a boundary sequence as an unsized forward range.
+struct counted_boundaries {
+    using size_type = std::size_t;
+    using iterator = counted_boundary_iterator;
+    using const_iterator = iterator;
+
+    const_iterator first;
+    const_iterator last;
+
+    /// Returns the first boundary iterator.
+    const_iterator begin() const { return first; }
+    /// Returns the end iterator.
+    const_iterator end() const { return last; }
+};
+
+/// An initially unselected fixture with two character offsets.
+template <class Offset>
+struct character_selection : std::array<Offset, 2> {
+    /// Returns the state before the first boundary.
+    bool start_selected() const { return false; }
+};
+
 } // namespace
 
 TEST_CASE("selection compatibility advances pointer outputs over Boost pair ranges") {
@@ -68,6 +119,27 @@ TEST_CASE("selection compatibility retains dispatch tags and member adapters") {
     CHECK(adobe::logical_xor<bool>{}(true, false));
 }
 
+TEST_CASE("selection compatibility searches only the needed forward boundary prefix") {
+    const std::array<std::size_t, 8> values{1, 3, 4, 7, 9, 11, 13, 15};
+    std::size_t increments = 0;
+    const counted_boundaries boundaries{{values.data(), &increments},
+                                        {values.data() + values.size(), &increments}};
+    const auto expected =
+        std::pair{counted_boundary_iterator{values.data() + 1, &increments}, std::size_t{1}};
+
+    CHECK(adobe::selection_find_boundary(boundaries, 3) == expected);
+    CHECK(increments == 1);
+    increments = 0;
+    CHECK(adobe::selection_find_boundary(boundaries, 3, std::forward_iterator_tag{}) == expected);
+    CHECK(increments == 1);
+    increments = 0;
+    CHECK(adobe::selection_find_boundary(boundaries, 3, std::random_access_iterator_tag{}) ==
+          expected);
+    CHECK(increments == 1);
+    CHECK(adobe::selection_find_boundary(boundaries, 16) ==
+          std::pair{boundaries.end(), values.size()});
+}
+
 TEST_CASE("selection compatibility retains every iterator Boolean operation") {
     std::array a{1, 3};
     std::array b{2, 4};
@@ -94,6 +166,19 @@ TEST_CASE("selection compatibility retains every iterator Boolean operation") {
     end = adobe::selection_operation_remainder(b.begin(), b.end(), result.begin(), false, false,
                                                difference);
     CHECK(std::vector<int>(result.begin(), end) == std::vector<int>{2, 4});
+}
+
+TEST_CASE("selection remainder supports in-place output without a boundary comparator") {
+    struct key {
+        int value;
+    };
+    std::array<key, 2> boundaries{{{2}, {4}}};
+    auto end = adobe::selection_operation_remainder(
+        boundaries.begin(), boundaries.end(), boundaries.begin(), false, false,
+        [](bool left, bool right) { return left != right; });
+    CHECK(end == boundaries.end());
+    CHECK(boundaries[0].value == 2);
+    CHECK(boundaries[1].value == 4);
 }
 
 TEST_CASE("selection compatibility handles empty and universal initial states") {
@@ -130,6 +215,33 @@ TEST_CASE("selection compatibility partitions Boost pairs with initial state int
                                                values.begin(), values.end(), 1);
     CHECK(values == std::array{1, 2, 4, 0, 3});
     CHECK(middle == values.begin() + 3);
+}
+
+TEST_CASE_TEMPLATE("selection compatibility partitions with character offsets",
+                   Offset,
+                   char,
+                   wchar_t) {
+    const character_selection<Offset> selected{{1, 3}};
+    std::array values{0, 1, 2, 3};
+    auto middle = adobe::selection_stable_partition(
+        selected.begin(), selected.end(), values.begin(), values.begin() + 1, values.end(), 1);
+    CHECK(values == std::array{0, 1, 2, 3});
+    CHECK(middle == values.begin() + 3);
+    middle = adobe::selection_stable_partition(selected, values);
+    CHECK(values == std::array{0, 3, 1, 2});
+    CHECK(middle == values.begin() + 2);
+}
+
+TEST_CASE_TEMPLATE("selection compatibility gathers at the pivot with character offsets",
+                   Offset,
+                   char,
+                   wchar_t) {
+    const character_selection<Offset> selected{{1, 3}};
+    std::array values{0, 1, 2, 3};
+    auto [first, last] = adobe::selection_stable_partition_about(selected, values, 2, 1);
+    CHECK(values == std::array{1, 0, 3, 2});
+    CHECK(first == values.begin() + 1);
+    CHECK(last == values.begin() + 3);
 }
 
 TEST_CASE("selection compatibility preserves conversion signatures and container results") {
@@ -186,4 +298,16 @@ TEST_CASE("selection gather compatibility combines initial state with prior boun
     auto gathered = adobe::selection_stable_partition_about(selected, range, 2, 1);
     CHECK(values == std::array{0, 1, 2, 4, 3});
     CHECK(gathered == std::pair(values.begin() + 1, values.begin() + 4));
+}
+
+TEST_CASE_TEMPLATE("selection compatibility converts consecutive character indices",
+                   Index,
+                   char,
+                   wchar_t) {
+    const std::array<Index, 3> indices{1, 2, 4};
+    const std::vector<Index> expected{1, 3, 4, 5};
+    std::vector<Index> boundaries;
+    adobe::index_set_to_selection(indices.begin(), indices.end(), std::back_inserter(boundaries));
+    CHECK(boundaries == expected);
+    CHECK(adobe::index_set_to_selection<std::vector<Index>>(indices) == expected);
 }
