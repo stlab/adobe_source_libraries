@@ -112,6 +112,17 @@ struct logical_not {
     }
 };
 
+/// A function object that compares the truth values of two arguments.
+///
+/// Example: `logical_xor<int>{}(1, 2)` returns false.
+template <typename C1, typename C2 = C1>
+struct logical_xor {
+    /// Returns true if exactly one argument converts to true.
+    constexpr bool operator()(const C1& x, const C2& y) const {
+        return static_cast<bool>(x) != static_cast<bool>(y);
+    }
+};
+
 // `assign` is a function object type for the assignment operator.
 // `assign{}(x, r)` is equivalent to `(void)(r = x)`
 struct assign {

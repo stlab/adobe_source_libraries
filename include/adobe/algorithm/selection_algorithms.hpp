@@ -8,6 +8,7 @@
 #define ADOBE_ALGORITHM_SELECTION_HPP
 
 #include <adobe/config.hpp>
+#include <adobe/functional/operator.hpp>
 
 #include <functional>
 #include <iterator>
@@ -83,13 +84,6 @@ inline O selection_operation_remainder(
     }
     return output;
 }
-
-/// Returns Boolean exclusive-or. Example: two nonzero integer operands produce false.
-template <typename C1, typename C2 = C1>
-struct [[deprecated("Use a lambda comparing Boolean values with !=")]] logical_xor {
-    /// Returns whether the Boolean values differ.
-    bool operator()(const C1& x, const C2& y) const { return bool(x) != bool(y); }
-};
 
 /// Appends combined transitions; stlab::selection_combine's contract applies.
 template <typename S1, typename S2, typename O, typename P, typename C>

@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.29)
 include(cmake/CPM.cmake)
 
-CPMAddPackage("gh:stlab/cpp-library@7.2.0")
+CPMAddPackage("gh:stlab/cpp-library@7.4.1")
 include("${cpp-library_SOURCE_DIR}/cpp-library.cmake")
 cpp_library_enable_dependency_tracking()
 
@@ -105,12 +105,7 @@ cpp_library_setup(
 ################################################################################
 # Dependencies
 
-CPMAddPackage(
-    NAME stlab-algorithm
-    GITHUB_REPOSITORY stlab/stlab-algorithm
-    GIT_TAG d2b185fc445dd8efd54629c00dc8b36ad6fd3fe4
-    OPTIONS "STLAB_ALGORITHM_INSTALL OFF"
-)
+CPMAddPackage("gh:stlab/stlab-algorithm@4.0.1")
 
 set(ASL_BOOST_COMPONENTS
     system signals2 range multiprecision date_time
@@ -140,7 +135,7 @@ function(target_link_boost target)
         target_link_libraries(${target} PUBLIC
             "$<BUILD_INTERFACE:Boost::${component}>" "${install_link}")
     endforeach()
-    cpp_library_map_dependency("$<INSTALL_INTERFACE:stlab::$<1:algorithm>>" "stlab-algorithm")
+    cpp_library_map_dependency("$<INSTALL_INTERFACE:stlab::$<1:algorithm>>" "stlab-algorithm 4.0.1")
     target_link_libraries(${target} PUBLIC
         stlab::copy-on-write stlab::enum-ops
         $<BUILD_INTERFACE:stlab::algorithm>
