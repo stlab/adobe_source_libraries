@@ -15,8 +15,8 @@ See \ref asl_tutorials_forest for an introduction to fullorder traversal.
 - Use qualified calls such as \c adobe::child_range(node), or bring the Adobe
   helper into scope, to keep \c boost::iterator_range results. Argument-dependent
   lookup alone finds the \c stlab helpers. For those results, use
-  \c std::ranges::empty(range) or compare \c range.begin() with \c range.end()
-  instead of calling \c range.empty().
+  `range.begin() == range.end()` instead of `range.empty()`. This also works
+  for filtered ranges whose predicate captures values.
 - Use the same constness on both sides of comparisons between child, depth,
   preorder, postorder, filtered, or reverse fullorder iterators. For child,
   depth, preorder, postorder, and filtered iterators, you can compare the
