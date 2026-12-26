@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.29)
 include(cmake/CPM.cmake)
 
-CPMAddPackage("gh:stlab/cpp-library@7.2.0")
+CPMAddPackage("gh:stlab/cpp-library@7.4.1")
 include("${cpp-library_SOURCE_DIR}/cpp-library.cmake")
 cpp_library_enable_dependency_tracking()
 
@@ -103,8 +103,8 @@ cpp_library_setup(
 ################################################################################
 # Dependencies
 
-CPMAddPackage("gh:stlab/stlab-forest@0.0.0")
-cpp_library_map_dependency("stlab::forest" "stlab-forest 0.0.0")
+CPMAddPackage("gh:stlab/stlab-forest@3.0.2")
+cpp_library_map_dependency("$<INSTALL_INTERFACE:stlab::$<1:forest>>" "stlab-forest 3.0.2")
 
 set(ASL_BOOST_COMPONENTS
     system signals2 range multiprecision date_time
