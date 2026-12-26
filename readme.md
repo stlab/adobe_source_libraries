@@ -122,7 +122,7 @@ disables layout-file warnings because its layout uses Doxygen defaults for
 omitted entries.
 
 The `init` preset overwrites toolkit-managed files. Save local changes before
-running it, then restore ASL's `.clang-tidy` check set and header filters.
+running it, then restore ASL's full `.clang-tidy` file.
 Verify that the CI workflow's `docs` job still uses the `github-pages`
 environment for deployment protection; see
 [cpp-library issue 69](https://github.com/stlab/cpp-library/issues/69).
