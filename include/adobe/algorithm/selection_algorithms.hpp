@@ -443,12 +443,14 @@ inline typename boost::range_iterator<ForwardRange>::type selection_stable_parti
 ///
 /// Promote character offsets as for `selection_stable_partition`. For numeric offsets
 /// that need no promotion, use an iterator subrange so `start_selected()` does not
-/// override the explicit state. Pass the original pivot and set the initial state to the
-/// original state XOR the prior boundary count's parity:
+/// override the explicit state. Wrap Boost iterator-pair data in `std::ranges::subrange`.
+/// Pass the original pivot and set the initial state to the original state XOR the prior
+/// boundary count's parity:
 /// \code{.cpp}
 /// bool inside = bool(selection.start_selected()) != (prior_boundary_count % 2 != 0);
 /// auto initial = inside ? stlab::selection_state::selected : stlab::selection_state::unselected;
-/// auto interval = stlab::selection_gather(offsets, range, p, initial);
+/// auto data = std::ranges::subrange(boost::begin(range), boost::end(range));
+/// auto interval = stlab::selection_gather(offsets, data, p, initial);
 /// \endcode
 template <typename Selection, typename ForwardRange>
 [[deprecated("Use stlab::selection_gather; promote character offsets and preserve the pivot and "
