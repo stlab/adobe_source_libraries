@@ -10,6 +10,8 @@
 #include <adobe/config.hpp>
 #include <adobe/functional/operator.hpp>
 
+#include <algorithm>
+#include <concepts>
 #include <functional>
 #include <iterator>
 #include <ranges>
@@ -60,16 +62,64 @@ auto boundary_view(const Range& range, bool initial) {
                               initial};
 }
 
+/// Borrows offsets, promoting legacy integral types outside stlab's index domain.
+/// The source must outlive the view.
+template <class I>
+auto offset_view(I first, I last) {
+    auto offsets = std::ranges::subrange(first, last);
+    using offset_type = std::iter_value_t<I>;
+    if constexpr (std::integral<offset_type> && !stlab::selection_index<offset_type>) {
+        return offsets | std::views::transform([](offset_type offset) { return +offset; });
+    } else {
+        return offsets;
+    }
+}
+
+/// Borrows the first boundary not less than p (or end) and returns its preceding count.
+/// The range is strictly ordered. Takes O(log(B+1)) operations for sized random-access input
+/// or O(K+1) operations for a prefix of K boundaries less than p.
+template <class Selection>
+auto find_boundary(const Selection& selection, typename Selection::size_type p)
+    -> std::pair<typename boost::range_const_iterator<Selection>::type,
+                 typename boost::range_size<Selection>::type> {
+    auto first = boost::begin(selection);
+    auto last = boost::end(selection);
+    using size_type = typename boost::range_size<Selection>::type;
+    const auto before = [&](const auto& boundary) { return std::less<>{}(boundary, p); };
+
+    if constexpr (std::random_access_iterator<decltype(first)> &&
+                  std::sized_sentinel_for<decltype(last), decltype(first)>) {
+        const auto bound = std::ranges::partition_point(first, last, before);
+        return {bound, static_cast<size_type>(bound - first)};
+    } else {
+        size_type count = 0;
+        for (; first != last && before(*first); ++first)
+            ++count;
+        return {first, count};
+    }
+}
+
+/// Appends boundaries for sorted distinct indices with representable successors.
+/// Output must not overwrite unread input. Takes O(N) operations for N indices.
+template <class I, class O>
+void append_index_boundaries(I first, I last, O output) {
+    stlab::selection_from_values(
+        std::move(first), last, std::move(output),
+        [](std::iter_value_t<I> index) -> std::iter_value_t<I> { return ++index; });
+}
+
 } // namespace selection_algorithm_detail
 
 /// \addtogroup selection_algorithms
 /// @{
 
 /// Appends remaining Boolean transitions without comparing their coordinates.
-/// The legacy strictly ordered input and non-overlapping output requirements apply; O(B)
-/// operations.
+/// Input is strictly ordered. Output must not overwrite unread input; it may begin at first.
+/// Takes O(B) operations for B boundaries. With a strict weak ordering for the keys, use
+/// stlab::selection_combine with an empty second boundary range. Otherwise, retain this adapter.
 template <typename S, typename O, typename P>
-[[deprecated("Use stlab::selection_combine with an empty second boundary range")]]
+[[deprecated(
+    "With a suitable comparator, use stlab::selection_combine with an empty second range")]]
 inline O selection_operation_remainder(
     S first, S last, O output, bool this_inside, bool other_inside, P pred) {
     bool previous = std::invoke(pred, this_inside, other_inside);
@@ -289,8 +339,10 @@ UnaryFunction selection_foreach(const Selection& x, const ForwardRange& range, U
         std::ranges::subrange(boost::begin(range), boost::end(range)), std::move(proc));
 }
 
-/// Locates a boundary; stlab::selection_lower_bound's contract applies.
-/// The legacy dispatch tag does not change the result.
+/// Returns the first boundary not less than p (or end) and its preceding count.
+/// Boundaries are strictly ordered. Takes O(log(B+1)) operations for B sized random-access
+/// boundaries or O(K+1) operations for a forward prefix of K boundaries less than p.
+/// Example: {1,3,4} at 3 returns the iterator to 3 and count 1.
 template <typename Selection>
 [[deprecated("Use stlab::selection_lower_bound without a dispatch tag")]]
 inline std::pair<typename boost::range_const_iterator<Selection>::type,
@@ -298,12 +350,10 @@ inline std::pair<typename boost::range_const_iterator<Selection>::type,
                      Selection>::type> selection_find_boundary(const Selection& selection,
                                                                typename Selection::size_type p,
                                                                std::random_access_iterator_tag) {
-    auto boundaries = selection_algorithm_detail::boundary_view(selection, false);
-    return stlab::selection_lower_bound(boundaries, p);
+    return selection_algorithm_detail::find_boundary(selection, p);
 }
 
-/// Locates a boundary; stlab::selection_lower_bound's contract applies.
-/// The legacy dispatch tag does not change the result.
+/// Finds the lower boundary and preceding count; the random-access tag overload's contract applies.
 template <typename Selection>
 [[deprecated("Use stlab::selection_lower_bound without a dispatch tag")]]
 std::pair<typename boost::range_const_iterator<Selection>::type,
@@ -311,22 +361,21 @@ std::pair<typename boost::range_const_iterator<Selection>::type,
               Selection>::type> selection_find_boundary(const Selection& selection,
                                                         typename Selection::size_type p,
                                                         std::forward_iterator_tag) {
-    auto boundaries = selection_algorithm_detail::boundary_view(selection, false);
-    return stlab::selection_lower_bound(boundaries, p);
+    return selection_algorithm_detail::find_boundary(selection, p);
 }
 
-/// Locates a boundary; stlab::selection_lower_bound's contract applies.
+/// Finds the lower boundary and preceding count; the random-access tag overload's contract applies.
 template <typename Selection>
 [[deprecated("Use stlab::selection_lower_bound")]]
 inline std::pair<typename boost::range_const_iterator<Selection>::type,
                  typename boost::range_size<
                      Selection>::type> selection_find_boundary(const Selection& selection,
                                                                typename Selection::size_type p) {
-    auto boundaries = selection_algorithm_detail::boundary_view(selection, false);
-    return stlab::selection_lower_bound(boundaries, p);
+    return selection_algorithm_detail::find_boundary(selection, p);
 }
 
 /// Stable-partitions a subrange; stlab::selection_stable_partition's iterator contract applies.
+/// Also accepts legacy character offsets.
 template <typename SelectionIterator, typename RangeIterator>
 [[deprecated("Use stlab::selection_stable_partition")]]
 RangeIterator selection_stable_partition(SelectionIterator selection_first,
@@ -335,22 +384,26 @@ RangeIterator selection_stable_partition(SelectionIterator selection_first,
                                          RangeIterator range_first,
                                          RangeIterator range_last,
                                          std::size_t boundary_count = 0) {
-    return stlab::selection_stable_partition(selection_first, selection_last, first, range_first,
+    auto offsets = selection_algorithm_detail::offset_view(selection_first, selection_last);
+    return stlab::selection_stable_partition(offsets.begin(), offsets.end(), first, range_first,
                                              range_last, boundary_count);
 }
 
 /// Stable-partitions unselected-first; stlab::selection_stable_partition's contract applies.
+/// Also accepts legacy character offsets.
 template <typename Selection, typename ForwardRange>
 [[deprecated("Use stlab::selection_stable_partition")]]
 inline typename boost::range_iterator<ForwardRange>::type selection_stable_partition(
     const Selection& selection, ForwardRange& range) {
+    auto offsets =
+        selection_algorithm_detail::offset_view(boost::begin(selection), boost::end(selection));
     return stlab::selection_stable_partition(
-        selection_algorithm_detail::boundary_view(selection, selection.start_selected()),
-        std::ranges::subrange(boost::begin(range), boost::end(range)));
+        offsets, std::ranges::subrange(boost::begin(range), boost::end(range)),
+        selection_algorithm_detail::state(selection.start_selected()));
 }
 
 /// Moves selected elements to p; stlab::selection_gather's contract applies.
-/// prior_boundary_count supplies additional toggles before selection.start_selected().
+/// Also accepts legacy character offsets. An odd prior_boundary_count inverts the initial state.
 template <typename Selection, typename ForwardRange>
 [[deprecated("Use stlab::selection_gather")]]
 std::pair<typename boost::range_iterator<ForwardRange>::type,
@@ -360,9 +413,10 @@ std::pair<typename boost::range_iterator<ForwardRange>::type,
                                                      std::size_t p,
                                                      typename boost::range_size<Selection>::type
                                                          prior_boundary_count = 0) {
+    auto offsets =
+        selection_algorithm_detail::offset_view(boost::begin(selection), boost::end(selection));
     return stlab::selection_gather(
-        std::ranges::subrange(boost::begin(selection), boost::end(selection)),
-        std::ranges::subrange(boost::begin(range), boost::end(range)), p,
+        offsets, std::ranges::subrange(boost::begin(range), boost::end(range)), p,
         selection_algorithm_detail::state(bool(selection.start_selected()) !=
                                           (prior_boundary_count % 2 != 0)));
 }
@@ -379,22 +433,22 @@ std::pair<I, N> find_sequence_end(I first, I last, N n) {
 }
 
 /// Appends index-set boundaries; stlab::selection_from_indices's iterator contract applies.
-/// The legacy overload discards the advanced output iterator.
+/// Also accepts legacy character indices. Does not return the advanced output iterator.
 template <typename I, typename O>
 [[deprecated("Use stlab::selection_from_indices")]]
 void index_set_to_selection(I first, I last, O output) {
-    stlab::selection_from_indices(first, last, std::move(output));
+    selection_algorithm_detail::append_index_boundaries(first, last, std::move(output));
 }
 
 /// Returns index-set boundaries in a default-constructed Selection.
-/// stlab::selection_from_indices's iterator contract applies; O(N) time/result storage.
+/// The iterator overload's input contract applies; O(N) time and result storage for N indices.
 /// Unlike the state-bearing stlab range overload, Selection may be an ordinary vector.
 template <typename Selection, typename ForwardRange>
 [[deprecated("Use stlab::selection_from_indices with an output iterator")]]
 Selection index_set_to_selection(const ForwardRange& index_set) {
     Selection result;
-    stlab::selection_from_indices(boost::begin(index_set), boost::end(index_set),
-                                  std::back_inserter(result));
+    selection_algorithm_detail::append_index_boundaries(
+        boost::begin(index_set), boost::end(index_set), std::back_inserter(result));
     return result;
 }
 

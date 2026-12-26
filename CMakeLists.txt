@@ -105,7 +105,12 @@ cpp_library_setup(
 ################################################################################
 # Dependencies
 
-CPMAddPackage("gh:stlab/stlab-algorithm@4.0.1")
+CPMAddPackage(
+    NAME stlab-algorithm
+    GITHUB_REPOSITORY stlab/stlab-algorithm
+    VERSION 4.0.1
+    GIT_TAG 04501237fd5bdc87b4fb14524dcc1163e0276eea
+)
 
 set(ASL_BOOST_COMPONENTS
     system signals2 range multiprecision date_time
