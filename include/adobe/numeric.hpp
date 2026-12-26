@@ -120,7 +120,7 @@ inline T accumulate(const InputRange& range, T init, BinaryOperation binary_op) 
 /*!
 \ingroup inner_product
 \see
-    STL documentation for \ref inner_product
+    [Standard documentation for std::inner_product](https://en.cppreference.com/w/cpp/algorithm/inner_product)
 */
 template <typename InputRange, typename InputIterator, typename T>
 [[deprecated("Use std::inner_product.")]]
@@ -131,7 +131,7 @@ inline T inner_product(const InputRange& range, InputIterator first, T init) {
 /*!
 \ingroup inner_product
 \see
-    STL documentation for \ref inner_product
+    [Standard documentation for std::inner_product](https://en.cppreference.com/w/cpp/algorithm/inner_product)
 */
 template <typename InputIterator1,
           typename InputIterator2,
@@ -153,7 +153,7 @@ inline T inner_product(InputIterator1 first1,
 /*!
 \ingroup inner_product
 \see
-    STL documentation for \ref inner_product
+    [Standard documentation for std::inner_product](https://en.cppreference.com/w/cpp/algorithm/inner_product)
 */
 template <typename InputRange,
           typename InputIterator,
