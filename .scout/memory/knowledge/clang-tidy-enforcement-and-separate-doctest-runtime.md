@@ -22,5 +22,3 @@ ASL enforces its existing compiler diagnostics, static analyzer, and include-cle
 Keep doctest implementation separate from assertions to avoid doctest/doctest#484 false leak reports. `cpp_library_setup(SHARED_TEST_MAIN ON)` provides a shared runtime for ordinary and in-source tests. Do not restore per-translation-unit `DOCTEST_CONFIG_IMPLEMENT_WITH_MAIN`; separation preserves leak checks rather than suppressing them.
 
 The Windows FNV exception is restricted to MSVC's `fnv_test` and only `clang-analyzer-security.ArrayBound`. Preserve all other targets and checks; remove the exception when Windows FNV analysis passes without it, as documented beside llvm/llvm-project#254256.
-
-Merged PR #163 validated this arrangement: Linux clang-tidy and public-header analysis emitted zero clang-tidy diagnostics; all test jobs passed 45/45 tests.
