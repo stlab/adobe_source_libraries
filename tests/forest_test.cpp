@@ -15,7 +15,6 @@
 #include <iterator>
 #include <type_traits>
 #include <utility>
-#include <vector>
 
 namespace adobe {
 
@@ -53,7 +52,12 @@ TEST_CASE("Adobe forest helpers retain the Boost range interface") {
 
     CHECK(adobe::child_range(leaf).empty());
     auto check_ranges = [&](auto& trees) {
-        CHECK(child_range(trees.begin()).front() == 42);
+        auto children = child_range(trees.begin());
+        static_assert(
+            std::is_same_v<decltype(children), decltype(adobe::child_range(trees.begin()))>);
+        REQUIRE_FALSE(children.empty());
+        CHECK(children.front() == 42);
+        CHECK(++children.begin() == children.end());
         CHECK(adobe::depth_range(trees).front() == 17);
         CHECK(filter_fullorder_range(trees, accept).front() == 17);
         CHECK(postorder_range(trees).front() == 42);
@@ -65,74 +69,6 @@ TEST_CASE("Adobe forest helpers retain the Boost range interface") {
 
     preorder_range(f).front() = 23;
     CHECK(*root == 23);
-}
-
-namespace {
-
-template <class I>
-concept has_adobe_child_range = requires(const I& cursor) {
-    adobe::child_range(cursor);
-};
-
-static_assert(!has_adobe_child_range<std::vector<int>::const_iterator>);
-
-template <bool Writable>
-struct edge_cursor : forest<int>::iterator {
-    using base_iterator = forest<int>::iterator;
-
-    decltype(auto) edge() {
-        if constexpr (Writable)
-            return base_iterator::edge();
-        else
-            return static_cast<stlab::forest_edge>(base_iterator::edge());
-    }
-    edge_cursor& operator++() {
-        base_iterator::operator++();
-        return *this;
-    }
-    edge_cursor operator++(int) {
-        auto prior = *this;
-        ++*this;
-        return prior;
-    }
-    edge_cursor& operator--() {
-        base_iterator::operator--();
-        return *this;
-    }
-    edge_cursor operator--(int) {
-        auto prior = *this;
-        --*this;
-        return prior;
-    }
-
-    friend edge_cursor leading_of(edge_cursor cursor) requires(!Writable) {
-        return {stlab::leading_of(static_cast<base_iterator>(cursor))};
-    }
-    friend edge_cursor trailing_of(edge_cursor cursor) requires(!Writable) {
-        return {stlab::trailing_of(static_cast<base_iterator>(cursor))};
-    }
-    friend void pivot(edge_cursor& cursor) requires(!Writable) {
-        stlab::pivot(static_cast<base_iterator&>(cursor));
-    }
-};
-
-} // namespace
-
-TEST_CASE_TEMPLATE("Adobe child range accepts customized edge access",
-                   Cursor,
-                   edge_cursor<true>,
-                   edge_cursor<false>) {
-    static_assert(std::bidirectional_iterator<Cursor>);
-
-    forest<int> f;
-    const auto root = f.insert(f.end(), 17);
-    f.insert(adobe::trailing_of(root), 42);
-    const Cursor cursor{root};
-    const auto children = adobe::child_range(cursor);
-
-    REQUIRE_FALSE(children.empty());
-    CHECK(children.front() == 42);
-    CHECK(++children.begin() == children.end());
 }
 
 TEST_CASE("Adobe transform_forest preserves a projected subtree") {

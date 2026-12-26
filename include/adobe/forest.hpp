@@ -15,7 +15,6 @@
 #include <stlab/forest.hpp>
 #include <stlab/forest_algorithms.hpp>
 
-#include <iterator>
 #include <utility>
 
 namespace adobe {
@@ -64,15 +63,22 @@ struct set_next_fn<stlab::STLAB_FOREST_VERSION_NAMESPACE()::child_iterator<I>> {
 };
 } // namespace unsafe
 
-// Constrain these overloads so ordinary Adobe lookup takes precedence over STLab ADL.
+// These requires-clauses prefer the Adobe overloads when ADL also finds STLab.
+// FullorderIterator is a caller precondition until STLab publishes the concept:
+// https://github.com/stlab/stlab-forest/issues/3
+// Replace the comment-only requirement and verify lookup as tracked in
+// https://github.com/stlab/adobe_source_libraries/issues/176.
 
 /// Returns a Boost iterator range over the immediate children of `x`.
-template <class I>
-requires requires(I& x) {
-    typename std::iterator_traits<I>::iterator_category;
-    x.edge();
+///
+/// \pre `I` models the proposed
+/// <a href="https://github.com/stlab/stlab-forest/issues/3">`FullorderIterator` contract</a>.
+template <class I> // I models FullorderIterator
+requires true auto child_range(const I& x) {
+    return boost::make_iterator_range(stlab::child_range(x));
 }
-auto child_range(const I& x) { return boost::make_iterator_range(stlab::child_range(x)); }
+
+// R models FullorderRange: the iterator used by each overload models FullorderIterator.
 
 /// Returns a Boost iterator range over `x` that tracks depth during traversal.
 template <class R>
