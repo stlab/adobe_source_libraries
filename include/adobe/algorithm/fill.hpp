@@ -15,6 +15,8 @@
 
 /**************************************************************************************************/
 
+#include <adobe/implementation/algorithm_ranges.hpp>
+
 namespace adobe {
 
 /**************************************************************************************************/
@@ -32,8 +34,9 @@ namespace adobe {
     \brief fill implementation
 */
 template <class ForwardRange, class T>
+[[deprecated("Use std::ranges::fill; adapt its result to the old return type if needed.")]]
 inline void fill(ForwardRange& range, const T& value) {
-    std::fill(boost::begin(range), boost::end(range), value);
+    adobe::implementation::algorithm_ranges::fill(boost::begin(range), boost::end(range), value);
 }
 
 /**************************************************************************************************/

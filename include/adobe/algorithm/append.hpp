@@ -12,6 +12,9 @@
 
 /**************************************************************************************************/
 
+#include <adobe/implementation/algorithm_ranges.hpp>
+#include <stlab/algorithm/append.hpp>
+
 namespace adobe {
 
 /**************************************************************************************************/
@@ -19,8 +22,9 @@ namespace adobe {
 /// Insert the elements  of _input_range_ `r` at the end of the _sequence container_ `c`,
 /// returning the position corresponding to the incoming `end` of `c`.
 template <class T, class R>
+[[deprecated("Use stlab::append from stlab-algorithm.")]]
 inline auto append(T& c, const R& r) {
-    return c.insert(std::end(c), std::begin(r), std::end(r));
+    return stlab::append(c, r);
 }
 
 /**************************************************************************************************/

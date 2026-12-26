@@ -15,6 +15,8 @@
 
 /**************************************************************************************************/
 
+#include <adobe/implementation/algorithm_ranges.hpp>
+
 namespace adobe {
 
 /**************************************************************************************************/
@@ -32,8 +34,9 @@ namespace adobe {
     \brief generate implementation
 */
 template <class ForwardRange, class Generator>
+[[deprecated("Use std::ranges::generate; adapt its result to the old return type if needed.")]]
 inline void generate(ForwardRange& range, Generator gen) {
-    std::generate(std::begin(range), std::end(range), gen);
+    adobe::implementation::algorithm_ranges::generate(std::begin(range), std::end(range), gen);
 }
 
 /**************************************************************************************************/

@@ -18,6 +18,8 @@
 
 /**************************************************************************************************/
 
+#include <adobe/implementation/algorithm_ranges.hpp>
+
 namespace adobe {
 
 /**************************************************************************************************/
@@ -38,8 +40,10 @@ namespace adobe {
     \brief heap implementation
 */
 template <class RandomAccessRange>
+[[deprecated("Use std::ranges::push_heap; adapt its result to the old return type if needed.")]]
 inline void push_heap(RandomAccessRange& range) {
-    return std::push_heap(boost::begin(range), boost::end(range));
+    return adobe::implementation::algorithm_ranges::push_heap(boost::begin(range),
+                                                              boost::end(range));
 }
 
 /*!
@@ -48,9 +52,10 @@ inline void push_heap(RandomAccessRange& range) {
     \brief heap implementation
 */
 template <class RandomAccessIterator, class Compare>
+[[deprecated("Use std::ranges::push_heap; adapt its result to the old return type if needed.")]]
 inline void push_heap(RandomAccessIterator first, RandomAccessIterator last, Compare comp) {
-    return std::push_heap(first, last,
-                          std::bind(comp, std::placeholders::_1, std::placeholders::_2));
+    return adobe::implementation::algorithm_ranges::push_heap(
+        first, last, std::bind(comp, std::placeholders::_1, std::placeholders::_2));
 }
 
 /*!
@@ -59,8 +64,10 @@ inline void push_heap(RandomAccessIterator first, RandomAccessIterator last, Com
     \brief heap implementation
 */
 template <class RandomAccessRange, class Compare>
+[[deprecated("Use std::ranges::push_heap; adapt its result to the old return type if needed.")]]
 inline void push_heap(RandomAccessRange& range, Compare comp) {
-    return adobe::push_heap(boost::begin(range), boost::end(range), comp);
+    return adobe::implementation::algorithm_ranges::push_heap(boost::begin(range),
+                                                              boost::end(range), comp);
 }
 
 /*!
@@ -69,8 +76,10 @@ inline void push_heap(RandomAccessRange& range, Compare comp) {
     \brief heap implementation
 */
 template <class RandomAccessRange>
+[[deprecated("Use std::ranges::pop_heap; adapt its result to the old return type if needed.")]]
 inline void pop_heap(RandomAccessRange& range) {
-    return std::pop_heap(boost::begin(range), boost::end(range));
+    return adobe::implementation::algorithm_ranges::pop_heap(boost::begin(range),
+                                                             boost::end(range));
 }
 
 /*!
@@ -79,9 +88,10 @@ inline void pop_heap(RandomAccessRange& range) {
     \brief heap implementation
 */
 template <class RandomAccessIterator, class Compare>
+[[deprecated("Use std::ranges::pop_heap; adapt its result to the old return type if needed.")]]
 inline void pop_heap(RandomAccessIterator first, RandomAccessIterator last, Compare comp) {
-    return std::pop_heap(first, last,
-                         std::bind(comp, std::placeholders::_1, std::placeholders::_2));
+    return adobe::implementation::algorithm_ranges::pop_heap(
+        first, last, std::bind(comp, std::placeholders::_1, std::placeholders::_2));
 }
 
 /*!
@@ -90,8 +100,10 @@ inline void pop_heap(RandomAccessIterator first, RandomAccessIterator last, Comp
     \brief heap implementation
 */
 template <class RandomAccessRange, class Compare>
+[[deprecated("Use std::ranges::pop_heap; adapt its result to the old return type if needed.")]]
 inline void pop_heap(RandomAccessRange& range, Compare comp) {
-    return adobe::pop_heap(boost::begin(range), boost::end(range), comp);
+    return adobe::implementation::algorithm_ranges::pop_heap(boost::begin(range), boost::end(range),
+                                                             comp);
 }
 
 /*!
@@ -100,8 +112,10 @@ inline void pop_heap(RandomAccessRange& range, Compare comp) {
     \brief heap implementation
 */
 template <class RandomAccessRange>
+[[deprecated("Use std::ranges::make_heap; adapt its result to the old return type if needed.")]]
 inline void make_heap(RandomAccessRange& range) {
-    return std::make_heap(boost::begin(range), boost::end(range));
+    return adobe::implementation::algorithm_ranges::make_heap(boost::begin(range),
+                                                              boost::end(range));
 }
 
 /*!
@@ -110,9 +124,10 @@ inline void make_heap(RandomAccessRange& range) {
     \brief heap implementation
 */
 template <class RandomAccessIterator, class Compare>
+[[deprecated("Use std::ranges::make_heap; adapt its result to the old return type if needed.")]]
 inline void make_heap(RandomAccessIterator first, RandomAccessIterator last, Compare comp) {
-    return std::make_heap(first, last,
-                          std::bind(comp, std::placeholders::_1, std::placeholders::_2));
+    return adobe::implementation::algorithm_ranges::make_heap(
+        first, last, std::bind(comp, std::placeholders::_1, std::placeholders::_2));
 }
 
 /*!
@@ -121,8 +136,10 @@ inline void make_heap(RandomAccessIterator first, RandomAccessIterator last, Com
     \brief heap implementation
 */
 template <class RandomAccessRange, class Compare>
+[[deprecated("Use std::ranges::make_heap; adapt its result to the old return type if needed.")]]
 inline void make_heap(RandomAccessRange& range, Compare comp) {
-    return adobe::make_heap(boost::begin(range), boost::end(range), comp);
+    return adobe::implementation::algorithm_ranges::make_heap(boost::begin(range),
+                                                              boost::end(range), comp);
 }
 
 /*!
@@ -131,8 +148,10 @@ inline void make_heap(RandomAccessRange& range, Compare comp) {
     \brief heap implementation
 */
 template <class RandomAccessRange>
+[[deprecated("Use std::ranges::sort_heap; adapt its result to the old return type if needed.")]]
 inline void sort_heap(RandomAccessRange& range) {
-    return std::sort_heap(boost::begin(range), boost::end(range));
+    return adobe::implementation::algorithm_ranges::sort_heap(boost::begin(range),
+                                                              boost::end(range));
 }
 
 /*!
@@ -141,9 +160,10 @@ inline void sort_heap(RandomAccessRange& range) {
     \brief heap implementation
 */
 template <class RandomAccessIterator, class Compare>
+[[deprecated("Use std::ranges::sort_heap; adapt its result to the old return type if needed.")]]
 inline void sort_heap(RandomAccessIterator first, RandomAccessIterator last, Compare comp) {
-    return std::sort_heap(first, last,
-                          std::bind(comp, std::placeholders::_1, std::placeholders::_2));
+    return adobe::implementation::algorithm_ranges::sort_heap(
+        first, last, std::bind(comp, std::placeholders::_1, std::placeholders::_2));
 }
 
 /*!
@@ -152,8 +172,10 @@ inline void sort_heap(RandomAccessIterator first, RandomAccessIterator last, Com
     \brief heap implementation
 */
 template <class RandomAccessRange, class Compare>
+[[deprecated("Use std::ranges::sort_heap; adapt its result to the old return type if needed.")]]
 inline void sort_heap(RandomAccessRange& range, Compare comp) {
-    return adobe::sort_heap(boost::begin(range), boost::end(range), comp);
+    return adobe::implementation::algorithm_ranges::sort_heap(boost::begin(range),
+                                                              boost::end(range), comp);
 }
 
 /**************************************************************************************************/

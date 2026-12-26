@@ -10,6 +10,10 @@ endif()
 function(asl_add_test_program target)
     add_executable(${target} ${ARGN})
     target_include_directories(${target} PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/support")
+    # These legacy test programs also exercise deprecated migration adapters.
+    target_compile_options(${target} PRIVATE
+        $<$<CXX_COMPILER_ID:MSVC>:/wd4996>
+        $<$<NOT:$<CXX_COMPILER_ID:MSVC>>:-Wno-deprecated-declarations>)
 
     # cpp-library's automatic warning policy does not cover these custom targets.
     if(CMAKE_CXX_COMPILER_ID STREQUAL "MSVC")

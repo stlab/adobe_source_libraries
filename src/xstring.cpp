@@ -5,14 +5,16 @@
 */
 /**************************************************************************************************/
 
+#include <adobe/implementation/algorithm_ranges.hpp>
+#include <algorithm>
+#include <boost/range/begin.hpp>
+#include <boost/range/end.hpp>
 #include <functional>
 #include <mutex>
 #include <tuple>
 
 #include <adobe/xstring.hpp>
 
-#include <adobe/algorithm/find.hpp>
-#include <adobe/algorithm/find_match.hpp>
 #include <adobe/implementation/string_pool.hpp>
 #include <adobe/istream.hpp>
 #include <adobe/name.hpp>
@@ -115,7 +117,6 @@ void init_xstr_once() {
 
 /**************************************************************************************************/
 
-
 void xstr_once() {
     static once_flag flag;
     call_once(flag, &init_xstr_once);
@@ -163,17 +164,17 @@ std::ostream& operator<<(std::ostream& s, const context_frame_t::element_t& elem
 
 /**************************************************************************************************/
 
-inline std::pair<bool, context_frame_t::store_iterator>
-context_frame_t::exact_match_exists(const adobe::attribute_set_t& attribute_set,
-                                    const adobe::token_range_t& value) {
+inline std::pair<bool, context_frame_t::store_iterator> context_frame_t::exact_match_exists(
+    const adobe::attribute_set_t& attribute_set, const adobe::token_range_t& value) {
     xstr_once();
 
     store_range_pair_t the_range(range_for_key(attribute_set[*attribute_id_g]));
     std::pair<bool, store_iterator> result;
 
-    result.second = adobe::find_match(
-        the_range, element_t(attribute_set, value),
-        adobe::compare_members(&store_value_type::second, std::equal_to<element_t>()));
+    result.second = std::ranges::find_if(
+        boost::begin(the_range), boost::end(the_range),
+        std::bind(adobe::compare_members(&store_value_type::second, std::equal_to<element_t>()),
+                  element_t(attribute_set, value), std::placeholders::_1));
 
     result.first = result.second != the_range.second;
 
@@ -192,9 +193,11 @@ token_range_t context_frame_t::clone(const token_range_t& range) {
 
 /**************************************************************************************************/
 
-context_frame_t::store_t::mapped_type*
-context_frame_t::store(const store_t::key_type& key, const adobe::attribute_set_t& attribute_set,
-                       const adobe::token_range_t& value, bool copy) {
+context_frame_t::store_t::mapped_type* context_frame_t::store(
+    const store_t::key_type& key,
+    const adobe::attribute_set_t& attribute_set,
+    const adobe::token_range_t& value,
+    bool copy) {
     assert(std::distance(boost::begin(key), boost::end(key)));
 
     store_t::key_type to_key(key);
@@ -204,8 +207,7 @@ context_frame_t::store(const store_t::key_type& key, const adobe::attribute_set_
     std::pair<bool, store_iterator> found_exact(
         exact_match_exists(to_mapped_attribute_set, to_mapped_value));
 
-    if (found_exact.first)
-        return &(found_exact.second->second);
+    if (found_exact.first) return &(found_exact.second->second);
 
     if (copy) {
         // the reason we need to copy is if the lookup failed and we want to add
@@ -299,14 +301,13 @@ private:
 
 template <typename Range, typename UnaryFunction>
 std::tuple<std::size_t, std::size_t, typename boost::range_iterator<Range>::type>
-count_max_element_tuple(Range& x, UnaryFunction f) {
+    count_max_element_tuple(Range& x, UnaryFunction f) {
     typedef transform_range<UnaryFunction, Range> transform_range_t;
 
     transform_range_t container(x, f);
 
     typename transform_range_t::iterator max_item = max_element(container);
-    if (max_item == container.end())
-        return std::make_tuple(1, 0, max_item.base());
+    if (max_item == container.end()) return std::make_tuple(1, 0, max_item.base());
 
     return std::make_tuple(std::count(max_item, container.end(), *max_item), *max_item,
                            max_item.base());
@@ -314,9 +315,8 @@ count_max_element_tuple(Range& x, UnaryFunction f) {
 
 /**************************************************************************************************/
 
-context_frame_t::store_iterator
-context_frame_t::closest_match(store_range_pair_t /* range */,
-                               const adobe::attribute_set_t& /* searching */) {
+context_frame_t::store_iterator context_frame_t::closest_match(
+    store_range_pair_t /* range */, const adobe::attribute_set_t& /* searching */) {
     // REVISIT: (fbrereto) This function fails to compile because `store_range_pair_t range`'s
     // iterators fail to evaluate as modeling the ForwardIterator concept, so the
     // count_max_element_tuple call below emits an error. I am disabling this routine instead
@@ -329,8 +329,7 @@ context_frame_t::closest_match(store_range_pair_t /* range */,
 
     difference_type range_size(std::distance(boost::begin(range), boost::end(range)));
 
-    if (!range_size)
-        return glossary_m.end();
+    if (!range_size) return glossary_m.end();
 
     std::tuple<std::size_t, std::size_t, store_iterator> result_tuple =
         count_max_element_tuple(range, std::bind(store_count_same_t(), _1, boost::cref(searching)));
@@ -457,8 +456,8 @@ namespace anonymous_xstring_cpp { // can't instantiate templates on types from r
 /**************************************************************************************************/
 
 struct marker_t {
-    marker_t(const adobe::attribute_set_t& attribute_set, const adobe::token_range_t& value)
-        : attribute_set_m(attribute_set), value_m(value) {}
+    marker_t(const adobe::attribute_set_t& attribute_set, const adobe::token_range_t& value) :
+        attribute_set_m(attribute_set), value_m(value) {}
 
     adobe::attribute_set_t attribute_set_m;
     adobe::token_range_t value_m;
@@ -489,8 +488,8 @@ namespace adobe {
 struct replacement_engine_t {
     typedef std::vector<marker_t> marker_set_t;
 
-    replacement_engine_t(const adobe::name_t& id)
-        : score_m(-1), xstring_id_m(adobe::static_token_range(id.c_str())) {}
+    replacement_engine_t(const adobe::name_t& id) :
+        score_m(-1), xstring_id_m(adobe::static_token_range(id.c_str())) {}
 
     replacement_engine_t(const std::string& xstr) : score_m(-1) {
         using namespace std::placeholders;
@@ -597,15 +596,16 @@ private:
     adobe::token_range_t candidate_parse(const adobe::token_range_t& /*entire_element_range*/,
                                          const adobe::token_range_t& name,
                                          const adobe::attribute_set_t& attribute_set,
-                                         const adobe::token_range_t& /*value*/, int& score) {
+                                         const adobe::token_range_t& /*value*/,
+                                         int& score) {
         xstr_once();
 
         if (token_range_equal(name, *marker_tag_g)) {
-            if (score == -1)
-                return adobe::token_range_t(); // short-circuit on error
+            if (score == -1) return adobe::token_range_t(); // short-circuit on error
 
-            marker_set_t::iterator result(
-                adobe::find(marker_set_m, marker_t(attribute_set, adobe::token_range_t())));
+            marker_set_t::iterator result(adobe::implementation::algorithm_ranges::find(
+                boost::begin(marker_set_m), boost::end(marker_set_m),
+                marker_t(attribute_set, adobe::token_range_t())));
 
             // marker must have a replacement
 
@@ -644,7 +644,8 @@ std::string xstring_replace(const std::string& xstr, const std::string& marker) 
 
 /**************************************************************************************************/
 
-std::string xstring_replace(const std::string& xstr, const std::string* first,
+std::string xstring_replace(const std::string& xstr,
+                            const std::string* first,
                             const std::string* last) {
     replacement_engine_t engine(xstr);
 
@@ -666,7 +667,8 @@ std::string xstring_replace(const adobe::name_t& xstr_id, const std::string& mar
 
 /**************************************************************************************************/
 
-std::string xstring_replace(const adobe::name_t& xstr_id, const std::string* first,
+std::string xstring_replace(const adobe::name_t& xstr_id,
+                            const std::string* first,
                             const std::string* last) {
     replacement_engine_t engine(xstr_id);
 

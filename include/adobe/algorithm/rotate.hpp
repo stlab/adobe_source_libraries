@@ -9,6 +9,7 @@
 #define ADOBE_ALGORITHM_ROTATE_HPP
 
 #include <adobe/config.hpp>
+#include <stlab/algorithm/rotate.hpp>
 
 #include <adobe/algorithm/reverse.hpp>
 
@@ -36,18 +37,9 @@ namespace adobe {
     This is the bidirectional optimization for rotate.
 */
 template <typename I> // I models Bidirectional Iterator
+[[deprecated("Use stlab::rotate")]]
 std::pair<I, I> rotate(I f, I m, I l, std::bidirectional_iterator_tag) {
-    using std::reverse;
-
-    reverse(f, m);
-
-    reverse(m, l);
-
-    std::pair<I, I> p = reverse_until(f, m, l);
-
-    reverse(p.first, p.second);
-
-    return p;
+    return stlab::rotate(f, m, l);
 }
 
 /*!
@@ -61,10 +53,9 @@ std::pair<I, I> rotate(I f, I m, I l, std::bidirectional_iterator_tag) {
         m and m' as a pair in the order in which they appear in the range.
 */
 template <typename I> // I models Forward Iterator
+[[deprecated("Use stlab::rotate")]]
 std::pair<I, I> rotate(I f, I m, I l) {
-    typedef typename std::iterator_traits<I>::iterator_category iterator_category;
-
-    return rotate(f, m, l, iterator_category());
+    return stlab::rotate(f, m, l);
 }
 
 /**************************************************************************************************/

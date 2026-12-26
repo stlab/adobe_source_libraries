@@ -9,6 +9,7 @@
 #define ADOBE_ALGORITHM_IDENTITY_ELEMENT_HPP
 
 #include <adobe/config.hpp>
+#include <stlab/algorithm/identity_element.hpp>
 
 #include <algorithm>
 #include <functional>
@@ -26,11 +27,12 @@ namespace adobe {
 */
 template <typename Op>
 struct identity_element {
+    // Keep this legacy specialization point: adobe's reduction defaults consult it.
     /// the type of the identity is the same as the result tyupe of the operation
     typedef typename Op::result_type result_type;
 
     /// Yields the identitiy element
-    result_type operator()() const;
+    [[deprecated("Use stlab::identity_element")]] result_type operator()() const;
 };
 
 /*!
@@ -44,7 +46,10 @@ struct identity_element<std::plus<T>> {
     typedef T result_type;
 
     /// Yields the identitiy element for addition
-    result_type operator()() const { return T(0); }
+    [[deprecated("Use stlab::identity_element")]]
+    result_type operator()() const {
+        return stlab::identity_element<std::plus<T>>{}();
+    }
 };
 
 /*!
@@ -58,7 +63,10 @@ struct identity_element<std::multiplies<T>> {
     typedef T result_type;
 
     /// Yields the identitiy element for multiplication
-    result_type operator()() const { return T(1); }
+    [[deprecated("Use stlab::identity_element")]]
+    result_type operator()() const {
+        return stlab::identity_element<std::multiplies<T>>{}();
+    }
 };
 
 /**************************************************************************************************/
