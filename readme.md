@@ -121,11 +121,10 @@ Documentation syntax warnings remain enabled and fail the build; the toolkit
 disables layout-file warnings because its layout uses Doxygen defaults for
 omitted entries.
 
-The `init` preset overwrites toolkit-managed files, including the CI workflow.
-Save local changes before running it, then restore the `.worktrees/` entry in
-`.gitignore`, the SHA-vector whitespace attribute in `.gitattributes`, and the
-`github-pages` environment in the CI workflow's `docs` job. The environment
-enforces deployment protection rules; see
+The `init` preset overwrites toolkit-managed files. Save local changes before
+running it, then restore ASL's `.clang-tidy` check set and header filters.
+Verify that the CI workflow's `docs` job still uses the `github-pages`
+environment for deployment protection; see
 [cpp-library issue 69](https://github.com/stlab/cpp-library/issues/69).
 
 ## Slack
