@@ -103,8 +103,16 @@ cpp_library_setup(
 ################################################################################
 # Dependencies
 
-CPMAddPackage("gh:stlab/stlab-forest@3.0.2")
-cpp_library_map_dependency("$<INSTALL_INTERFACE:stlab::$<1:forest>>" "stlab-forest 3.0.2")
+# Pin the release commit and set the version independently of Git tags.
+set(ASL_FOREST_VERSION 3.0.2)
+CPMAddPackage(
+    NAME stlab-forest
+    VERSION ${ASL_FOREST_VERSION}
+    GITHUB_REPOSITORY stlab/stlab-forest
+    GIT_TAG 45cf92d0fd647e286da7946b07aefccf32042f3f
+    OPTIONS "CPP_LIBRARY_VERSION_stlab-forest ${ASL_FOREST_VERSION}"
+)
+cpp_library_map_dependency("$<INSTALL_INTERFACE:stlab::$<1:forest>>" "stlab-forest ${ASL_FOREST_VERSION}")
 
 set(ASL_BOOST_COMPONENTS
     system signals2 range multiprecision date_time

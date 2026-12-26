@@ -15,6 +15,8 @@
 #include <stlab/forest.hpp>
 #include <stlab/forest_algorithms.hpp>
 
+#include <utility>
+
 namespace adobe {
 
 /// Forest names in namespace `adobe` are deprecated; use their `stlab` equivalents.
@@ -23,12 +25,9 @@ using stlab::child_adaptor;
 using stlab::child_begin;
 using stlab::child_end;
 using stlab::child_iterator;
-using stlab::child_range;
 using stlab::depth_fullorder_iterator;
-using stlab::depth_range;
 using stlab::edge_iterator;
 using stlab::filter_fullorder_iterator;
-using stlab::filter_fullorder_range;
 using stlab::find_edge;
 using stlab::find_edge_reverse;
 using stlab::find_parent;
@@ -38,12 +37,11 @@ using stlab::forest_leading_edge;
 using stlab::forest_trailing_edge;
 using stlab::has_children;
 using stlab::leading_of;
+using stlab::operator!=;
+using stlab::operator==;
 using stlab::pivot;
 using stlab::pivot_of;
-using stlab::postorder_range;
-using stlab::preorder_range;
 using stlab::reverse_fullorder_iterator;
-using stlab::reverse_fullorder_range;
 using stlab::trailing_of;
 using stlab::transform_forest;
 
@@ -64,6 +62,99 @@ struct set_next_fn<stlab::STLAB_FOREST_VERSION_NAMESPACE()::child_iterator<I>> {
     }
 };
 } // namespace unsafe
+
+// Constrain these overloads so ordinary Adobe lookup takes precedence over STLab ADL.
+
+/// Returns a Boost iterator range over the immediate children of `x`.
+template <class I>
+requires requires(const I& x) {
+    x.edge();
+}
+auto child_range(const I& x) { return boost::make_iterator_range(stlab::child_range(x)); }
+
+/// Returns a Boost iterator range over `x` that tracks depth during traversal.
+template <class R>
+requires requires {
+    typename R::iterator;
+}
+auto depth_range(R& x) { return boost::make_iterator_range(stlab::depth_range(x)); }
+
+/// Returns a Boost iterator range over `x` that tracks depth during traversal.
+template <class R>
+requires requires {
+    typename R::const_iterator;
+}
+auto depth_range(const R& x) { return boost::make_iterator_range(stlab::depth_range(x)); }
+
+/// Returns a Boost iterator range over `x`, excluding subtrees rejected by `p`.
+/// Finding the first match takes up to O(n) steps and calls to `p` for n edges.
+template <class R, class P>
+requires requires {
+    typename R::iterator;
+}
+auto filter_fullorder_range(R& x, P p) {
+    return boost::make_iterator_range(stlab::filter_fullorder_range(x, std::move_if_noexcept(p)));
+}
+
+/// Returns a Boost iterator range over `x`, excluding subtrees rejected by `p`.
+/// Finding the first match takes up to O(n) steps and calls to `p` for n edges.
+template <class R, class P>
+requires requires {
+    typename R::const_iterator;
+}
+auto filter_fullorder_range(const R& x, P p) {
+    return boost::make_iterator_range(stlab::filter_fullorder_range(x, std::move_if_noexcept(p)));
+}
+
+/// Returns a Boost iterator range over the trailing edges in `x`.
+/// Finding the first trailing edge takes up to linear time in the size of `x`.
+template <class R>
+requires requires {
+    typename R::iterator;
+}
+auto postorder_range(R& x) { return boost::make_iterator_range(stlab::postorder_range(x)); }
+
+/// Returns a Boost iterator range over the trailing edges in `x`.
+/// Finding the first trailing edge takes up to linear time in the size of `x`.
+template <class R>
+requires requires {
+    typename R::const_iterator;
+}
+auto postorder_range(const R& x) { return boost::make_iterator_range(stlab::postorder_range(x)); }
+
+/// Returns a Boost iterator range over the leading edges in `x`.
+/// Finding the first leading edge takes up to linear time in the size of `x`.
+template <class R>
+requires requires {
+    typename R::iterator;
+}
+auto preorder_range(R& x) { return boost::make_iterator_range(stlab::preorder_range(x)); }
+
+/// Returns a Boost iterator range over the leading edges in `x`.
+/// Finding the first leading edge takes up to linear time in the size of `x`.
+template <class R>
+requires requires {
+    typename R::const_iterator;
+}
+auto preorder_range(const R& x) { return boost::make_iterator_range(stlab::preorder_range(x)); }
+
+/// Returns a Boost iterator range over `x` in reverse fullorder.
+template <class R>
+requires requires {
+    typename R::iterator;
+}
+auto reverse_fullorder_range(R& x) {
+    return boost::make_iterator_range(stlab::reverse_fullorder_range(x));
+}
+
+/// Returns a Boost iterator range over `x` in reverse fullorder.
+template <class R>
+requires requires {
+    typename R::const_iterator;
+}
+auto reverse_fullorder_range(const R& x) {
+    return boost::make_iterator_range(stlab::reverse_fullorder_range(x));
+}
 
 } // namespace adobe
 

@@ -8,8 +8,8 @@ last_reinforced: 2026-12-21T06:16:28Z
 access_count: 1
 sources:
   - "include/adobe/forest.hpp:15-21"
-  - "include/adobe/forest.hpp:50-65"
-  - "tests/forest_test.cpp:45-64"
+  - "include/adobe/forest.hpp:48-64"
+  - "tests/forest_test.cpp:81-133"
 tags: []
 tier: knowledge
 ---
@@ -18,4 +18,4 @@ tier: knowledge
 
 The forest compatibility layer imports STLab forest names into `adobe`, but Adobe's `unsafe::set_next_fn` is a separate customization mechanism. Preserve the forest-iterator bridge to `stlab::unsafe::set_next` and the child-iterator specialization that calls Adobe's customization on the pivoted base; otherwise existing Adobe node algorithms cannot link forest iterators. The compatibility tests exercise both cases. Forest edge values now use the scoped `stlab::forest_edge` rather than the historical integer type.
 
-Sources: `include/adobe/forest.hpp:15-21`, `include/adobe/forest.hpp:50-65`, `tests/forest_test.cpp:45-64`.
+Sources: `include/adobe/forest.hpp:15-21`, `include/adobe/forest.hpp:48-64`, `tests/forest_test.cpp:81-133`.
