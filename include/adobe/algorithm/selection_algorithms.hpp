@@ -34,6 +34,11 @@ namespace adobe {
 /// Boundaries are strictly ordered toggles. The stlab counterparts document
 /// preconditions, complexity, and shared examples; these adapters preserve those
 /// contracts and legacy return types. Boost iterator-pair data ranges remain supported.
+///
+/// For partition and gather, promoting character offsets by value preserves the C++20
+/// random-access concept but not the legacy iterator category. On standard libraries where
+/// `std::next` dispatches on that category, stlab-algorithm 4.0.1 can take O(B log(B+2))
+/// boundary increments for B character offsets instead of O(B) random-access operations.
 namespace selection_algorithm_detail {
 
 /// Converts a legacy Boolean initial state to the canonical state type.
@@ -115,11 +120,22 @@ void append_index_boundaries(I first, I last, O output) {
 
 /// Appends remaining Boolean transitions without comparing their coordinates.
 /// Input is strictly ordered. Output must not overwrite unread input; it may begin at first.
-/// Takes O(B) operations for B boundaries. With a strict weak ordering for the keys, use
-/// stlab::selection_combine with an empty second boundary range. Otherwise, retain this adapter.
+/// Takes O(B) operations for B boundaries.
+///
+/// If you have a comparator that strictly weakly orders the keys, migrate to
+/// `stlab::selection_combine` with an empty second range. Pass both initial states
+/// and take `.out` to get the advanced output iterator. Otherwise, keep this adapter.
+/// \code{.cpp}
+/// auto state = [](bool inside) {
+///     return inside ? stlab::selection_state::selected : stlab::selection_state::unselected;
+/// };
+/// auto out = stlab::selection_combine(first, last, last, last, output,
+///                                     state(this_inside), state(other_inside), pred, comp).out;
+/// \endcode
 template <typename S, typename O, typename P>
 [[deprecated(
-    "With a suitable comparator, use stlab::selection_combine with an empty second range")]]
+    "With a suitable comparator, use stlab::selection_combine(...).out with an empty second range "
+    "and both initial states")]]
 inline O selection_operation_remainder(
     S first, S last, O output, bool this_inside, bool other_inside, P pred) {
     bool previous = std::invoke(pred, this_inside, other_inside);
@@ -376,8 +392,18 @@ inline std::pair<typename boost::range_const_iterator<Selection>::type,
 
 /// Stable-partitions a subrange; stlab::selection_stable_partition's iterator contract applies.
 /// Also accepts legacy character offsets.
+///
+/// To migrate character offsets, promote them with unary `+` and pass the original
+/// prior boundary count:
+/// \code{.cpp}
+/// auto offsets = std::ranges::subrange(selection_first, selection_last) |
+///                std::views::transform([](auto offset) { return +offset; });
+/// auto split = stlab::selection_stable_partition(
+///     offsets.begin(), offsets.end(), first, range_first, range_last, boundary_count);
+/// \endcode
 template <typename SelectionIterator, typename RangeIterator>
-[[deprecated("Use stlab::selection_stable_partition")]]
+[[deprecated("Use stlab::selection_stable_partition; promote character offsets and preserve the "
+             "prior boundary count")]]
 RangeIterator selection_stable_partition(SelectionIterator selection_first,
                                          SelectionIterator selection_last,
                                          RangeIterator first,
@@ -391,8 +417,18 @@ RangeIterator selection_stable_partition(SelectionIterator selection_first,
 
 /// Stable-partitions unselected-first; stlab::selection_stable_partition's contract applies.
 /// Also accepts legacy character offsets.
+///
+/// After promoting character offsets as in the iterator overload, pass the initial
+/// state explicitly because the promoted range has no `start_selected()`. Use a
+/// `std::ranges::subrange` for the data if `range` is a Boost iterator pair:
+/// \code{.cpp}
+/// auto initial = selection.start_selected() ? stlab::selection_state::selected
+///                                           : stlab::selection_state::unselected;
+/// auto split = stlab::selection_stable_partition(offsets, range, initial);
+/// \endcode
 template <typename Selection, typename ForwardRange>
-[[deprecated("Use stlab::selection_stable_partition")]]
+[[deprecated("Use stlab::selection_stable_partition; promote character offsets and pass the "
+             "initial state explicitly for the promoted range")]]
 inline typename boost::range_iterator<ForwardRange>::type selection_stable_partition(
     const Selection& selection, ForwardRange& range) {
     auto offsets =
@@ -404,8 +440,19 @@ inline typename boost::range_iterator<ForwardRange>::type selection_stable_parti
 
 /// Moves selected elements to p; stlab::selection_gather's contract applies.
 /// Also accepts legacy character offsets. An odd prior_boundary_count inverts the initial state.
+///
+/// Promote character offsets as for `selection_stable_partition`. For numeric offsets
+/// that need no promotion, use an iterator subrange so `start_selected()` does not
+/// override the explicit state. Pass the original pivot and set the initial state to the
+/// original state XOR the prior boundary count's parity:
+/// \code{.cpp}
+/// bool inside = bool(selection.start_selected()) != (prior_boundary_count % 2 != 0);
+/// auto initial = inside ? stlab::selection_state::selected : stlab::selection_state::unselected;
+/// auto interval = stlab::selection_gather(offsets, range, p, initial);
+/// \endcode
 template <typename Selection, typename ForwardRange>
-[[deprecated("Use stlab::selection_gather")]]
+[[deprecated("Use stlab::selection_gather; promote character offsets and preserve the pivot and "
+             "parity-adjusted initial state")]]
 std::pair<typename boost::range_iterator<ForwardRange>::type,
           typename boost::range_iterator<ForwardRange>::
               type> selection_stable_partition_about(const Selection& selection,
@@ -434,8 +481,15 @@ std::pair<I, N> find_sequence_end(I first, I last, N n) {
 
 /// Appends index-set boundaries; stlab::selection_from_indices's iterator contract applies.
 /// Also accepts legacy character indices. Does not return the advanced output iterator.
+///
+/// For character indices, use `stlab::selection_from_values` with a successor that returns
+/// the same type. Each successor must be representable in that type:
+/// \code{.cpp}
+/// stlab::selection_from_values(first, last, output, [](auto index) { return ++index; });
+/// \endcode
 template <typename I, typename O>
-[[deprecated("Use stlab::selection_from_indices")]]
+[[deprecated("Use stlab::selection_from_indices, or selection_from_values with a same-type "
+             "successor for character indices")]]
 void index_set_to_selection(I first, I last, O output) {
     selection_algorithm_detail::append_index_boundaries(first, last, std::move(output));
 }
@@ -443,8 +497,16 @@ void index_set_to_selection(I first, I last, O output) {
 /// Returns index-set boundaries in a default-constructed Selection.
 /// The iterator overload's input contract applies; O(N) time and result storage for N indices.
 /// Unlike the state-bearing stlab range overload, Selection may be an ordinary vector.
+///
+/// For character indices, use the iterator overload's same-type successor with a back inserter:
+/// \code{.cpp}
+/// Selection result;
+/// stlab::selection_from_values(boost::begin(index_set), boost::end(index_set),
+///                              std::back_inserter(result), [](auto index) { return ++index; });
+/// \endcode
 template <typename Selection, typename ForwardRange>
-[[deprecated("Use stlab::selection_from_indices with an output iterator")]]
+[[deprecated("Use stlab::selection_from_indices with a back inserter, or selection_from_values "
+             "with a back inserter and same-type successor for character indices")]]
 Selection index_set_to_selection(const ForwardRange& index_set) {
     Selection result;
     selection_algorithm_detail::append_index_boundaries(

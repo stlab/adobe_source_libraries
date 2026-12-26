@@ -105,11 +105,14 @@ cpp_library_setup(
 ################################################################################
 # Dependencies
 
+# Keep the generated namespace independent of the release tag's availability.
+set(ASL_STLAB_ALGORITHM_VERSION 4.0.1)
 CPMAddPackage(
     NAME stlab-algorithm
     GITHUB_REPOSITORY stlab/stlab-algorithm
-    VERSION 4.0.1
+    VERSION ${ASL_STLAB_ALGORITHM_VERSION}
     GIT_TAG 04501237fd5bdc87b4fb14524dcc1163e0276eea
+    OPTIONS "CPP_LIBRARY_VERSION_stlab-algorithm ${ASL_STLAB_ALGORITHM_VERSION}"
 )
 
 set(ASL_BOOST_COMPONENTS
@@ -140,7 +143,8 @@ function(target_link_boost target)
         target_link_libraries(${target} PUBLIC
             "$<BUILD_INTERFACE:Boost::${component}>" "${install_link}")
     endforeach()
-    cpp_library_map_dependency("$<INSTALL_INTERFACE:stlab::$<1:algorithm>>" "stlab-algorithm 4.0.1")
+    cpp_library_map_dependency("$<INSTALL_INTERFACE:stlab::$<1:algorithm>>"
+        "stlab-algorithm ${ASL_STLAB_ALGORITHM_VERSION}")
     target_link_libraries(${target} PUBLIC
         stlab::copy-on-write stlab::enum-ops
         $<BUILD_INTERFACE:stlab::algorithm>
