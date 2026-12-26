@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.29)
 include(cmake/CPM.cmake)
 
-CPMAddPackage("gh:stlab/cpp-library@7.2.0")
+CPMAddPackage("gh:stlab/cpp-library@7.4.1")
 include("${cpp-library_SOURCE_DIR}/cpp-library.cmake")
 cpp_library_enable_dependency_tracking()
 
@@ -103,6 +103,17 @@ cpp_library_setup(
 ################################################################################
 # Dependencies
 
+# Pin the release commit and set the version independently of Git tags.
+set(ASL_FOREST_VERSION 3.0.2)
+CPMAddPackage(
+    NAME stlab-forest
+    VERSION ${ASL_FOREST_VERSION}
+    GITHUB_REPOSITORY stlab/stlab-forest
+    GIT_TAG 45cf92d0fd647e286da7946b07aefccf32042f3f
+    OPTIONS "CPP_LIBRARY_VERSION_stlab-forest ${ASL_FOREST_VERSION}"
+)
+cpp_library_map_dependency("$<INSTALL_INTERFACE:stlab::$<1:forest>>" "stlab-forest ${ASL_FOREST_VERSION}")
+
 set(ASL_BOOST_COMPONENTS
     system signals2 range multiprecision date_time
     concept_check config core function_types fusion iterator mpl utility
@@ -132,7 +143,9 @@ function(target_link_boost target)
             "$<BUILD_INTERFACE:Boost::${component}>" "${install_link}")
     endforeach()
     target_link_libraries(${target} PUBLIC
-        stlab::copy-on-write stlab::enum-ops)
+        stlab::copy-on-write stlab::enum-ops
+        $<BUILD_INTERFACE:stlab::forest>
+        $<INSTALL_INTERFACE:stlab::$<1:forest>>)
 endfunction(target_link_boost)
 
 file(MAKE_DIRECTORY "${PROJECT_BINARY_DIR}/include/adobe")
