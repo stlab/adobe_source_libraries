@@ -58,7 +58,7 @@ TEST_CASE("Adobe forest helpers retain the Boost range interface") {
         REQUIRE_FALSE(children.empty());
         CHECK(children.front() == 42);
         CHECK(++children.begin() == children.end());
-        CHECK(adobe::depth_range(trees).front() == 17);
+        CHECK(depth_range(trees).front() == 17);
         CHECK(filter_fullorder_range(trees, accept).front() == 17);
         CHECK(postorder_range(trees).front() == 42);
         CHECK(preorder_range(trees).front() == 17);
@@ -69,6 +69,26 @@ TEST_CASE("Adobe forest helpers retain the Boost range interface") {
 
     preorder_range(f).front() = 23;
     CHECK(*root == 23);
+}
+
+TEST_CASE("Adobe forest traversal compares mutable and const positions") {
+    forest<int> f;
+    const auto root = f.insert(f.end(), 17);
+    f.insert(adobe::trailing_of(root), 42);
+    const auto& cf = f;
+    const auto accept = [](int) { return true; };
+    const auto check_equal = [](const auto& i, const auto& j) {
+        CHECK(i == j);
+        CHECK(j == i);
+    };
+
+    check_equal(child_range(f.begin()).begin(), child_range(cf.begin()).begin());
+    check_equal(depth_range(f).begin(), depth_range(cf).begin());
+    check_equal(filter_fullorder_range(f, accept).begin(),
+                filter_fullorder_range(cf, accept).begin());
+    check_equal(postorder_range(f).begin(), postorder_range(cf).begin());
+    check_equal(preorder_range(f).begin(), preorder_range(cf).begin());
+    check_equal(reverse_fullorder_range(f).begin(), reverse_fullorder_range(cf).begin());
 }
 
 TEST_CASE("Adobe transform_forest preserves a projected subtree") {

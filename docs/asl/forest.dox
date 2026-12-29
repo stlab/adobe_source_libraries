@@ -4,9 +4,9 @@
 
 The \c <adobe/forest.hpp> compatibility header exposes \c stlab::forest and its
 traversal helpers under deprecated \c adobe names. For new code, use the
-<a href="https://github.com/stlab/stlab-forest/blob/v3.0.2/include/stlab/forest.hpp">STLab Forest container and iterator API</a>
+<a href="https://github.com/stlab/stlab-forest/blob/v4.0.0/include/stlab/forest.hpp">STLab Forest container and iterator API</a>
 and the
-<a href="https://github.com/stlab/stlab-forest/blob/v3.0.2/include/stlab/forest_algorithms.hpp">STLab Forest algorithms</a>.
+<a href="https://github.com/stlab/stlab-forest/blob/v4.0.0/include/stlab/forest_algorithms.hpp">STLab Forest algorithms</a>.
 See \ref asl_tutorials_forest for an introduction to fullorder traversal.
 
 \par Migration from Adobe Forest
@@ -17,18 +17,10 @@ See \ref asl_tutorials_forest for an introduction to fullorder traversal.
   lookup alone finds the \c stlab helpers. For those results, use
   `range.begin() == range.end()` instead of `range.empty()`. This also works
   for filtered ranges whose predicate captures values.
-- Use the same constness on both sides of comparisons between child, depth,
-  preorder, postorder, filtered, or reverse fullorder iterators. For child,
-  depth, preorder, postorder, and filtered iterators, you can compare the
-  underlying fullorder positions with `i.base() == j.base()`. Construct depth
-  and filtered const iterators from the const forest or range; the mutable-to-const
-  adapter conversions do not compile in Forest 3.0.2.
-- If an element overloads or deletes unary \c operator&, use \c (*i).member
-  instead of \c i->member. Forest 3.0.2 takes the element's address with unary
-  \c operator& in iterator arrow access.
-- Copy construction and copy assignment in Forest 3.0.2 can leak nodes if
-  copying an element or allocating a node throws after the copy has started.
-  Where you need cleanup on failure, use range \c insert to copy the children
-  of the source's root sentinel into a separate, already-constructed forest.
-  Replace the destination by moving from that forest after insertion succeeds.
+- Traversal adapters and positioning helpers require
+  <a href="https://github.com/stlab/stlab-forest/blob/v4.0.0/include/stlab/forest.hpp#L77-L93">`stlab::full_order_iterator`</a>.
+  Both mutable and const native fullorder iterators model the concept. To pass
+  a filtered range to an adapter such as \c depth_range, use a default-constructible,
+  copy-assignable predicate object instead of a capturing lambda. Capturing
+  predicates still work with read-only algorithms such as \c flatten.
 */
