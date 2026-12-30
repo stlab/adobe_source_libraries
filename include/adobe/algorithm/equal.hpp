@@ -18,6 +18,8 @@
 
 /**************************************************************************************************/
 
+#include <adobe/implementation/algorithm_ranges.hpp>
+
 namespace adobe {
 
 /**************************************************************************************************/
@@ -33,26 +35,33 @@ namespace adobe {
     \ingroup equal
 */
 template <class InputIterator1, class InputIterator2, class BinaryPredicate>
-inline bool equal(InputIterator1 first1, InputIterator1 last1, InputIterator2 first2,
+[[deprecated("Use std::ranges::equal; adapt its result to the old return type if needed.")]]
+inline bool equal(InputIterator1 first1,
+                  InputIterator1 last1,
+                  InputIterator2 first2,
                   BinaryPredicate pred) {
-    return std::equal(first1, last1, first2,
-                      std::bind(pred, std::placeholders::_1, std::placeholders::_2));
+    return adobe::implementation::algorithm_ranges::equal(
+        first1, last1, first2, std::bind(pred, std::placeholders::_1, std::placeholders::_2));
 }
 
 /*!
     \ingroup equal
 */
 template <class InputRange1, class InputIterator2>
+[[deprecated("Use std::ranges::equal; adapt its result to the old return type if needed.")]]
 inline bool equal(const InputRange1& range1, InputIterator2 first2) {
-    return std::equal(boost::begin(range1), boost::end(range1), first2);
+    return adobe::implementation::algorithm_ranges::equal(boost::begin(range1), boost::end(range1),
+                                                          first2);
 }
 
 /*!
     \ingroup equal
 */
 template <class InputRange1, class InputIterator2, class BinaryPredicate>
+[[deprecated("Use std::ranges::equal; adapt its result to the old return type if needed.")]]
 inline bool equal(const InputRange1& range1, InputIterator2 first2, BinaryPredicate pred) {
-    return adobe::equal(boost::begin(range1), boost::end(range1), first2, pred);
+    return adobe::implementation::algorithm_ranges::equal(boost::begin(range1), boost::end(range1),
+                                                          first2, pred);
 }
 
 /**************************************************************************************************/

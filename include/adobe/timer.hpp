@@ -89,10 +89,12 @@ ones used above.
 /**************************************************************************************************/
 
 #include <adobe/config.hpp>
+#include <adobe/implementation/algorithm_ranges.hpp>
+#include <boost/range.hpp>
 
 #include <adobe/algorithm/minmax.hpp>
 #include <adobe/algorithm/sort.hpp>
-#include <adobe/numeric.hpp>
+#include <numeric>
 
 #include <boost/operators.hpp>
 
@@ -129,14 +131,10 @@ public:
 
 #ifndef ADOBE_NO_DOCUMENTATION
 
-    timer_t() {
-        reset();
-    }
+    timer_t() { reset(); }
 
-    timer_t(const timer_t& rhs)
-        : epoch_m(rhs.epoch_m), split_m(rhs.split_m), time_set_m(rhs.time_set_m)
-    {
-    }
+    timer_t(const timer_t& rhs) :
+        epoch_m(rhs.epoch_m), split_m(rhs.split_m), time_set_m(rhs.time_set_m) {}
 
     timer_t& operator=(const timer_t& rhs) {
         epoch_m = rhs.epoch_m;
@@ -152,9 +150,7 @@ public:
         Resets the epoch of the timer to now
     */
 
-    inline void reset() { 
-        epoch_m = std::chrono::high_resolution_clock::now();
-    }
+    inline void reset() { epoch_m = std::chrono::high_resolution_clock::now(); }
 
     /*!
         Resets the split time accumulator
@@ -187,14 +183,20 @@ public:
             The smallest of the split times in the accumulator, in milliseconds
     */
 
-    inline double accrued_min() const { return *adobe::min_element(time_set_m); }
+    inline double accrued_min() const {
+        return *adobe::implementation::algorithm_ranges::min_element(boost::begin(time_set_m),
+                                                                     boost::end(time_set_m));
+    }
 
     /*!
         \return
             The largest of the split times in the accumulator, in milliseconds
     */
 
-    inline double accrued_max() const { return *adobe::max_element(time_set_m); }
+    inline double accrued_max() const {
+        return *adobe::implementation::algorithm_ranges::max_element(boost::begin(time_set_m),
+                                                                     boost::end(time_set_m));
+    }
 
     /*!
         \return
@@ -209,15 +211,14 @@ public:
     */
 
     inline double accrued_median() const {
-        if (empty())
-            return 0;
+        if (empty()) return 0;
 
-        adobe::sort(time_set_m);
+        adobe::implementation::algorithm_ranges::sort(boost::begin(time_set_m),
+                                                      boost::end(time_set_m));
 
-        return (size() % 2 == 1)
-                   ? time_set_m[time_set_m.size() / 2]
-                   : (time_set_m[time_set_m.size() / 2] + time_set_m[time_set_m.size() / 2 - 1]) /
-                         2;
+        return (size() % 2 == 1) ?
+                   time_set_m[time_set_m.size() / 2] :
+                   (time_set_m[time_set_m.size() / 2] + time_set_m[time_set_m.size() / 2 - 1]) / 2;
     }
 
     /*!
@@ -225,7 +226,9 @@ public:
             The summation of the split times in the accumulator, in milliseconds
     */
 
-    inline double accrued_total() const { return adobe::accumulate(time_set_m, double(0)); }
+    inline double accrued_total() const {
+        return std::accumulate(time_set_m.begin(), time_set_m.end(), double(0));
+    }
 
     /*!
         \return

@@ -11,6 +11,8 @@
 /**************************************************************************************************/
 
 #include <adobe/config.hpp>
+#include <adobe/implementation/algorithm_ranges.hpp>
+#include <boost/range.hpp>
 
 #include <functional>
 #include <iterator>
@@ -63,8 +65,7 @@ template <typename I1, // models InputIterator
 // models BinaryPredicate
 inline bool bounded_equal(I1 first1, I1 last1, I2 first2, I2 last2, BP pred) {
     for (; first1 != last1 && first2 != last2; ++first1, ++first2)
-        if (!pred(*first1, *first2))
-            return false;
+        if (!pred(*first1, *first2)) return false;
 
     return first1 == last1 && first2 == last2;
 }
@@ -157,9 +158,7 @@ interstitial null terminators).
 \return the distance between the first and second members of the range
 */
 
-inline auto token_range_size(const token_range_t& r) {
-    return std::distance(r.first, r.second);
-}
+inline auto token_range_size(const token_range_t& r) { return std::distance(r.first, r.second); }
 
 /**************************************************************************************************/
 
@@ -217,7 +216,8 @@ inline bool token_range_less(const token_range_t& x, const token_range_t& y) {
         return false;
     }
 
-    std::pair<uchar_ptr_t, uchar_ptr_t> diff(adobe::mismatch(x, boost::begin(y)));
+    std::pair<uchar_ptr_t, uchar_ptr_t> diff(adobe::implementation::algorithm_ranges::mismatch(
+        boost::begin(x), boost::end(x), boost::begin(y)));
 
     if (diff.first == boost::end(x)) {
         return false;
@@ -241,7 +241,8 @@ Serializes a token_range_t to an output stream
 */
 
 inline std::ostream& operator<<(std::ostream& s, const token_range_t& x) {
-    adobe::copy(x, std::ostream_iterator<char>(s));
+    adobe::implementation::algorithm_ranges::copy(boost::begin(x), boost::end(x),
+                                                  std::ostream_iterator<char>(s));
 
     return s;
 }
@@ -278,8 +279,8 @@ template <typename E> // E models Enumeration
 struct lex_token_t {
     lex_token_t() = default;
 
-    explicit lex_token_t(E enumeration, uchar_ptr_t first = 0, uchar_ptr_t last = 0)
-        : enum_m(enumeration), range_m(first, last) {}
+    explicit lex_token_t(E enumeration, uchar_ptr_t first = 0, uchar_ptr_t last = 0) :
+        enum_m(enumeration), range_m(first, last) {}
 
     E enum_m{static_cast<E>(0)};
     token_range_t range_m{nullptr, nullptr};

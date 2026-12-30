@@ -5,8 +5,12 @@
 */
 /**************************************************************************************************/
 
+#include <adobe/implementation/algorithm_ranges.hpp>
 #include <adobe/implementation/lex_stream.hpp>
+#include <boost/range/begin.hpp>
+#include <boost/range/end.hpp>
 
+#include <algorithm>
 #include <array>
 #include <cctype>
 #include <functional>
@@ -213,7 +217,7 @@ void init_once() {
         /* F0 */ 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
         0x00,          0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00};
 
-    adobe::sort(keywords_s);
+    adobe::implementation::algorithm_ranges::sort(boost::begin(keywords_s), boost::end(keywords_s));
 
     keywords_g = &keywords_s;
     compound_match_g = &compound_match_s[0];
@@ -232,7 +236,6 @@ void once_instance() { call_once(once_flag, &init_once); }
 } // namespace
 
 /**************************************************************************************************/
-
 
 /**************************************************************************************************/
 
@@ -273,15 +276,15 @@ private:
 
 /**************************************************************************************************/
 
-lex_stream_t::lex_stream_t(std::istream& in, const line_position_t& position)
-    : object_m(new lex_stream_t::implementation_t(in, position)) {
+lex_stream_t::lex_stream_t(std::istream& in, const line_position_t& position) :
+    object_m(new lex_stream_t::implementation_t(in, position)) {
     once_instance();
 }
 
 #if !defined(ADOBE_NO_DOCUMENTATION)
 
-lex_stream_t::lex_stream_t(const lex_stream_t& rhs)
-    : object_m(new lex_stream_t::implementation_t(*rhs.object_m)) {
+lex_stream_t::lex_stream_t(const lex_stream_t& rhs) :
+    object_m(new lex_stream_t::implementation_t(*rhs.object_m)) {
     once_instance();
 }
 
@@ -312,10 +315,10 @@ void lex_stream_t::set_comment_bypass(bool bypass) { return object_m->set_commen
 
 /**************************************************************************************************/
 
-lex_stream_t::implementation_t::implementation_t(std::istream& in, const line_position_t& position)
-    : _super(std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>(), position),
-      comment_bypass_m(false) {
-
+lex_stream_t::implementation_t::implementation_t(std::istream& in,
+                                                 const line_position_t& position) :
+    _super(std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>(), position),
+    comment_bypass_m(false) {
     _super::set_parse_token_proc(
         std::bind(&lex_stream_t::implementation_t::parse_token, std::ref(*this), _1));
 }
@@ -340,8 +343,7 @@ bool lex_stream_t::implementation_t::is_number(char c, stream_lex_token_t& resul
 /**************************************************************************************************/
 
 bool lex_stream_t::implementation_t::is_hex_number(char c, stream_lex_token_t& result) {
-    if (c != '0' || std::tolower(_super::peek_char()) != 'x')
-        return false;
+    if (c != '0' || std::tolower(_super::peek_char()) != 'x') return false;
 
     _super::get_char(c); // get 'x' or 'X'
 
@@ -354,8 +356,7 @@ bool lex_stream_t::implementation_t::is_hex_number(char c, stream_lex_token_t& r
     unsigned long long v(0);
 
     while (true) {
-        if (!_super::get_char(c))
-            break;
+        if (!_super::get_char(c)) break;
 
         if (!std::isxdigit(c)) {
             _super::putback_char(c);
@@ -365,8 +366,8 @@ bool lex_stream_t::implementation_t::is_hex_number(char c, stream_lex_token_t& r
 
         v <<= 4;
 
-        v += c >= '0' && c <= '9' ? static_cast<int>(c - '0')
-                                  : static_cast<int>(10 + std::tolower(c) - 'a');
+        v += c >= '0' && c <= '9' ? static_cast<int>(c - '0') :
+                                    static_cast<int>(10 + std::tolower(c) - 'a');
     }
 
     result = stream_lex_token_t(number_k, any_regular_t(static_cast<double>(v)));
@@ -377,8 +378,7 @@ bool lex_stream_t::implementation_t::is_hex_number(char c, stream_lex_token_t& r
 /**************************************************************************************************/
 
 bool lex_stream_t::implementation_t::is_dec_number(char c, stream_lex_token_t& result) {
-    if (!std::isdigit(c))
-        return false;
+    if (!std::isdigit(c)) return false;
 
     _super::putback_char(c);
 
@@ -386,8 +386,7 @@ bool lex_stream_t::implementation_t::is_dec_number(char c, stream_lex_token_t& r
     temp.imbue(std::locale::classic());
 
     while (true) {
-        if (!_super::get_char(c))
-            break;
+        if (!_super::get_char(c)) break;
 
         if (!std::isdigit(c) && c != '.') {
             _super::putback_char(c);
@@ -408,8 +407,7 @@ bool lex_stream_t::implementation_t::is_dec_number(char c, stream_lex_token_t& r
 /**************************************************************************************************/
 
 bool lex_stream_t::implementation_t::is_identifier_or_keyword(char c, stream_lex_token_t& result) {
-    if (!std::isalpha(c) && c != '_')
-        return false;
+    if (!std::isalpha(c) && c != '_') return false;
 
     identifier_buffer_m.clear();
 
@@ -425,7 +423,8 @@ bool lex_stream_t::implementation_t::is_identifier_or_keyword(char c, stream_lex
     identifier_buffer_m.push_back(0);
 
     name_t ident(&identifier_buffer_m.front());
-    keyword_table_t::const_iterator iter(lower_bound(*keywords_g, ident));
+    keyword_table_t::const_iterator iter(
+        std::ranges::lower_bound(*keywords_g, ident, std::less<>{}));
 
     if ((iter != keywords_g->end() && *iter == ident) ||
         (keyword_proc_m && keyword_proc_m(ident))) {
@@ -440,13 +439,11 @@ bool lex_stream_t::implementation_t::is_identifier_or_keyword(char c, stream_lex
 /**************************************************************************************************/
 
 bool lex_stream_t::implementation_t::is_comment(char c, stream_lex_token_t& result) {
-    if (c != '/')
-        return false;
+    if (c != '/') return false;
 
     std::istream::int_type peek_c(_super::peek_char());
 
-    if (peek_c == EOF || (peek_c != '/' && peek_c != '*'))
-        return false;
+    if (peek_c == EOF || (peek_c != '/' && peek_c != '*')) return false;
 
     (void)_super::get_char(c);
 
@@ -464,8 +461,7 @@ bool lex_stream_t::implementation_t::is_comment(char c, stream_lex_token_t& resu
     } else // if (c == '*')
     {
         while (true) {
-            if (!_super::get_char(c))
-                throw_parser_exception("unexpected `eof` in comment.");
+            if (!_super::get_char(c)) throw_parser_exception("unexpected `eof` in comment.");
 
             if (c == '*') {
                 peek_c = _super::peek_char();
@@ -493,8 +489,7 @@ bool lex_stream_t::implementation_t::is_comment(char c, stream_lex_token_t& resu
 /**************************************************************************************************/
 
 bool lex_stream_t::implementation_t::is_string(char c, stream_lex_token_t& result) {
-    if (c != '\'' && c != '\"')
-        return false;
+    if (c != '\'' && c != '\"') return false;
 
     identifier_buffer_m.clear();
 
@@ -507,11 +502,9 @@ bool lex_stream_t::implementation_t::is_string(char c, stream_lex_token_t& resul
             identifier_buffer_m.push_back(c);
         }
 
-        if (c != end_char)
-            throw_parser_exception("unexpected `eof` in string.");
+        if (c != end_char) throw_parser_exception("unexpected `eof` in string.");
 
-        if (!skip_space(c))
-            break;
+        if (!skip_space(c)) break;
 
         if (c != '\'' && c != '\"') {
             _super::putback_char(c);
@@ -535,13 +528,11 @@ bool lex_stream_t::implementation_t::is_string(char c, stream_lex_token_t& resul
 bool lex_stream_t::implementation_t::is_compound(char c, stream_lex_token_t& result) {
     char next_char(compound_match_g[(unsigned char)c]);
 
-    if (next_char == '0')
-        return false;
+    if (next_char == '0') return false;
 
     int actual_char(_super::peek_char());
 
-    if (actual_char == EOF)
-        return false;
+    if (actual_char == EOF) return false;
 
     /*
     There are cases compound characters that conflict in the simple table lookup:
@@ -552,12 +543,9 @@ bool lex_stream_t::implementation_t::is_compound(char c, stream_lex_token_t& res
     if (next_char == '#') {
         name_t token;
 
-        if (c == '>' && actual_char == '>')
-            token = bitwise_rshift_k;
-        if (c == '>' && actual_char == '=')
-            token = greater_equal_k;
-        if (c == '<' && actual_char == '<')
-            token = bitwise_lshift_k;
+        if (c == '>' && actual_char == '>') token = bitwise_rshift_k;
+        if (c == '>' && actual_char == '=') token = greater_equal_k;
+        if (c == '<' && actual_char == '<') token = bitwise_lshift_k;
         if (c == '<' && actual_char == '=') {
             _super::ignore_char();
             if (_super::peek_char() == '=')
@@ -577,9 +565,7 @@ bool lex_stream_t::implementation_t::is_compound(char c, stream_lex_token_t& res
         return false;
     }
 
-
-    if (actual_char != next_char)
-        return false;
+    if (actual_char != next_char) return false;
 
     _super::ignore_char();
     result = stream_lex_token_t(name_table_g[compound_index_g[(unsigned char)c]], any_regular_t());
@@ -591,8 +577,7 @@ bool lex_stream_t::implementation_t::is_compound(char c, stream_lex_token_t& res
 bool lex_stream_t::implementation_t::is_simple(char c, stream_lex_token_t& result) {
     int index(simple_index_g[(unsigned char)c]);
 
-    if (index == 0)
-        return false;
+    if (index == 0) return false;
 
     result = stream_lex_token_t(name_table_g[index], any_regular_t());
     return true;
@@ -618,10 +603,8 @@ void lex_stream_t::implementation_t::parse_token(char c) {
         throw_parser_exception("unexpected character `"s + c + "`.");
     }
 
-    if (!found_comment || !comment_bypass_m)
-        put_token(std::move(result));
+    if (!found_comment || !comment_bypass_m) put_token(std::move(result));
 }
-
 
 const char* token_name_to_string(name_t token_name);
 

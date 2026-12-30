@@ -18,6 +18,8 @@
 
 /**************************************************************************************************/
 
+#include <adobe/implementation/algorithm_ranges.hpp>
+
 namespace adobe {
 
 /**************************************************************************************************/
@@ -35,11 +37,12 @@ namespace adobe {
     \brief mismatch implementation
 */
 template <class InputRange1, class InputIterator2>
-inline std::pair<typename boost::range_iterator<InputRange1>::type, InputIterator2>
-mismatch(InputRange1& range1, InputIterator2 first2) {
-    return std::mismatch(boost::begin(range1), boost::end(range1), first2);
+[[deprecated("Use std::ranges::mismatch; adapt its result to the old return type if needed.")]]
+inline std::pair<typename boost::range_iterator<InputRange1>::type, InputIterator2> mismatch(
+    InputRange1& range1, InputIterator2 first2) {
+    return adobe::implementation::algorithm_ranges::mismatch(boost::begin(range1),
+                                                             boost::end(range1), first2);
 }
-
 
 /*!
     \ingroup mismatch
@@ -47,9 +50,11 @@ mismatch(InputRange1& range1, InputIterator2 first2) {
     \brief mismatch implementation
 */
 template <class InputRange1, class InputIterator2>
-inline std::pair<typename boost::range_const_iterator<InputRange1>::type, InputIterator2>
-mismatch(const InputRange1& range1, InputIterator2 first2) {
-    return std::mismatch(boost::begin(range1), boost::end(range1), first2);
+[[deprecated("Use std::ranges::mismatch; adapt its result to the old return type if needed.")]]
+inline std::pair<typename boost::range_const_iterator<InputRange1>::type, InputIterator2> mismatch(
+    const InputRange1& range1, InputIterator2 first2) {
+    return adobe::implementation::algorithm_ranges::mismatch(boost::begin(range1),
+                                                             boost::end(range1), first2);
 }
 
 /*!
@@ -58,10 +63,13 @@ mismatch(const InputRange1& range1, InputIterator2 first2) {
     \brief mismatch implementation
 */
 template <class InputIterator1, class InputIterator2, class BinaryPredicate>
-inline std::pair<InputIterator1, InputIterator2>
-mismatch(InputIterator1 first1, InputIterator1 last1, InputIterator2 first2, BinaryPredicate pred) {
-    return std::mismatch(first1, last1, first2,
-                         std::bind(pred, std::placeholders::_1, std::placeholders::_2));
+[[deprecated("Use std::ranges::mismatch; adapt its result to the old return type if needed.")]]
+inline std::pair<InputIterator1, InputIterator2> mismatch(InputIterator1 first1,
+                                                          InputIterator1 last1,
+                                                          InputIterator2 first2,
+                                                          BinaryPredicate pred) {
+    return adobe::implementation::algorithm_ranges::mismatch(
+        first1, last1, first2, std::bind(pred, std::placeholders::_1, std::placeholders::_2));
 }
 
 /*!
@@ -70,9 +78,11 @@ mismatch(InputIterator1 first1, InputIterator1 last1, InputIterator2 first2, Bin
     \brief mismatch implementation
 */
 template <class InputRange1, class InputIterator2, class BinaryPredicate>
-inline std::pair<typename boost::range_iterator<InputRange1>::type, InputIterator2>
-mismatch(InputRange1& range1, InputIterator2 first2, BinaryPredicate pred) {
-    return adobe::mismatch(boost::begin(range1), boost::end(range1), first2, pred);
+[[deprecated("Use std::ranges::mismatch; adapt its result to the old return type if needed.")]]
+inline std::pair<typename boost::range_iterator<InputRange1>::type, InputIterator2> mismatch(
+    InputRange1& range1, InputIterator2 first2, BinaryPredicate pred) {
+    return adobe::implementation::algorithm_ranges::mismatch(boost::begin(range1),
+                                                             boost::end(range1), first2, pred);
 }
 
 /*!
@@ -81,9 +91,11 @@ mismatch(InputRange1& range1, InputIterator2 first2, BinaryPredicate pred) {
     \brief mismatch implementation
 */
 template <class InputRange1, class InputIterator2, class BinaryPredicate>
-inline std::pair<typename boost::range_const_iterator<InputRange1>::type, InputIterator2>
-mismatch(const InputRange1& range1, InputIterator2 first2, BinaryPredicate pred) {
-    return adobe::mismatch(boost::begin(range1), boost::end(range1), first2, pred);
+[[deprecated("Use std::ranges::mismatch; adapt its result to the old return type if needed.")]]
+inline std::pair<typename boost::range_const_iterator<InputRange1>::type, InputIterator2> mismatch(
+    const InputRange1& range1, InputIterator2 first2, BinaryPredicate pred) {
+    return adobe::implementation::algorithm_ranges::mismatch(boost::begin(range1),
+                                                             boost::end(range1), first2, pred);
 }
 
 /**************************************************************************************************/

@@ -7,12 +7,12 @@
 
 #include <adobe/implementation/string_pool.hpp>
 
+#include <algorithm>
 #include <cassert>
 #include <cstddef>
 #include <mutex>
 #include <vector>
 
-#include <adobe/algorithm/copy.hpp>
 #include <adobe/closed_hash.hpp>
 #include <adobe/name.hpp>
 #include <adobe/string.hpp>
@@ -36,8 +36,8 @@ private:
     enum { default_pool_size_k = 1024 * 4 };
 
 public:
-    explicit string_pool_t(std::size_t pool_size = default_pool_size_k)
-        : pool_size_m(pool_size), next_m(NULL), end_m(NULL) {}
+    explicit string_pool_t(std::size_t pool_size = default_pool_size_k) :
+        pool_size_m(pool_size), next_m(NULL), end_m(NULL) {}
 
     ~string_pool_t() {
         for (char* pool : pool_m) {
@@ -50,7 +50,7 @@ public:
 
         char* result(allocate(n));
 
-        adobe::copy_n(ident, n, result);
+        std::copy_n(ident, n, result);
 
         return result;
     }
@@ -103,8 +103,7 @@ public:
     }
 
     const char* add(const char* str, std::size_t hash, bool is_static) {
-        if (!str || !*str)
-            return detail::empty_string_s();
+        if (!str || !*str) return detail::empty_string_s();
 
         auto& shard = _shards[hash % shard_count];
         auto& index = shard._index;

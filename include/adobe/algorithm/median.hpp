@@ -10,6 +10,7 @@
 
 #include <adobe/algorithm/select.hpp>
 #include <adobe/functional.hpp>
+#include <stlab/algorithm/median.hpp>
 
 #include <functional>
 
@@ -38,8 +39,9 @@ second argument.
     \brief median implementation
 */
 template <typename T, typename R>
+[[deprecated("Use stlab::median")]]
 inline const T& median(const T& a, const T& b, const T& c, R r) {
-    return select_1_3(a, b, c, std::bind(r, std::placeholders::_1, std::placeholders::_2));
+    return stlab::median(a, b, c, r);
 }
 
 /*!
@@ -47,8 +49,9 @@ inline const T& median(const T& a, const T& b, const T& c, R r) {
     \brief median implementation
 */
 template <typename T, typename R>
+[[deprecated("Use stlab::median")]]
 inline T& median(T& a, T& b, T& c, R r) {
-    return select_1_3(a, b, c, std::bind(r, std::placeholders::_1, std::placeholders::_2));
+    return stlab::median(a, b, c, r);
 }
 
 /*!
@@ -56,8 +59,9 @@ inline T& median(T& a, T& b, T& c, R r) {
     \brief median implementation
 */
 template <typename T>
+[[deprecated("Use stlab::median")]]
 inline const T& median(const T& a, const T& b, const T& c) {
-    return select_1_3(a, b, c, less());
+    return stlab::median(a, b, c, less());
 }
 
 /*!
@@ -65,8 +69,9 @@ inline const T& median(const T& a, const T& b, const T& c) {
     \brief median implementation
 */
 template <typename T>
+[[deprecated("Use stlab::median")]]
 inline T& median(T& a, T& b, T& c) {
-    return select_1_3(a, b, c, less());
+    return stlab::median(a, b, c, less());
 }
 
 /**************************************************************************************************/

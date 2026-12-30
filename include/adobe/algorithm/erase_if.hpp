@@ -22,6 +22,9 @@
 
 /**************************************************************************************************/
 
+#include <adobe/implementation/algorithm_ranges.hpp>
+#include <stlab/algorithm/erase.hpp>
+
 namespace adobe {
 
 /**************************************************************************************************/
@@ -42,7 +45,6 @@ which satisfies the predicate. The erase is handled efficiently for any containe
 
 namespace implementation {
 
-
 template <typename T> // T models Container
 typename T::iterator erase(T& x, typename T::iterator f, typename T::iterator l, block_tag) {
     return x.erase(f, l);
@@ -61,7 +63,9 @@ typename T::iterator erase(T& x, typename T::iterator f, typename T::iterator l,
 /*!
     \ingroup erase
 */
-template <typename T> // T models Container
+template <typename T>
+// T models Container
+[[deprecated("Use the container's erase member.")]]
 typename T::iterator erase(T& x, typename T::iterator f, typename T::iterator l) {
     return implementation::erase(x, f, l, typename storage_category<T>::type());
 }
@@ -73,6 +77,8 @@ typename T::iterator erase(T& x, typename T::iterator f, typename T::iterator l)
 */
 template <typename T, // T models Container
           typename R>
+// T models Container
+[[deprecated("Use the container's erase member.")]]
 // R models Range(iterator(T), iterator(T))
 typename T::iterator erase(T& x, const R& r) {
     return erase(x, boost::begin(r), boost::end(r));
@@ -82,7 +88,8 @@ typename T::iterator erase(T& x, const R& r) {
     \ingroup erase
 */
 
-template <typename T> // T models Container
+template <typename T>
+[[deprecated("Use the container's erase member.")]]
 typename T::iterator erase(T& x, typename T::iterator f) {
     assert(f != end(x) && "FATAL (sparent) : Attempt to erase the end of a container.");
     return erase(x, f, std::next(f));
@@ -96,16 +103,14 @@ template <typename T, // T models Container
           typename P>
 // P models UnaryPredicate
 void erase_if(T& x, typename T::iterator f, typename T::iterator l, P p, block_tag) {
-    x.erase(adobe::remove_if(f, l, p), l);
+    stlab::erase_if(x, f, l, p);
 }
 
 template <typename T, // T models Container
           typename P>
 // P models UnaryPredicate
 void erase_if(T& x, typename T::iterator f, typename T::iterator l, P p, node_tag) {
-    while (f != l) {
-        f = adobe::erase(x, find_range_if(f, l, p));
-    }
+    stlab::erase_if(x, f, l, p);
 }
 
 } // namespace implementation
@@ -118,9 +123,10 @@ void erase_if(T& x, typename T::iterator f, typename T::iterator l, P p, node_ta
 
 template <typename T, // T models Container
           typename P>
+[[deprecated("Use std::erase_if, or stlab::erase_if for a partial range.")]]
 // P models UnaryPredicate
 void erase_if(T& x, typename T::iterator f, typename T::iterator l, P p) {
-    implementation::erase_if(x, f, l, p, typename storage_category<T>::type());
+    stlab::erase_if(x, f, l, p);
 }
 
 /*!
@@ -129,9 +135,10 @@ void erase_if(T& x, typename T::iterator f, typename T::iterator l, P p) {
 
 template <typename T, // T models Container
           typename P>
+[[deprecated("Use std::erase_if, or stlab::erase_if for a partial range.")]]
 // P models UnaryPredicate
 void erase_if(T& x, P p) {
-    erase_if(x, boost::begin(x), boost::end(x), p);
+    stlab::erase_if(x, boost::begin(x), boost::end(x), p);
 }
 
 /**************************************************************************************************/

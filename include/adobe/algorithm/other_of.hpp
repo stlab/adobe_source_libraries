@@ -9,6 +9,7 @@
 #define ADOBE_ALGORITHM_OTHER_OF_HPP
 
 #include <adobe/config.hpp>
+#include <stlab/algorithm/other_of.hpp>
 
 #include <algorithm>
 #include <functional>
@@ -35,8 +36,9 @@ undefined.
 template <typename T, // T models EqualityComparable
           typename P, // P models pair<T, T>
           typename BinaryPredicate>
+[[deprecated("Use stlab::other_of")]]
 inline const T& other_of(const P& pair, const T& x, BinaryPredicate pred) {
-    return pred(pair.first, x) ? pair.second : pair.first;
+    return stlab::other_of(pair, x, pred);
 }
 
 /*!
@@ -47,8 +49,9 @@ inline const T& other_of(const P& pair, const T& x, BinaryPredicate pred) {
 template <typename T, // T models EqualityComparable
           typename P>
 // P models pair<T, T>
+[[deprecated("Use stlab::other_of")]]
 inline const T& other_of(const P& pair, const T& x) {
-    return other_of(pair, x, std::equal_to<T>());
+    return stlab::other_of(pair, x, std::equal_to<T>());
 }
 
 /**************************************************************************************************/
