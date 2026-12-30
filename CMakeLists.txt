@@ -116,6 +116,16 @@ CPMAddPackage(
     OPTIONS "CPP_LIBRARY_VERSION_stlab-algorithm ${ASL_STLAB_ALGORITHM_VERSION}"
 )
 
+# Pin the release commit and set the version independently of Git tags.
+set(ASL_FOREST_VERSION 4.0.1)
+CPMAddPackage(
+    NAME stlab-forest
+    VERSION ${ASL_FOREST_VERSION}
+    GITHUB_REPOSITORY stlab/stlab-forest
+    GIT_TAG be2b03e5bc176f6abdaa4f6d71854dc710110cb1
+    OPTIONS "CPP_LIBRARY_VERSION_stlab-forest ${ASL_FOREST_VERSION}"
+)
+
 set(ASL_BOOST_COMPONENTS
     system signals2 range multiprecision date_time
     concept_check config core function_types fusion iterator mpl utility
@@ -146,10 +156,14 @@ function(target_link_boost target)
     endforeach()
     cpp_library_map_dependency("$<INSTALL_INTERFACE:stlab::$<1:algorithm>>"
         "stlab-algorithm ${ASL_STLAB_ALGORITHM_VERSION}")
+    cpp_library_map_dependency("$<INSTALL_INTERFACE:stlab::$<1:forest>>"
+        "stlab-forest ${ASL_FOREST_VERSION}")
     target_link_libraries(${target} PUBLIC
         stlab::copy-on-write stlab::enum-ops
         $<BUILD_INTERFACE:stlab::algorithm>
-        $<INSTALL_INTERFACE:stlab::$<1:algorithm>>)
+        $<INSTALL_INTERFACE:stlab::$<1:algorithm>>
+        $<BUILD_INTERFACE:stlab::forest>
+        $<INSTALL_INTERFACE:stlab::$<1:forest>>)
 endfunction(target_link_boost)
 
 file(MAKE_DIRECTORY "${PROJECT_BINARY_DIR}/include/adobe")
