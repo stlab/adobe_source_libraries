@@ -8,6 +8,9 @@
 
 #include <adobe/implementation/zuid_sys_dep.hpp>
 #include <adobe/implementation/zuid_uuid.hpp>
+#include <adobe/md5.hpp>
+#include <adobe/zuid.hpp>
+#include <cstdint>
 #include <cstring>
 
 /**************************************************************************************************/
@@ -48,17 +51,19 @@ namespace {
 
 /* make a UUID from the timestamp, clockseq, and node ID */
 
-void format_uuid_v1(uuid_t* uuid, std::uint16_t clock_seq, uuid_time_t timestamp,
+void format_uuid_v1(uuid_t* uuid,
+                    std::uint16_t clock_seq, // NOLINT(bugprone-easily-swappable-parameters)
+                    uuid_time_t timestamp,
                     uuid_node_t node) {
     // Construct a version 1 uuid with the information we've gathered plus a few constants.
 
-    uuid->data1_m = (std::uint32_t)(timestamp & 0xFFFFFFFF);
-    uuid->data2_m = (std::uint16_t)((timestamp >> 32) & 0xFFFF);
-    uuid->data3_m = (std::uint16_t)((timestamp >> 48) & 0x0FFF);
-    uuid->data3_m |= (1 << 12);
-    uuid->data4_m[1] = std::uint8_t(clock_seq & 0xFF);
-    uuid->data4_m[0] = std::uint8_t((clock_seq & 0x3F00) >> 8);
-    uuid->data4_m[0] |= 0x80;
+    uuid->data1_m = static_cast<std::uint32_t>(timestamp & 0xFFFFFFFFU);
+    uuid->data2_m = static_cast<std::uint16_t>((timestamp >> 32U) & 0xFFFFU);
+    uuid->data3_m = static_cast<std::uint16_t>((timestamp >> 48U) & 0x0FFFU);
+    uuid->data3_m |= (1U << 12U);
+    uuid->data4_m[1] = static_cast<std::uint8_t>(clock_seq & 0xFFU);
+    uuid->data4_m[0] = static_cast<std::uint8_t>((clock_seq & 0x3F00U) >> 8U);
+    uuid->data4_m[0] |= 0x80U;
 
     std::memcpy(&uuid->data4_m[2], &node, 6);
 }
@@ -67,7 +72,7 @@ void format_uuid_v1(uuid_t* uuid, std::uint16_t clock_seq, uuid_time_t timestamp
 
 /* make a UUID from a (pseudo)random 128 bit number */
 
-void format_uuid_v3(uuid_t* uuid, std::uint8_t hash[16]) {
+void format_uuid_v3(uuid_t* uuid, std::uint8_t* hash) {
     /* Construct a version 3 uuid with the (pseudo-)random number
      * plus a few constants. */
 
@@ -79,10 +84,10 @@ void format_uuid_v3(uuid_t* uuid, std::uint8_t hash[16]) {
     uuid->data3_m = net_to_host(uuid->data3_m);
 
     /* put in the variant and version bits */
-    uuid->data3_m &= 0x0FFF;
-    uuid->data3_m |= (3 << 12);
-    uuid->data4_m[0] &= 0x3F;
-    uuid->data4_m[0] |= 0x80;
+    uuid->data3_m &= 0x0FFFU;
+    uuid->data3_m |= (3U << 12U);
+    uuid->data4_m[0] &= 0x3FU;
+    uuid->data4_m[0] |= 0x80U;
 }
 
 /**************************************************************************************************/
@@ -116,7 +121,7 @@ void get_current_time(uuid_time_t* timestamp) {
 
         // if the clock is outrunning the counter
 
-        if (time_now > uuid_time_t(time_last + uuids_this_tick)) {
+        if (time_now > (time_last + uuids_this_tick)) {
             // reset count of uuids gen'd with this clock reading
             uuids_this_tick = 0;
             time_last = time_now;
@@ -136,7 +141,7 @@ void get_current_time(uuid_time_t* timestamp) {
 /**************************************************************************************************/
 
 /* uuid_create -- generator a UUID */
-std::int16_t uuid_create(uuid_t* uuid) {
+auto uuid_create(uuid_t* uuid) -> std::int16_t {
     uuid_time_t timestamp;
     uuid_time_t last_time;
     std::uint16_t clockseq;
@@ -169,7 +174,7 @@ std::int16_t uuid_create(uuid_t* uuid) {
     /* save the state for next time */
     write_state(clockseq, timestamp, node);
 
-    return std::int16_t(1);
+    return static_cast<std::int16_t>(1);
 }
 
 /**************************************************************************************************/
@@ -200,10 +205,9 @@ void uuid_create_from_name(uuid_t* uuid, uuid_t nsid, std::uint8_t* name, std::u
 
 /**************************************************************************************************/
 
-std::int16_t uuid_compare(const uuid_t* u1, const uuid_t* u2) {
-#define ADOBE_UUID_COMPARE_CHECK(f1, f2)                                                           \
-    if (f1 != f2)                                                                                  \
-        return (f1 < f2) ? std::int16_t(-1) : std::int16_t(1);
+auto uuid_compare(const uuid_t* u1, const uuid_t* u2) -> std::int16_t {
+#define ADOBE_UUID_COMPARE_CHECK(f1, f2) \
+    if ((f1) != (f2)) return ((f1) < (f2)) ? std::int16_t(-1) : std::int16_t(1);
 
     ADOBE_UUID_COMPARE_CHECK(u1->data1_m, u2->data1_m);
     ADOBE_UUID_COMPARE_CHECK(u1->data2_m, u2->data2_m);

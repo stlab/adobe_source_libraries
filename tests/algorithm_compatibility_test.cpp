@@ -32,12 +32,15 @@
 #include <array>
 #include <functional>
 #include <iterator>
+#include <utility>
 #include <vector>
 
 namespace {
 struct less_only {
     int value;
-    friend bool operator<(const less_only& x, const less_only& y) { return x.value < y.value; }
+    friend auto operator<(const less_only& x, const less_only& y) -> bool {
+        return x.value < y.value;
+    }
 };
 } // namespace
 
@@ -48,11 +51,12 @@ TEST_CASE("legacy output algorithms return the advanced output iterator") {
     CHECK(output == std::vector{1, 3});
     output.clear();
     adobe::remove_copy_if(input.begin(), input.end(), std::back_inserter(output),
-                          [](int x) { return x == 2; });
+                          [](int x) -> bool { return x == 2; });
     CHECK(output == std::vector{1, 3});
     std::array<int, 3> buffer{};
     CHECK(adobe::copy(input, buffer.begin()) == buffer.end());
-    CHECK(adobe::transform(input, buffer.begin(), [](int x) { return x + 1; }) == buffer.end());
+    CHECK(adobe::transform(input, buffer.begin(), [](int x) -> int { return x + 1; }) ==
+          buffer.end());
     CHECK(buffer == std::array{2, 3, 4});
     CHECK(adobe::copy_n(input.begin(), 2, buffer.begin()) ==
           std::pair{input.begin() + 2, buffer.begin() + 2});
@@ -89,7 +93,7 @@ TEST_CASE("legacy range sets and partitions preserve output positions") {
     CHECK(adobe::includes(left, std::vector{3}));
     CHECK(adobe::merge(left, right, output.begin()) == output.end());
     std::vector<int> values{1, 2, 3, 4};
-    auto middle = adobe::stable_partition(values, [](int x) { return x % 2 == 0; });
+    auto middle = adobe::stable_partition(values, [](int x) -> bool { return x % 2 == 0; });
     CHECK(middle == values.begin() + 2);
     CHECK(values == std::vector{2, 4, 1, 3});
     CHECK(adobe::unique(values) == values.end());
@@ -111,7 +115,7 @@ TEST_CASE("legacy bound-value matching supports default and reversed predicates"
 }
 
 TEST_CASE("value iterators provide consistent const C++20 dereference") {
-    auto next = [](int x) { return x + 1; };
+    auto next = [](int x) -> int { return x + 1; };
     using iterator = adobe::value_iterator<int, decltype(next)>;
     static_assert(std::forward_iterator<iterator>);
     const iterator position{3, next};

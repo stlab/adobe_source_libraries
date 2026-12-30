@@ -6,11 +6,16 @@
 /**************************************************************************************************/
 
 #include <adobe/config.hpp>
+#include <adobe/istream.hpp>
 
+#include <boost/config.hpp>
+#include <cstdio>
+#include <exception>
 #include <filesystem>
 #include <fstream>
 #include <functional>
 #include <iostream>
+#include <iterator>
 #include <map>
 
 #include <boost/version.hpp>
@@ -18,7 +23,6 @@
 #include <adobe/adam.hpp>
 #include <adobe/adam_evaluate.hpp>
 #include <adobe/adam_parser.hpp>
-#include <adobe/algorithm/for_each.hpp>
 #include <adobe/any_regular.hpp>
 #include <adobe/array.hpp>
 #include <adobe/dictionary.hpp>
@@ -27,6 +31,8 @@
 #include <adobe/name.hpp>
 #include <adobe/unicode.hpp>
 #include <adobe/virtual_machine.hpp>
+#include <algorithm>
+#include <vector>
 
 /**************************************************************************************************/
 
@@ -35,7 +41,7 @@ using namespace std::placeholders;
 
 /**************************************************************************************************/
 
-typedef std::map<adobe::name_t, adobe::any_regular_t> cell_set_t;
+using cell_set_t = std::map<adobe::name_t, adobe::any_regular_t>;
 
 /**************************************************************************************************/
 
@@ -43,20 +49,19 @@ void simple_display(cell_set_t::value_type& cell_m, const adobe::any_regular_t& 
     cell_m.second = new_value;
 
     std::cout << "U \'" << cell_m.first.c_str() << "\' ==> " << adobe::begin_asl_cel
-              << cell_m.second << adobe::end_asl_cel << std::endl;
+              << cell_m.second << adobe::end_asl_cel << '\n';
 }
-
 
 /**************************************************************************************************/
 
 void stream_cell_state(const cell_set_t::value_type& cell) {
     std::cout << "   '" << cell.first.c_str() << "': " << adobe::begin_asl_cel << cell.second
-              << adobe::end_asl_cel << std::endl;
+              << adobe::end_asl_cel << '\n';
 }
 
 /**************************************************************************************************/
 
-adobe::dictionary_t parse_input_dictionary(const fs::path& input_path) {
+auto parse_input_dictionary(const fs::path& input_path) -> adobe::dictionary_t {
     const auto& path_str{input_path.native()};
     std::ifstream input_stream{path_str.c_str()};
     adobe::array_t token_stream;
@@ -64,7 +69,7 @@ adobe::dictionary_t parse_input_dictionary(const fs::path& input_path) {
 
     if (!adobe::expression_parser(input_stream, adobe::line_position_t("input_dictionary"))
              .is_expression(token_stream))
-        return adobe::dictionary_t();
+        return {};
 
     vm.evaluate(token_stream);
 
@@ -72,10 +77,10 @@ adobe::dictionary_t parse_input_dictionary(const fs::path& input_path) {
 
     vm.pop_back();
 
-    std::cout << "--" << std::endl
+    std::cout << "--" << '\n'
               << "Initializing sheet with the following input dictionary: " << adobe::begin_asl_cel
-              << result << adobe::end_asl_cel << std::endl
-              << "--" << std::endl;
+              << result << adobe::end_asl_cel << '\n'
+              << "--" << '\n';
 
     return result;
 }
@@ -83,19 +88,35 @@ adobe::dictionary_t parse_input_dictionary(const fs::path& input_path) {
 /**************************************************************************************************/
 
 struct sheet_tracker {
-    sheet_tracker(const fs::path& sheet_path, const fs::path& input_path)
-        : callbacks_m(adobe::bind_to_sheet(sheet_m)) {
+    // Sheet path precedes its input data
+    // path.
+    // NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
+    sheet_tracker(const fs::path& sheet_path, const fs::path& input_path) :
+        callbacks_m(adobe::bind_to_sheet(sheet_m)) {
         //  attach the VM to the sheet.
-        sheet_m.machine_m.set_variable_lookup(std::bind(&adobe::sheet_t::get, &sheet_m, _1));
+        sheet_m.machine_m.set_variable_lookup([ObjectPtr = &sheet_m](auto&& PH1) -> auto {
+            return ObjectPtr->get(std::forward<decltype(PH1)>(PH1));
+        });
 
         const auto& sheet_path_str{sheet_path.native()};
         std::ifstream sheet_stream{sheet_path_str.c_str()};
 
-        callbacks_m.add_cell_proc_m = std::bind(&sheet_tracker::add_cell_trap, std::ref(*this),
-                                                callbacks_m.add_cell_proc_m, _1, _2, _3, _4);
-        callbacks_m.add_interface_proc_m =
-            std::bind(&sheet_tracker::add_interface_trap, std::ref(*this),
-                      callbacks_m.add_interface_proc_m, _1, _2, _3, _4, _5, _6);
+        callbacks_m.add_cell_proc_m = [&capture0 = *this, capture1 = callbacks_m.add_cell_proc_m](
+                                          auto&& PH1, auto&& PH2, auto&& PH3, auto&& PH4,
+                                          auto&&...) -> auto {
+            capture0.add_cell_trap(
+                capture1, std::forward<decltype(PH1)>(PH1), std::forward<decltype(PH2)>(PH2),
+                std::forward<decltype(PH3)>(PH3), std::forward<decltype(PH4)>(PH4));
+        };
+        callbacks_m.add_interface_proc_m = [&capture0 = *this,
+                                            capture1 = callbacks_m.add_interface_proc_m](
+                                               auto&& PH1, auto&& PH2, auto&& PH3, auto&& PH4,
+                                               auto&& PH5, auto&& PH6, auto&&...) -> auto {
+            capture0.add_interface_trap(
+                capture1, std::forward<decltype(PH1)>(PH1), std::forward<decltype(PH2)>(PH2),
+                std::forward<decltype(PH3)>(PH3), std::forward<decltype(PH4)>(PH4),
+                std::forward<decltype(PH5)>(PH5), std::forward<decltype(PH6)>(PH6));
+        };
 
         if (!sheet_stream.is_open()) {
             std::cerr << "Could not open \"";
@@ -116,17 +137,20 @@ struct sheet_tracker {
 
     void loop();
 
+    sheet_tracker() = delete;
+    sheet_tracker(const sheet_tracker&) = delete;
+    auto operator=(const sheet_tracker&) -> sheet_tracker& = delete;
+
 private:
-    sheet_tracker();                                // unimplemented
-    sheet_tracker(const sheet_tracker&);            // unimplemented
-    sheet_tracker& operator=(const sheet_tracker&); // unimplemented
+    void add_cell_trap(const adobe::adam_callback_suite_t::add_cell_proc_t& original,
+                       adobe::adam_callback_suite_t::cell_type_t type,
+                       adobe::name_t cell_name,
+                       const adobe::line_position_t& position,
+                       const adobe::array_t& expr_or_init);
 
-    void add_cell_trap(adobe::adam_callback_suite_t::add_cell_proc_t original,
-                       adobe::adam_callback_suite_t::cell_type_t type, adobe::name_t cell_name,
-                       const adobe::line_position_t& position, const adobe::array_t& expr_or_init);
-
-    void add_interface_trap(adobe::adam_callback_suite_t::add_interface_proc_t original,
-                            adobe::name_t cell_name, bool linked,
+    void add_interface_trap(const adobe::adam_callback_suite_t::add_interface_proc_t& original,
+                            adobe::name_t cell_name,
+                            bool linked,
                             const adobe::line_position_t& position1,
                             const adobe::array_t& initializer,
                             const adobe::line_position_t& position2,
@@ -139,60 +163,61 @@ private:
 
 /**************************************************************************************************/
 
-adobe::name_t cell_type_to_name(adobe::adam_callback_suite_t::cell_type_t type) {
+auto cell_type_to_name(adobe::adam_callback_suite_t::cell_type_t type) -> adobe::name_t {
     using namespace adobe::literals;
 
     switch (type) {
-    case adobe::adam_callback_suite_t::input_k:
-        return "input"_name;
-        break;
-    case adobe::adam_callback_suite_t::output_k:
-        return "output"_name;
-        break;
-    case adobe::adam_callback_suite_t::constant_k:
-        return "constant"_name;
-        break;
-    case adobe::adam_callback_suite_t::logic_k:
-        return "logic"_name;
-        break;
-    case adobe::adam_callback_suite_t::invariant_k:
-        return "invariant"_name;
-        break;
-    default:
-        return "unknown"_name;
-        break;
+        case adobe::adam_callback_suite_t::input_k:
+            return "input"_name;
+            break;
+        case adobe::adam_callback_suite_t::output_k:
+            return "output"_name;
+            break;
+        case adobe::adam_callback_suite_t::constant_k:
+            return "constant"_name;
+            break;
+        case adobe::adam_callback_suite_t::logic_k:
+            return "logic"_name;
+            break;
+        case adobe::adam_callback_suite_t::invariant_k:
+            return "invariant"_name;
+            break;
+        default:
+            return "unknown"_name;
+            break;
     }
 }
 
 /**************************************************************************************************/
 
-void sheet_tracker::add_cell_trap(adobe::adam_callback_suite_t::add_cell_proc_t original,
+void sheet_tracker::add_cell_trap(const adobe::adam_callback_suite_t::add_cell_proc_t& original,
                                   adobe::adam_callback_suite_t::cell_type_t type,
-                                  adobe::name_t cell_name, const adobe::line_position_t& position,
+                                  adobe::name_t cell_name,
+                                  const adobe::line_position_t& position,
                                   const adobe::array_t& expr_or_init) {
     using namespace adobe::literals;
 
     original(type, cell_name, position, expr_or_init, std::string(), std::string());
 
-    std::cout << "A \'" << cell_name.c_str() << "\' (" << cell_type_to_name(type) << ")"
-              << std::endl;
+    std::cout << "A \'" << cell_name.c_str() << "\' (" << cell_type_to_name(type) << ")" << '\n';
 
-    if (cell_type_to_name(type) == "output"_name)
-        cell_set_m[cell_name] = adobe::any_regular_t();
+    if (cell_type_to_name(type) == "output"_name) cell_set_m[cell_name] = adobe::any_regular_t();
 }
 
 /**************************************************************************************************/
 
-void sheet_tracker::add_interface_trap(adobe::adam_callback_suite_t::add_interface_proc_t original,
-                                       adobe::name_t cell_name, bool linked,
-                                       const adobe::line_position_t& position1,
-                                       const adobe::array_t& initializer,
-                                       const adobe::line_position_t& position2,
-                                       const adobe::array_t& expression) {
+void sheet_tracker::add_interface_trap(
+    const adobe::adam_callback_suite_t::add_interface_proc_t& original,
+    adobe::name_t cell_name,
+    bool linked,
+    const adobe::line_position_t& position1,
+    const adobe::array_t& initializer,
+    const adobe::line_position_t& position2,
+    const adobe::array_t& expression) {
     original(cell_name, linked, position1, initializer, position2, expression, std::string(),
              std::string());
 
-    std::cout << "A \'" << cell_name.c_str() << "\' (interface)" << std::endl;
+    std::cout << "A \'" << cell_name.c_str() << "\' (interface)" << '\n';
 
     cell_set_m[cell_name] = adobe::any_regular_t();
 }
@@ -208,29 +233,28 @@ void sheet_tracker::loop() {
     new_value_buffer.resize(1);
 
     sheet_m.update();
-    for (cell_set_t::iterator iter = cell_set_m.begin(), end = cell_set_m.end(); iter != end;
-         ++iter) {
-        sheet_m.monitor_value(iter->first, std::bind(&simple_display, std::ref(*iter), _1));
+    for (auto& iter : cell_set_m) {
+        sheet_m.monitor_value(iter.first, [&capture0 = iter](auto&& PH1) -> auto {
+            simple_display(capture0, std::forward<decltype(PH1)>(PH1));
+        });
     }
 
     while (true) {
-        std::cout << "--" << std::endl;
+        std::cout << "--" << '\n';
 
         sheet_m.update();
 
-        std::cout << "sheet:" << std::endl;
-        adobe::for_each(cell_set_m, stream_cell_state);
+        std::cout << "sheet:" << '\n';
+        std::ranges::for_each(cell_set_m, stream_cell_state);
         std::cout << "Enter in the name of a cell for which you would like to change the value: ";
         std::cin.getline(&cell_name_buffer[0], 1024);
 
-        if (cell_name_buffer[0] == 0)
-            break;
+        if (cell_name_buffer[0] == 0) break;
 
         std::cout << "Enter in the new value for cell \'" << &cell_name_buffer[0] << "\': ";
         std::cin.getline(&new_value_buffer[0], 1024);
 
-        if (new_value_buffer[0] == 0)
-            break;
+        if (new_value_buffer[0] == 0) break;
 
         adobe::any_regular_t new_value(
             sheet_m.inspect(adobe::parse_adam_expression(&new_value_buffer[0])));
@@ -238,7 +262,7 @@ void sheet_tracker::loop() {
         adobe::name_t cell(&cell_name_buffer[0]);
 
         std::cout << "Setting cell " << cell << " to " << adobe::begin_asl_cel << new_value
-                  << adobe::end_asl_cel << std::endl;
+                  << adobe::end_asl_cel << '\n';
 
         sheet_m.set(cell, new_value);
     }
@@ -246,15 +270,15 @@ void sheet_tracker::loop() {
 
 /**************************************************************************************************/
 
-int main(int argc, char* argv[]) {
+auto main(int argc, char* argv[]) -> int try {
     try {
-        std::cout << "Adobe Adam Tutorial" << std::endl;
-        std::cout << "Compiler: " << BOOST_COMPILER << std::endl;
+        std::cout << "Adobe Adam Tutorial" << '\n';
+        std::cout << "Compiler: " << BOOST_COMPILER << '\n';
         std::cout << "     ASL: v" << ADOBE_VERSION_MAJOR << "." << ADOBE_VERSION_MINOR << "."
-                  << ADOBE_VERSION_SUBMINOR << std::endl;
+                  << ADOBE_VERSION_SUBMINOR << '\n';
         std::cout << "   Boost: v" << BOOST_VERSION / 100000 << "." << BOOST_VERSION / 100 % 1000
-                  << "." << BOOST_VERSION % 100 << std::endl;
-        std::cout << "--" << std::endl;
+                  << "." << BOOST_VERSION % 100 << '\n';
+        std::cout << "--" << '\n';
 
         std::string sheet_pathname(argc > 1 ? (argv[1]) : ("default.adm"));
         fs::path sheet_filepath(sheet_pathname.c_str());
@@ -268,5 +292,12 @@ int main(int argc, char* argv[]) {
         std::cerr << "Unknown Exception\n";
     }
 
-    std::cout << "Bye!" << std::endl;
+    std::cout << "Bye!" << '\n';
+    return 0;
+} catch (const std::exception& error) {
+    (void)std::fprintf(stderr, "Exception: %s\n", error.what());
+    return 1;
+} catch (...) {
+    (void)std::fputs("Unknown exception\n", stderr);
+    return 1;
 }

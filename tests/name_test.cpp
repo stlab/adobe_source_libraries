@@ -5,6 +5,7 @@
 */
 /**************************************************************************************************/
 
+#include <cstring>
 #include <functional>
 #include <type_traits>
 
@@ -27,10 +28,10 @@ TEST_CASE("name_test") {
     adobe::check_regular(simple);
 
     // operator<
-    adobe::check_less_than_comparable(cases, simple, test, std::less<adobe::name_t>());
+    adobe::check_less_than_comparable(cases, simple, test, std::less<>());
 
     // operator>
-    adobe::check_less_than_comparable(test, simple, cases, std::greater<adobe::name_t>());
+    adobe::check_less_than_comparable(test, simple, cases, std::greater<>());
 
     // operator !, bool
     adobe::check_null(test);
@@ -39,5 +40,5 @@ TEST_CASE("name_test") {
     CHECK_EQ(std::strcmp(simple.c_str(), "simple"), 0);
 
     // is_standard_layout
-    CHECK_EQ(std::is_standard_layout<adobe::name_t>::value, true);
+    CHECK_EQ(std::is_standard_layout_v<adobe::name_t>, true);
 }

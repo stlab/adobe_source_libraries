@@ -6,18 +6,21 @@
 /**************************************************************************************************/
 
 #include <adobe/algorithm/copy.hpp>
+#include <adobe/algorithm/identity_element.hpp>
 #include <adobe/algorithm/iota.hpp>
 #include <adobe/algorithm/other_of.hpp>
 #include <adobe/algorithm/reduce.hpp>
 #include <adobe/algorithm/rotate.hpp>
+#include <adobe/iterator/type_functions.hpp>
 #include <adobe/iterator/value_iterator.hpp>
-
 
 #include <boost/next_prior.hpp>
 
 #include <doctest/doctest.h>
 
+#include <functional>
 #include <iostream>
+#include <iterator>
 #include <utility>
 #include <vector>
 
@@ -29,11 +32,12 @@ namespace {
 
 template <typename I> // I models ForwardIterator
 struct combine_ranges {
-    typedef std::pair<I, I> second_argument_type;
-    typedef std::pair<I, I> first_argument_type;
-    typedef std::pair<I, I> result_type;
+    using second_argument_type = std::pair<I, I>;
+    using first_argument_type = std::pair<I, I>;
+    using result_type = std::pair<I, I>;
 
-    result_type operator()(const first_argument_type& x, const second_argument_type& y) const {
+    auto operator()(const first_argument_type& x, const second_argument_type& y) const
+        -> result_type {
         std::cout << "merging ( ";
         std::copy(x.first, x.second, std::ostream_iterator<ADOBE_VALUE_TYPE(I)>(std::cout, " "));
         std::cout << ") and ( ";
@@ -45,7 +49,7 @@ struct combine_ranges {
 
         std::copy(result.first, result.second,
                   std::ostream_iterator<ADOBE_VALUE_TYPE(I)>(std::cout, " "));
-        std::cout << ")" << std::endl;
+        std::cout << ")" << '\n';
 
         return result;
     }
@@ -55,11 +59,12 @@ struct combine_ranges {
 
 template <typename T>
 struct myplus {
-    typedef T second_argument_type;
-    typedef T first_argument_type;
-    typedef T result_type;
+    using second_argument_type = T;
+    using first_argument_type = T;
+    using result_type = T;
 
-    result_type operator()(const first_argument_type& x, const second_argument_type& y) const {
+    auto operator()(const first_argument_type& x, const second_argument_type& y) const
+        -> result_type {
         result_type result(x + y);
 
         std::cout << x << " + " << y << " = " << result << std::endl;
@@ -80,9 +85,9 @@ namespace adobe {
 
 template <typename T>
 struct identity_element<myplus<T>> {
-    typedef T result_type;
+    using result_type = T;
 
-    result_type operator()() const { return T(0); }
+    auto operator()() const -> result_type { return T(0); }
 };
 
 /**************************************************************************************************/
@@ -100,9 +105,10 @@ template <typename I, // I models ForwardIterator
 struct partition_trivial {
     P p;
 
+    partition_trivial() = default;
     partition_trivial(const P& x) : p(x) {}
 
-    std::pair<I, I> operator()(I i) const {
+    auto operator()(const I& i) const -> std::pair<I, I> {
         if (p(*i))
             return std::make_pair(i, i);
         else
@@ -115,9 +121,11 @@ struct partition_trivial {
 template <typename I, // I models ForwardIterator
           typename P>
 // P models UnaryPredicate
-I stable_partition_inplace_iterative(I f, I l, P p) {
-    typedef partition_trivial<I, P> fun_t;
-    typedef typename adobe::value_iterator<I, fun_t> val_iter;
+// Standard [first, last) ordering.
+// NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
+auto stable_partition_inplace_iterative(const I& f, const I& l, P p) -> I {
+    using fun_t = partition_trivial<I, P>;
+    using val_iter = typename adobe::value_iterator<I, fun_t>;
 
     fun_t fun(p);
 
@@ -138,9 +146,9 @@ I stable_partition_inplace_iterative(I f, I l, P p) {
 
 template <typename T>
 struct is_odd {
-    typedef bool result_type;
+    using result_type = bool;
 
-    bool operator()(const T& x) const { return x & 1; }
+    auto operator()(const T& x) const -> bool { return x % 2 != 0; }
 };
 
 /**************************************************************************************************/
@@ -151,7 +159,7 @@ TEST_CASE("balanced reduction stably partitions odd and even values") {
     adobe::iota(set.begin(), set.end(), 1);
 
     adobe::copy(set, std::ostream_iterator<int>(std::cout, " "));
-    std::cout << std::endl;
+    std::cout << '\n';
 
     const auto middle = stable_partition_inplace_iterative(set.begin(), set.end(), is_odd<int>());
     CHECK(std::distance(set.begin(), middle) == 10);
@@ -160,7 +168,7 @@ TEST_CASE("balanced reduction stably partitions odd and even values") {
 
     adobe::copy(set, std::ostream_iterator<int>(std::cout, " "));
 
-    std::cout << std::endl;
+    std::cout << '\n';
 }
 
 /**************************************************************************************************/
@@ -171,12 +179,18 @@ TEST_CASE("balanced reduction applies standard and custom operations") {
     adobe::iota(set.begin(), set.end(), 1);
 
     adobe::copy(set, std::ostream_iterator<double>(std::cout, " "));
-    std::cout << std::endl;
+    std::cout << '\n';
 
     // just to test std::plus
+    // Identity deduction requires a typed
+    // functor.
+    // NOLINTNEXTLINE(modernize-use-transparent-functors)
     CHECK(adobe::reduce_balanced(set.begin(), set.end(), std::plus<double>()) == 210);
 
     // just to test std::multiplies
+    // Identity deduction requires a typed
+    // functor.
+    // NOLINTNEXTLINE(modernize-use-transparent-functors)
     CHECK(adobe::reduce_balanced(set.begin(), set.end(), std::multiplies<double>()) ==
           doctest::Approx(2432902008176640000.0));
 

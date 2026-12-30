@@ -6,9 +6,12 @@
 /**************************************************************************************************/
 
 #include <adobe/functional.hpp> // file be tested included first
+#include <adobe/functional/operator.hpp>
 
 // boost
+#include <cstdint>
 #include <doctest/doctest.h>
+#include <tuple>
 
 /**************************************************************************************************/
 
@@ -24,17 +27,17 @@ namespace {
 
 /// An enumeration of member function qualifiers as bit fields to identify or mask an
 /// overload.
-enum member_function_qualifiers {
+enum member_function_qualifiers : std::uint8_t {
     _none = 0,
-    _const_lvalue = 1 << 0,
-    _lvalue = 1 << 1,
-    _rvalue = 1 << 2,
-    _all = _const_lvalue | _lvalue | _rvalue,
+    _const_lvalue = 1U << 0U,
+    _lvalue = 1U << 1U,
+    _rvalue = 1U << 2U,
+    _all = static_cast<unsigned int>(_const_lvalue) | static_cast<unsigned int>(_lvalue) |
+        static_cast<unsigned int>(_rvalue),
     _all_xor_lvalue = _all ^ _lvalue,
     _all_xor_const_lvalue = _all ^ _const_lvalue,
     _all_xor_rvalue = _all ^ _rvalue
 };
-
 
 /// An overload of a binary function that returns a tuple of its arguments and the qualifiers used.
 /// Only the members specified by the noexcept_qualifier mask are noexcept.
@@ -62,7 +65,6 @@ TEST_CASE("logical_xor compares the truth values of its arguments") {
 }
 
 TEST_CASE("functional_transpose") {
-
     // Test that the transpose functional object correctly transposes the arguments of a binary
     // function. It also tests that the correct overload is selected and that the noexcept
     // qualifier is correctly propagated.

@@ -5,11 +5,11 @@
 */
 /**************************************************************************************************/
 
-
 #ifndef ADOBE_ANY_REGULAR_HPP
 #define ADOBE_ANY_REGULAR_HPP
 
 #include <adobe/config.hpp>
+#include <array>
 
 #include <adobe/any_regular_fwd.hpp>
 
@@ -43,7 +43,6 @@ namespace adobe {
 \defgroup any_regular any_regular_t
 */
 
-
 /*!
 \fn const typename promote<T>::type& adobe::any_regular_t::cast() const
 
@@ -68,7 +67,6 @@ instance value.
 type.
 */
 
-
 /*!
 \fn const std::type_info& any_regular_t::type_info() const
 
@@ -76,19 +74,18 @@ type.
     The information returned by <code>typeid()</code> for the instance value.
 */
 
-
 /**************************************************************************************************/
 
 namespace implementation {
 
-enum { vtable_version = 2 };
+inline constexpr std::uintptr_t vtable_version = 2;
 
 /**************************************************************************************************/
 
 struct any_regular_interface_t;
 
 struct vtable_t {
-    typedef any_regular_interface_t interface_type;
+    using interface_type = any_regular_interface_t;
 
     std::uintptr_t version;
     void (*destruct)(const interface_type&);
@@ -117,18 +114,22 @@ static_assert(sizeof(pad_vtable_t) == sizeof(double));
 /**************************************************************************************************/
 
 struct any_regular_interface_t {
-    typedef any_regular_interface_t interface_type;
+    using interface_type = any_regular_interface_t;
 
     any_regular_interface_t(const vtable_t& x) { object_m.vtable_m = &x; }
 
     pad_vtable_t object_m;
 
     void destruct() const { return object_m.vtable_m->destruct(*this); }
-    const std::type_info& type_info() const { return object_m.vtable_m->type_info(*this); }
-    interface_type* clone(void* x) const { return object_m.vtable_m->clone(*this, x); }
-    interface_type* move_clone(void* x) { return object_m.vtable_m->move_clone(*this, x); }
+    [[nodiscard]] auto type_info() const -> const std::type_info& {
+        return object_m.vtable_m->type_info(*this);
+    }
+    auto clone(void* x) const -> interface_type* { return object_m.vtable_m->clone(*this, x); }
+    auto move_clone(void* x) -> interface_type* { return object_m.vtable_m->move_clone(*this, x); }
     void assign(const interface_type& x) { object_m.vtable_m->assign(*this, x); }
-    bool equals(const interface_type& x) const { return object_m.vtable_m->equals(*this, x); }
+    [[nodiscard]] auto equals(const interface_type& x) const -> bool {
+        return object_m.vtable_m->equals(*this, x);
+    }
     void exchange(interface_type& x) { object_m.vtable_m->exchange(*this, x); }
     void serialize(std::ostream& s) const { object_m.vtable_m->serialize(*this, s); }
 };
@@ -137,7 +138,7 @@ struct any_regular_interface_t {
 
 template <typename T> // T models Regular
 struct any_regular_model_local : any_regular_interface_t, boost::noncopyable {
-    typedef any_regular_interface_t interface_type;
+    using interface_type = any_regular_interface_t;
 
     T object_m;
 
@@ -147,23 +148,23 @@ struct any_regular_model_local : any_regular_interface_t, boost::noncopyable {
 
     explicit any_regular_model_local(T x) : interface_type(vtable_s), object_m(std::move(x)) {}
 
-    static const any_regular_model_local& self(const interface_type& x) {
+    static auto self(const interface_type& x) -> const any_regular_model_local& {
         return static_cast<const any_regular_model_local&>(x);
     }
 
-    static any_regular_model_local& self(interface_type& x) {
+    static auto self(interface_type& x) -> any_regular_model_local& {
         return static_cast<any_regular_model_local&>(x);
     }
 
-    static const std::type_info& type_info(const interface_type&) { return typeid(T); }
+    static auto type_info(const interface_type&) -> const std::type_info& { return typeid(T); }
 
     static void destruct(const interface_type& x) { self(x).~any_regular_model_local(); }
 
-    static interface_type* clone(const interface_type& x, void* storage) {
+    static auto clone(const interface_type& x, void* storage) -> interface_type* {
         return ::new (storage) any_regular_model_local(self(x).object_m);
     }
 
-    static interface_type* move_clone(interface_type& x, void* storage) {
+    static auto move_clone(interface_type& x, void* storage) -> interface_type* {
         return ::new (storage) any_regular_model_local(std::move(self(x).object_m));
     }
 
@@ -171,7 +172,7 @@ struct any_regular_model_local : any_regular_interface_t, boost::noncopyable {
         self(x).object_m = self(y).object_m;
     }
 
-    static bool equals(const interface_type& x, const interface_type& y) {
+    static auto equals(const interface_type& x, const interface_type& y) -> bool {
         return self(x).object_m == self(y).object_m;
     }
 
@@ -181,40 +182,40 @@ struct any_regular_model_local : any_regular_interface_t, boost::noncopyable {
 
     static void serialize(const interface_type& x, std::ostream& s) { s << format(self(x).get()); }
 
-    const T& get() const { return object_m; }
-    T& get() { return object_m; }
+    [[nodiscard]] auto get() const -> const T& { return object_m; }
+    auto get() -> T& { return object_m; }
 };
 
 static_assert(sizeof(any_regular_model_local<double>) == 16);
 
 template <typename T>
 const vtable_t any_regular_model_local<T>::vtable_s = {
-    vtable_version,
-    &any_regular_model_local::destruct,
-    &any_regular_model_local::type_info,
-    &any_regular_model_local::clone,
-    &any_regular_model_local::move_clone,
-    &any_regular_model_local::assign,
-    &any_regular_model_local::equals,
-    &any_regular_model_local::exchange,
-    &any_regular_model_local::serialize,
+    .version = vtable_version,
+    .destruct = &any_regular_model_local::destruct,
+    .type_info = &any_regular_model_local::type_info,
+    .clone = &any_regular_model_local::clone,
+    .move_clone = &any_regular_model_local::move_clone,
+    .assign = &any_regular_model_local::assign,
+    .equals = &any_regular_model_local::equals,
+    .exchange = &any_regular_model_local::exchange,
+    .serialize = &any_regular_model_local::serialize,
 };
 
 template <typename T> // T models Regular
 struct any_regular_model_remote : any_regular_interface_t, boost::noncopyable {
     BOOST_CLASS_REQUIRE(T, adobe, RegularConcept);
 
-    typedef any_regular_interface_t interface_type;
+    using interface_type = any_regular_interface_t;
 
     struct object_t;
-    typedef capture_allocator<object_t> allocator_type;
+    using allocator_type = capture_allocator<object_t>;
 
     struct object_t : boost::noncopyable {
         aligned_storage<allocator_type> alloc_m;
         T data_m;
     };
 
-    static object_t* new_move(T& x) {
+    static auto new_move(T& x) -> object_t* {
         allocator_type a;
         object_t* result = a.allocate(1);
         adobe::construct_at(&result->alloc_m, aligned_storage<allocator_type>(a));
@@ -228,9 +229,9 @@ struct any_regular_model_remote : any_regular_interface_t, boost::noncopyable {
 
     explicit any_regular_model_remote(T x) : interface_type(vtable_s), object_ptr_m(new_move(x)) {}
 
-    any_regular_model_remote(any_regular_model_remote&& x) noexcept
-        : interface_type(vtable_s), object_ptr_m(x.object_ptr_m) {
-        x.object_ptr_m = 0;
+    any_regular_model_remote(any_regular_model_remote&& x) noexcept :
+        interface_type(vtable_s), object_ptr_m(x.object_ptr_m) {
+        x.object_ptr_m = nullptr;
     }
 
     ~any_regular_model_remote() {
@@ -242,23 +243,23 @@ struct any_regular_model_remote : any_regular_interface_t, boost::noncopyable {
         }
     }
 
-    static const any_regular_model_remote& self(const interface_type& x) {
+    static auto self(const interface_type& x) -> const any_regular_model_remote& {
         return static_cast<const any_regular_model_remote&>(x);
     }
 
-    static any_regular_model_remote& self(interface_type& x) {
+    static auto self(interface_type& x) -> any_regular_model_remote& {
         return static_cast<any_regular_model_remote&>(x);
     }
 
-    static const std::type_info& type_info(const interface_type&) { return typeid(T); }
+    static auto type_info(const interface_type&) -> const std::type_info& { return typeid(T); }
 
     static void destruct(const interface_type& x) { return self(x).~any_regular_model_remote(); }
 
-    static interface_type* clone(const interface_type& x, void* storage) {
+    static auto clone(const interface_type& x, void* storage) -> interface_type* {
         return ::new (storage) any_regular_model_remote(self(x).get());
     }
 
-    static interface_type* move_clone(interface_type& x, void* storage) {
+    static auto move_clone(interface_type& x, void* storage) -> interface_type* {
         return ::new (storage) any_regular_model_remote(std::move(self(x)));
     }
 
@@ -266,7 +267,7 @@ struct any_regular_model_remote : any_regular_interface_t, boost::noncopyable {
         self(x).get() = self(y).get();
     }
 
-    static bool equals(const interface_type& x, const interface_type& y) {
+    static auto equals(const interface_type& x, const interface_type& y) -> bool {
         return self(x).get() == self(y).get();
     }
 
@@ -276,23 +277,23 @@ struct any_regular_model_remote : any_regular_interface_t, boost::noncopyable {
 
     static void serialize(const interface_type& x, std::ostream& s) { s << format(self(x).get()); }
 
-    const T& get() const { return object_ptr_m->data_m; }
-    T& get() { return object_ptr_m->data_m; }
+    [[nodiscard]] auto get() const -> const T& { return object_ptr_m->data_m; }
+    auto get() -> T& { return object_ptr_m->data_m; }
 };
 
 static_assert(sizeof(any_regular_model_remote<double>) <= 16);
 
 template <typename T>
 const vtable_t any_regular_model_remote<T>::vtable_s = {
-    vtable_version,
-    &any_regular_model_remote::destruct,
-    &any_regular_model_remote::type_info,
-    &any_regular_model_remote::clone,
-    &any_regular_model_remote::move_clone,
-    &any_regular_model_remote::assign,
-    &any_regular_model_remote::equals,
-    &any_regular_model_remote::exchange,
-    &any_regular_model_remote::serialize,
+    .version = vtable_version,
+    .destruct = &any_regular_model_remote::destruct,
+    .type_info = &any_regular_model_remote::type_info,
+    .clone = &any_regular_model_remote::clone,
+    .move_clone = &any_regular_model_remote::move_clone,
+    .assign = &any_regular_model_remote::assign,
+    .equals = &any_regular_model_remote::equals,
+    .exchange = &any_regular_model_remote::exchange,
+    .serialize = &any_regular_model_remote::serialize,
 };
 
 /**************************************************************************************************/
@@ -354,35 +355,34 @@ stored without a free store allocation.
 */
 
 class any_regular_t : boost::equality_comparable<any_regular_t, any_regular_t> {
-    typedef implementation::any_regular_interface_t interface_type;
-    typedef double storage_t[2];
+    using interface_type = implementation::any_regular_interface_t;
+    using storage_t = std::array<double, 2>;
 
 #ifndef ADOBE_NO_DOCUMENTATION
 
     template <typename T>
     struct traits {
-        typedef typename promote<T>::type promote_type;
+        using promote_type = typename promote<T>::type;
         BOOST_CLASS_REQUIRE(promote_type, adobe, RegularConcept);
 
-        typedef promote_type& reference_type;
-        typedef const promote_type& const_reference_type;
+        using reference_type = promote_type&;
+        using const_reference_type = const promote_type&;
 
-        typedef implementation::any_regular_model_local<promote_type> regular_model_local_type;
-        typedef implementation::any_regular_model_remote<promote_type> regular_model_remote_type;
+        using regular_model_local_type = implementation::any_regular_model_local<promote_type>;
+        using regular_model_remote_type = implementation::any_regular_model_remote<promote_type>;
 
-        typedef boost::mpl::bool_<(sizeof(regular_model_local_type) <= sizeof(storage_t)) &&
-                                  std::is_nothrow_move_constructible<promote_type>::value>
-            use_local_type;
+        using use_local_type =
+            boost::mpl::bool_<(sizeof(regular_model_local_type) <= sizeof(storage_t)) &&
+                              std::is_nothrow_move_constructible_v<promote_type>>;
 
-        typedef typename boost::mpl::if_<use_local_type, regular_model_local_type,
-                                         regular_model_remote_type>::type model_type;
+        using model_type = typename boost::mpl::
+            if_<use_local_type, regular_model_local_type, regular_model_remote_type>::type;
 
-        typedef
-            typename boost::mpl::if_c<std::is_same<promote_type, T>::value, reference_type, T>::type
-                result_type;
+        using result_type =
+            typename boost::mpl::if_c<std::is_same_v<promote_type, T>, reference_type, T>::type;
 
-        typedef typename boost::mpl::if_c<std::is_same<promote_type, T>::value,
-                                          const_reference_type, T>::type const_result_type;
+        using const_result_type = typename boost::mpl::
+            if_c<std::is_same_v<promote_type, T>, const_reference_type, T>::type;
     };
 
     template <typename T>
@@ -405,7 +405,7 @@ public:
 
     any_regular_t(any_regular_t&& x) noexcept { x.object().move_clone(storage()); }
 
-    any_regular_t& operator=(any_regular_t x) {
+    auto operator=(any_regular_t x) -> any_regular_t& {
         object().destruct();
         x.object().move_clone(storage());
         return *this;
@@ -442,15 +442,16 @@ public:
     */
 
     template <typename T>
-    bool cast(T& x) const {
-        if (type_info() != typeid(typename promote<T>::type))
-            return false;
+    auto cast(T& x) const -> bool {
+        if (type_info() != typeid(typename promote<T>::type)) return false;
         x = cast<T>();
         return true;
     }
 
     template <typename T>
-    typename traits<T>::const_result_type cast() const {
+    [[nodiscard]] [[nodiscard]] [[nodiscard]] [[nodiscard]] [[nodiscard]] [[nodiscard]]
+    [[nodiscard]] [[nodiscard]] [[nodiscard]] auto
+        cast() const -> typename traits<T>::const_result_type {
         return helper<T>::cast(*this);
     }
 
@@ -464,7 +465,7 @@ public:
     */
 
     template <typename T>
-    typename traits<T>::result_type cast() {
+    auto cast() -> typename traits<T>::result_type {
         return helper<T>::cast(*this);
     }
 
@@ -482,13 +483,13 @@ public:
     */
 
     template <typename T>
-    any_regular_t& assign(T x) {
+    auto assign(T x) -> any_regular_t& {
         object().destruct();
         ::new (storage()) typename traits<T>::model_type(std::move(x));
         return *this;
     }
 
-    any_regular_t& assign(any_regular_t x) {
+    auto assign(any_regular_t x) -> any_regular_t& {
         object().destruct();
         x.object().move_clone(storage());
         return *this;
@@ -503,7 +504,7 @@ public:
         The information returned by <code>adobe::type_info<T>()</code> for the stored value.
     */
 
-    const std::type_info& type_info() const { return object().type_info(); }
+    [[nodiscard]] auto type_info() const -> const std::type_info& { return object().type_info(); }
 
     /*!
     \brief Function object used in binding for instance value access.
@@ -511,14 +512,15 @@ public:
 
     /*!@}*/
 
-
     template <typename T>
     struct transform {
-        typedef typename traits<T>::promote_type result_type;
+        using result_type = typename traits<T>::promote_type;
 
-        typename traits<T>::result_type operator()(any_regular_t& x) const { return x.cast<T>(); }
+        auto operator()(any_regular_t& x) const -> typename traits<T>::result_type {
+            return x.cast<T>();
+        }
 
-        typename traits<T>::const_result_type operator()(const any_regular_t& x) const {
+        auto operator()(const any_regular_t& x) const -> typename traits<T>::const_result_type {
             return x.cast<T>();
         }
     };
@@ -537,24 +539,27 @@ public:
         const any_regular_t& p_m;
     };
 
-    friend std::ostream& operator<<(std::ostream& out, const explicit_const_any_regular_t& value) {
+    friend auto operator<<(std::ostream& out, const explicit_const_any_regular_t& value)
+        -> std::ostream& {
         value.p_m.object().serialize(out);
 
         return out;
     }
 #endif
 
-    friend bool operator==(const any_regular_t& x, const any_regular_t& y);
-    friend void swap(any_regular_t& x, any_regular_t& y);
+    friend auto operator==(const any_regular_t& x, const any_regular_t& y) -> bool;
+    friend void swap(any_regular_t& x, any_regular_t& y) noexcept(false);
 
 private:
     any_regular_t(interface_type&& x) noexcept { x.move_clone(storage()); }
 
-    interface_type& object() { return *static_cast<interface_type*>(storage()); }
-    const interface_type& object() const { return *static_cast<const interface_type*>(storage()); }
+    auto object() -> interface_type& { return *static_cast<interface_type*>(storage()); }
+    [[nodiscard]] auto object() const -> const interface_type& {
+        return *static_cast<const interface_type*>(storage());
+    }
 
-    void* storage() { return &data_m; }
-    const void* storage() const { return &data_m; }
+    auto storage() -> void* { return &data_m; }
+    [[nodiscard]] auto storage() const -> const void* { return &data_m; }
 
     storage_t data_m;
 
@@ -564,7 +569,7 @@ private:
     friend struct adobe::runtime_cast_t;
 
     template <typename T>
-    T* ptr_cast() {
+    auto ptr_cast() -> T* {
         return helper<T>::ptr_cast(*this);
     }
 
@@ -575,11 +580,13 @@ private:
 
 static_assert(sizeof(any_regular_t) == 16);
 
-inline bool operator==(const any_regular_t& x, const any_regular_t& y) {
+inline auto operator==(const any_regular_t& x, const any_regular_t& y) -> bool {
     return (x.type_info() == y.type_info()) && x.object().equals(y.object());
 }
 
-inline void swap(any_regular_t& x, any_regular_t& y) {
+// A held value's swap can throw.
+// NOLINTNEXTLINE(bugprone-unsafe-to-allow-exceptions)
+inline void swap(any_regular_t& x, any_regular_t& y) noexcept(false) {
     any_regular_t::interface_type& a(x.object());
     any_regular_t::interface_type& b(y.object());
 
@@ -589,7 +596,11 @@ inline void swap(any_regular_t& x, any_regular_t& y) {
     }
 
     // x->tmp
+    // Select the type-erased move constructor.
+    // NOLINTNEXTLINE(performance-move-const-arg)
     any_regular_t tmp = std::move(a);
+    // Destroy the moved-from held object.
+    // NOLINTNEXTLINE(bugprone-use-after-move)
     a.destruct();
 
     // y->x
@@ -608,14 +619,13 @@ inline void swap(any_regular_t& x, any_regular_t& y) {
 
 template <typename T>
 struct any_regular_t::helper {
-    static inline T* ptr_cast(any_regular_t& r) {
-        if (r.type_info() != typeid(T))
-            return 0;
+    static inline auto ptr_cast(any_regular_t& r) -> T* {
+        if (r.type_info() != typeid(T)) return nullptr;
         return &reinterpret_cast<typename traits<T>::model_type&>(r.object()).get();
     }
 
-    static inline typename traits<T>::const_result_type cast(const any_regular_t& r) {
-        typedef typename traits<T>::promote_type promote_type;
+    static inline auto cast(const any_regular_t& r) -> typename traits<T>::const_result_type {
+        using promote_type = typename traits<T>::promote_type;
 
         if (r.type_info() != typeid(promote_type))
             throw bad_cast(r.type_info(), typeid(promote_type));
@@ -623,8 +633,8 @@ struct any_regular_t::helper {
             reinterpret_cast<const typename traits<T>::model_type&>(r.object()).get());
     }
 
-    static inline typename traits<T>::result_type cast(any_regular_t& r) {
-        typedef typename traits<T>::promote_type promote_type;
+    static inline auto cast(any_regular_t& r) -> typename traits<T>::result_type {
+        using promote_type = typename traits<T>::promote_type;
 
         if (r.type_info() != typeid(promote_type))
             throw bad_cast(r.type_info(), typeid(promote_type));
@@ -632,8 +642,8 @@ struct any_regular_t::helper {
             reinterpret_cast<typename traits<T>::model_type&>(r.object()).get());
     }
 
-    static inline any_regular_t& assign(any_regular_t& r, const T& x) {
-        typedef typename promote<T>::type promote_type;
+    static inline auto assign(any_regular_t& r, const T& x) -> any_regular_t& {
+        using promote_type = typename promote<T>::type;
 
         if (r.type_info() == typeid(promote_type))
             r.cast<promote_type>() = static_cast<promote_type>(x);
@@ -649,11 +659,13 @@ struct any_regular_t::helper {
 
 template <>
 struct any_regular_t::helper<any_regular_t> {
-    static inline any_regular_t* ptr_cast(any_regular_t& r) { return &r; }
+    static inline auto ptr_cast(any_regular_t& r) -> any_regular_t* { return &r; }
 
-    static inline const any_regular_t& cast(const any_regular_t& r) { return r; }
+    // Casts borrow the supplied value.
+    // NOLINTNEXTLINE(bugprone-return-const-ref-from-parameter)
+    static inline auto cast(const any_regular_t& r) -> const any_regular_t& { return r; }
 
-    static inline any_regular_t& cast(any_regular_t& r) { return r; }
+    static inline auto cast(any_regular_t& r) -> any_regular_t& { return r; }
 };
 
 #endif
@@ -670,7 +682,7 @@ struct any_regular_t::helper<any_regular_t> {
     \related adobe::version_1::any_regular_t
 */
 
-inline bool empty(const any_regular_t& x) { return x.type_info() == typeid(empty_t); }
+inline auto empty(const any_regular_t& x) -> bool { return x.type_info() == typeid(empty_t); }
 
 /**************************************************************************************************/
 
@@ -682,7 +694,7 @@ inline bool empty(const any_regular_t& x) { return x.type_info() == typeid(empty
 
 template <typename R>
 struct runtime_cast_t<R, const any_regular_t> {
-    R operator()(const any_regular_t& x) const {
+    auto operator()(const any_regular_t& x) const -> R {
         using result_type = std::remove_const_t<std::remove_reference_t<R>>;
 
         static_assert(std::is_reference_v<R>);
@@ -698,13 +710,13 @@ struct runtime_cast_t<R, const any_regular_t> {
 
 template <typename R>
 struct runtime_cast_t<R, any_regular_t> {
-    R operator()(any_regular_t& x) const {
+    auto operator()(any_regular_t& x) const -> R {
         using result_type = std::remove_reference_t<R>;
 
         static_assert(std::is_reference_v<R>);
 
         /* There is no auto-promotion through the new interface. Soon promotion will be disabled. */
-        static_assert(std::is_same<typename promote<result_type>::type, result_type>::value);
+        static_assert(std::is_same_v<typename promote<result_type>::type, result_type>);
 
         return x.cast<result_type>();
     }
@@ -714,13 +726,13 @@ struct runtime_cast_t<R, any_regular_t> {
 
 template <typename R>
 struct runtime_cast_t<R, any_regular_t*> {
-    R operator()(any_regular_t* x) const {
+    auto operator()(any_regular_t* x) const -> R {
         using result_type = std::remove_pointer_t<R>;
 
         static_assert(std::is_pointer_v<R>);
 
         /* There is no auto-promotion through the new interface. Soon promotion will be disabled. */
-        static_assert(std::is_same<typename promote<result_type>::type, result_type>::value);
+        static_assert(std::is_same_v<typename promote<result_type>::type, result_type>);
 
         return x->ptr_cast<result_type>();
     }
@@ -730,7 +742,7 @@ struct runtime_cast_t<R, any_regular_t*> {
 
 template <typename R>
 struct runtime_cast_t<R, const any_regular_t*> {
-    R operator()(const any_regular_t* x) const {
+    auto operator()(const any_regular_t* x) const -> R {
         using result_type = std::remove_const_t<std::remove_pointer_t<R>>;
 
         static_assert(std::is_pointer_v<R>);
@@ -738,8 +750,7 @@ struct runtime_cast_t<R, const any_regular_t*> {
         /* There is no auto-promotion through the new interface. Soon promotion will be disabled. */
         static_assert(std::is_same_v<typename promote<result_type>::type, result_type>);
 
-        if (x->type_info() != typeid(result_type))
-            return 0;
+        if (x->type_info() != typeid(result_type)) return 0;
         return &x->cast<result_type>();
     }
 };

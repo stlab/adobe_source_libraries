@@ -47,25 +47,25 @@ namespace adobe {
 class selection_t : boost::equality_comparable<selection_t> {
 public:
     /// value_type for selection_t
-    typedef std::size_t value_type;
+    using value_type = std::size_t;
     /// store_type for selection_t
-    typedef std::vector<value_type> store_type;
+    using store_type = std::vector<value_type>;
     /// iterator for selection_t
-    typedef store_type::const_iterator iterator;
+    using iterator = store_type::const_iterator;
     /// const_iterator for selection_t
-    typedef store_type::const_iterator const_iterator;
+    using const_iterator = store_type::const_iterator;
     /// size_type for selection_t
-    typedef store_type::size_type size_type;
+    using size_type = store_type::size_type;
     /// difference_type for selection_t
-    typedef store_type::difference_type difference_type;
+    using difference_type = store_type::difference_type;
     /// reference for selection_t
-    typedef value_type& reference;
+    using reference = value_type&;
     /// const_reference for selection_t
-    typedef const value_type& const_reference;
+    using const_reference = const value_type&;
     /// pointer for selection_t
-    typedef value_type* pointer;
+    using pointer = value_type*;
     /// const_pointer for selection_t
-    typedef const value_type* const_pointer;
+    using const_pointer = const value_type*;
 
     /*!
         Default constructor.
@@ -87,8 +87,8 @@ public:
         \param start_selected Specifies whether or not this selection begins "on" or not.
     */
     template <typename I> // value_type(I) == value_type
-    selection_t(I first, I last, bool start_selected = false)
-        : start_selected_m(start_selected), store_m(first, last) {}
+    selection_t(I first, I last, bool start_selected = false) :
+        start_selected_m(start_selected), store_m(first, last) {}
 
     /*!
         \return the number of boundaries in the selection; to get the number of elements contained
@@ -96,10 +96,12 @@ public:
                 <code>selection_t::size_type selected_element_size(adobe::size(selection,
        container))</code>
     */
-    size_type size() const { return store_m.size(); }
+    [[nodiscard]] auto size() const -> size_type { return store_m.size(); }
 
     /// \return \c true if there is at least one toggle point, or the selection starts selected.
-    bool empty() const { return store_m.empty() && start_selected_m == false; }
+    [[nodiscard]] auto empty() const -> bool {
+        return store_m.empty() && start_selected_m == false;
+    }
 
     /// pushes a toggle point onto the back of the selection.
     /// The index must be greater than the previous toggle point.
@@ -110,13 +112,13 @@ public:
     }
 
     /// gets an iterator to the beginning of the toggle point sequence
-    const_iterator begin() const { return store_m.begin(); }
+    [[nodiscard]] auto begin() const -> const_iterator { return store_m.begin(); }
 
     /// gets an iterator to the end of the toggle point sequence
-    const_iterator end() const { return store_m.end(); }
+    [[nodiscard]] auto end() const -> const_iterator { return store_m.end(); }
 
     /// fetches a toggle point at index i of the toggle point sequence
-    const value_type& operator[](const size_type& i) const { return store_m[i]; }
+    auto operator[](const size_type& i) const -> const value_type& { return store_m[i]; }
 
     /*!
         inverts the selection.
@@ -126,9 +128,9 @@ public:
     /*!
         \return Whether or not the selection begins toggled "on"
     */
-    bool start_selected() const { return start_selected_m; }
+    [[nodiscard]] auto start_selected() const -> bool { return start_selected_m; }
 
-    friend inline bool operator==(const selection_t& x, const selection_t& y) {
+    friend inline auto operator==(const selection_t& x, const selection_t& y) -> bool {
         return x.size() == y.size() && std::equal(x.begin(), x.end(), y.begin());
     }
 

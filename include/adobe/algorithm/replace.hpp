@@ -80,10 +80,10 @@ inline void replace_if(ForwardRange& range, Predicate pred, const T& new_value) 
 */
 template <class ForwardRange, class OutputIterator, class T>
 [[deprecated("Use std::ranges::replace_copy; adapt its result to the old return type if needed.")]]
-inline OutputIterator replace_copy(ForwardRange& range,
-                                   OutputIterator result,
-                                   const T& old_value,
-                                   const T& new_value) {
+inline auto replace_copy(ForwardRange& range,
+                         OutputIterator result,
+                         const T& old_value,
+                         const T& new_value) -> OutputIterator {
     return adobe::implementation::algorithm_ranges::replace_copy(
         boost::begin(range), boost::end(range), result, old_value, new_value);
 }
@@ -95,10 +95,10 @@ inline OutputIterator replace_copy(ForwardRange& range,
 */
 template <class ForwardRange, class OutputIterator, class T>
 [[deprecated("Use std::ranges::replace_copy; adapt its result to the old return type if needed.")]]
-inline OutputIterator replace_copy(const ForwardRange& range,
-                                   OutputIterator result,
-                                   const T& old_value,
-                                   const T& new_value) {
+inline auto replace_copy(const ForwardRange& range,
+                         OutputIterator result,
+                         const T& old_value,
+                         const T& new_value) -> OutputIterator {
     return adobe::implementation::algorithm_ranges::replace_copy(
         boost::begin(range), boost::end(range), result, old_value, new_value);
 }
@@ -111,11 +111,11 @@ inline OutputIterator replace_copy(const ForwardRange& range,
 template <class ForwardIterator, class OutputIterator, class Predicate, class T>
 [[deprecated(
     "Use std::ranges::replace_copy_if; adapt its result to the old return type if needed.")]]
-inline OutputIterator replace_copy_if(ForwardIterator first,
-                                      ForwardIterator last,
-                                      OutputIterator result,
-                                      Predicate pred,
-                                      const T& new_value) {
+inline auto replace_copy_if(ForwardIterator first,
+                            ForwardIterator last,
+                            OutputIterator result,
+                            Predicate pred,
+                            const T& new_value) -> OutputIterator {
     return adobe::implementation::algorithm_ranges::replace_copy_if(
         first, last, result, std::bind(pred, std::placeholders::_1), new_value);
 }
@@ -128,10 +128,10 @@ inline OutputIterator replace_copy_if(ForwardIterator first,
 template <class ForwardRange, class OutputIterator, class Predicate, class T>
 [[deprecated(
     "Use std::ranges::replace_copy_if; adapt its result to the old return type if needed.")]]
-inline OutputIterator replace_copy_if(ForwardRange& range,
-                                      OutputIterator result,
-                                      Predicate pred,
-                                      const T& new_value) {
+inline auto replace_copy_if(ForwardRange& range,
+                            OutputIterator result,
+                            Predicate pred,
+                            const T& new_value) -> OutputIterator {
     return adobe::implementation::algorithm_ranges::replace_copy_if(
         boost::begin(range), boost::end(range), result, pred, new_value);
 }
@@ -144,10 +144,10 @@ inline OutputIterator replace_copy_if(ForwardRange& range,
 template <class ForwardRange, class OutputIterator, class Predicate, class T>
 [[deprecated(
     "Use std::ranges::replace_copy_if; adapt its result to the old return type if needed.")]]
-inline OutputIterator replace_copy_if(const ForwardRange& range,
-                                      OutputIterator result,
-                                      Predicate pred,
-                                      const T& new_value) {
+inline auto replace_copy_if(const ForwardRange& range,
+                            OutputIterator result,
+                            Predicate pred,
+                            const T& new_value) -> OutputIterator {
     return adobe::implementation::algorithm_ranges::replace_copy_if(
         boost::begin(range), boost::end(range), result, pred, new_value);
 }

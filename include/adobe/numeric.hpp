@@ -42,7 +42,7 @@ These extensions reside in the <code>adobe::</code> namespace, not the <code>std
 */
 template <typename ForwardIterator>
 [[deprecated("Use stlab::max_adjacent_difference from <stlab/algorithm/numeric.hpp>.")]]
-ForwardIterator max_adjacent_difference(ForwardIterator first, ForwardIterator last) {
+auto max_adjacent_difference(ForwardIterator first, ForwardIterator last) -> ForwardIterator {
     return stlab::max_adjacent_difference(first, last);
 }
 
@@ -51,8 +51,8 @@ ForwardIterator max_adjacent_difference(ForwardIterator first, ForwardIterator l
 */
 template <typename ForwardRange>
 [[deprecated("Use stlab::max_adjacent_difference from <stlab/algorithm/numeric.hpp>.")]]
-inline typename boost::range_iterator<ForwardRange>::type max_adjacent_difference(
-    ForwardRange& range) {
+inline auto max_adjacent_difference(ForwardRange& range) ->
+    typename boost::range_iterator<ForwardRange>::type {
     return stlab::max_adjacent_difference(boost::begin(range), boost::end(range));
 }
 
@@ -61,8 +61,8 @@ inline typename boost::range_iterator<ForwardRange>::type max_adjacent_differenc
 */
 template <typename ForwardRange>
 [[deprecated("Use stlab::max_adjacent_difference from <stlab/algorithm/numeric.hpp>.")]]
-inline typename boost::range_const_iterator<ForwardRange>::type max_adjacent_difference(
-    const ForwardRange& range) {
+inline auto max_adjacent_difference(const ForwardRange& range) ->
+    typename boost::range_const_iterator<ForwardRange>::type {
     return stlab::max_adjacent_difference(boost::begin(range), boost::end(range));
 }
 
@@ -84,7 +84,7 @@ inline typename boost::range_const_iterator<ForwardRange>::type max_adjacent_dif
 */
 template <typename InputRange, typename T>
 [[deprecated("Use std::accumulate.")]]
-inline T accumulate(const InputRange& range, T init) {
+inline auto accumulate(const InputRange& range, T init) -> T {
     return std::accumulate(boost::begin(range), boost::end(range), init);
 }
 
@@ -95,7 +95,8 @@ inline T accumulate(const InputRange& range, T init) {
 */
 template <typename InputIterator, typename T, typename BinaryOperation>
 [[deprecated("Use std::accumulate.")]]
-inline T accumulate(InputIterator first, InputIterator last, T init, BinaryOperation binary_op) {
+inline auto accumulate(InputIterator first, InputIterator last, T init, BinaryOperation binary_op)
+    -> T {
     return std::accumulate(first, last, init,
                            std::bind(binary_op, std::placeholders::_1, std::placeholders::_2));
 }
@@ -107,7 +108,7 @@ inline T accumulate(InputIterator first, InputIterator last, T init, BinaryOpera
 */
 template <typename InputRange, typename T, typename BinaryOperation>
 [[deprecated("Use std::accumulate.")]]
-inline T accumulate(const InputRange& range, T init, BinaryOperation binary_op) {
+inline auto accumulate(const InputRange& range, T init, BinaryOperation binary_op) -> T {
     return std::accumulate(boost::begin(range), boost::end(range), init,
                            std::bind(binary_op, std::placeholders::_1, std::placeholders::_2));
 }
@@ -120,18 +121,20 @@ inline T accumulate(const InputRange& range, T init, BinaryOperation binary_op) 
 /*!
 \ingroup inner_product
 \see
-    [Standard documentation for std::inner_product](https://en.cppreference.com/w/cpp/algorithm/inner_product)
+    [Standard documentation for
+std::inner_product](https://en.cppreference.com/w/cpp/algorithm/inner_product)
 */
 template <typename InputRange, typename InputIterator, typename T>
 [[deprecated("Use std::inner_product.")]]
-inline T inner_product(const InputRange& range, InputIterator first, T init) {
+inline auto inner_product(const InputRange& range, InputIterator first, T init) -> T {
     return std::inner_product(boost::begin(range), boost::end(range), first, init);
 }
 
 /*!
 \ingroup inner_product
 \see
-    [Standard documentation for std::inner_product](https://en.cppreference.com/w/cpp/algorithm/inner_product)
+    [Standard documentation for
+std::inner_product](https://en.cppreference.com/w/cpp/algorithm/inner_product)
 */
 template <typename InputIterator1,
           typename InputIterator2,
@@ -139,12 +142,12 @@ template <typename InputIterator1,
           typename BinaryOperation1,
           typename BinaryOperation2>
 [[deprecated("Use std::inner_product.")]]
-inline T inner_product(InputIterator1 first1,
-                       InputIterator1 last1,
-                       InputIterator2 first2,
-                       T init,
-                       BinaryOperation1 binary_op1,
-                       BinaryOperation2 binary_op2) {
+inline auto inner_product(InputIterator1 first1,
+                          InputIterator1 last1,
+                          InputIterator2 first2,
+                          T init,
+                          BinaryOperation1 binary_op1,
+                          BinaryOperation2 binary_op2) -> T {
     return std::inner_product(first1, last1, first2, init,
                               std::bind(binary_op1, std::placeholders::_1, std::placeholders::_2),
                               std::bind(binary_op2, std::placeholders::_1, std::placeholders::_2));
@@ -153,7 +156,8 @@ inline T inner_product(InputIterator1 first1,
 /*!
 \ingroup inner_product
 \see
-    [Standard documentation for std::inner_product](https://en.cppreference.com/w/cpp/algorithm/inner_product)
+    [Standard documentation for
+std::inner_product](https://en.cppreference.com/w/cpp/algorithm/inner_product)
 */
 template <typename InputRange,
           typename InputIterator,
@@ -161,11 +165,11 @@ template <typename InputRange,
           typename BinaryOperation1,
           typename BinaryOperation2>
 [[deprecated("Use std::inner_product.")]]
-inline T inner_product(const InputRange& range,
-                       InputIterator first,
-                       T init,
-                       BinaryOperation1 binary_op1,
-                       BinaryOperation2 binary_op2) {
+inline auto inner_product(const InputRange& range,
+                          InputIterator first,
+                          T init,
+                          BinaryOperation1 binary_op1,
+                          BinaryOperation2 binary_op2) -> T {
     return std::inner_product(boost::begin(range), boost::end(range), first, init,
                               std::bind(binary_op1, std::placeholders::_1, std::placeholders::_2),
                               std::bind(binary_op2, std::placeholders::_1, std::placeholders::_2));
@@ -183,7 +187,7 @@ inline T inner_product(const InputRange& range,
 */
 template <typename InputRange, typename OutputIterator>
 [[deprecated("Use std::partial_sum.")]]
-inline OutputIterator partial_sum(const InputRange& range, OutputIterator result) {
+inline auto partial_sum(const InputRange& range, OutputIterator result) -> OutputIterator {
     return std::partial_sum(boost::begin(range), boost::end(range), result);
 }
 
@@ -194,10 +198,10 @@ inline OutputIterator partial_sum(const InputRange& range, OutputIterator result
 */
 template <typename InputIterator, typename OutputIterator, typename BinaryOperation>
 [[deprecated("Use std::partial_sum.")]]
-inline OutputIterator partial_sum(InputIterator first,
-                                  InputIterator last,
-                                  OutputIterator result,
-                                  BinaryOperation binary_op) {
+inline auto partial_sum(InputIterator first,
+                        InputIterator last,
+                        OutputIterator result,
+                        BinaryOperation binary_op) -> OutputIterator {
     return std::partial_sum(first, last, result,
                             std::bind(binary_op, std::placeholders::_1, std::placeholders::_2));
 }
@@ -209,9 +213,8 @@ inline OutputIterator partial_sum(InputIterator first,
 */
 template <typename InputRange, typename OutputIterator, typename BinaryOperation>
 [[deprecated("Use std::partial_sum.")]]
-inline OutputIterator partial_sum(const InputRange& range,
-                                  OutputIterator result,
-                                  BinaryOperation binary_op) {
+inline auto partial_sum(const InputRange& range, OutputIterator result, BinaryOperation binary_op)
+    -> OutputIterator {
     return std::partial_sum(boost::begin(range), boost::end(range), result,
                             std::bind(binary_op, std::placeholders::_1, std::placeholders::_2));
 }
@@ -228,7 +231,7 @@ adjacent_difference](https://www.boost.org/sgi/stl/adjacent_difference.html)
 */
 template <typename InputRange, typename OutputIterator>
 [[deprecated("Use std::adjacent_difference.")]]
-inline OutputIterator adjacent_difference(const InputRange& range, OutputIterator result) {
+inline auto adjacent_difference(const InputRange& range, OutputIterator result) -> OutputIterator {
     return std::adjacent_difference(boost::begin(range), boost::end(range), result);
 }
 
@@ -240,10 +243,10 @@ adjacent_difference](https://www.boost.org/sgi/stl/adjacent_difference.html)
 */
 template <typename InputIterator, typename OutputIterator, typename BinaryOperation>
 [[deprecated("Use std::adjacent_difference.")]]
-inline OutputIterator adjacent_difference(InputIterator first,
-                                          InputIterator last,
-                                          OutputIterator result,
-                                          BinaryOperation binary_op) {
+inline auto adjacent_difference(InputIterator first,
+                                InputIterator last,
+                                OutputIterator result,
+                                BinaryOperation binary_op) -> OutputIterator {
     return std::adjacent_difference(
         first, last, result, std::bind(binary_op, std::placeholders::_1, std::placeholders::_2));
 }
@@ -256,9 +259,9 @@ adjacent_difference](https://www.boost.org/sgi/stl/adjacent_difference.html)
 */
 template <typename InputRange, typename OutputIterator, typename BinaryOperation>
 [[deprecated("Use std::adjacent_difference.")]]
-inline OutputIterator adjacent_difference(const InputRange& range,
-                                          OutputIterator result,
-                                          BinaryOperation binary_op) {
+inline auto adjacent_difference(const InputRange& range,
+                                OutputIterator result,
+                                BinaryOperation binary_op) -> OutputIterator {
     return std::adjacent_difference(
         boost::begin(range), boost::end(range), result,
         std::bind(binary_op, std::placeholders::_1, std::placeholders::_2));

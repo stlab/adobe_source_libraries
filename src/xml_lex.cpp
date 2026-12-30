@@ -4,7 +4,9 @@
     (See accompanying file LICENSE_1_0.txt or copy at http://www.boost.org/LICENSE_1_0.txt)
 */
 /**************************************************************************************************/
-#include <functional>
+#include <adobe/implementation/lex_shared_fwd.hpp>
+#include <adobe/implementation/xml_token.hpp>
+#include <adobe/istream.hpp>
 
 #include <adobe/implementation/xml_lex.hpp>
 
@@ -14,15 +16,15 @@ namespace adobe {
 
 /**************************************************************************************************/
 
-xml_lex_t::xml_lex_t(uchar_ptr_t first, uchar_ptr_t last, const line_position_t& position)
-    : _super(first, last, position), name_possible_m(false) {
-    _super::set_parse_token_proc(std::bind(&xml_lex_t::parse_token, std::ref(*this)));
+xml_lex_t::xml_lex_t(uchar_ptr_t first, uchar_ptr_t last, const line_position_t& position) :
+    _super(first, last, position) {
+    _super::set_parse_token_proc([&capture0 = *this]() -> void { capture0.parse_token(); });
 }
 
 /**************************************************************************************************/
 
 xml_lex_t::xml_lex_t(const xml_lex_t& rhs) : _super(rhs), name_possible_m(rhs.name_possible_m) {
-    _super::set_parse_token_proc(std::bind(&xml_lex_t::parse_token, std::ref(*this)));
+    _super::set_parse_token_proc([&capture0 = *this]() -> void { capture0.parse_token(); });
 }
 
 /**************************************************************************************************/
@@ -42,7 +44,7 @@ void xml_lex_t::parse_token() {
 
 /**************************************************************************************************/
 
-bool xml_lex_t::is_processing_instruction(token_type& result) {
+auto xml_lex_t::is_processing_instruction(token_type& result) -> bool {
     char c;
 
     init_token(result);
@@ -78,7 +80,7 @@ bool xml_lex_t::is_processing_instruction(token_type& result) {
 
 /**************************************************************************************************/
 
-bool xml_lex_t::is_comment(token_type& result) {
+auto xml_lex_t::is_comment(token_type& result) -> bool {
     char c;
 
     // REVISIT eberdahl - Although this code "works" in the sense
@@ -119,7 +121,7 @@ bool xml_lex_t::is_comment(token_type& result) {
 
 /**************************************************************************************************/
 
-bool xml_lex_t::is_tag_open(token_type& result) {
+auto xml_lex_t::is_tag_open(token_type& result) -> bool {
     char c;
 
     init_token(result);
@@ -146,13 +148,12 @@ bool xml_lex_t::is_tag_open(token_type& result) {
 
 /**************************************************************************************************/
 
-bool xml_lex_t::is_tag_close(token_type& result) {
+auto xml_lex_t::is_tag_close(token_type& result) -> bool {
     char c;
 
     init_token(result);
 
-    if (!get_char(c))
-        return false;
+    if (!get_char(c)) return false;
 
     if (c == '>') {
         finalize_token(result, xml_token_close_tag_k);
@@ -181,11 +182,10 @@ bool xml_lex_t::is_tag_close(token_type& result) {
 
 /**************************************************************************************************/
 
-bool xml_lex_t::is_name(token_type& result) {
+auto xml_lex_t::is_name(token_type& result) -> bool {
     init_token(result);
 
-    if (!is_name_start_char())
-        return false;
+    if (!is_name_start_char()) return false;
 
     while (true) {
         if (is_name_char())
@@ -201,7 +201,7 @@ bool xml_lex_t::is_name(token_type& result) {
 
 /**************************************************************************************************/
 
-bool xml_lex_t::is_equals(token_type& result) {
+auto xml_lex_t::is_equals(token_type& result) -> bool {
     char c;
 
     init_token(result);
@@ -219,11 +219,10 @@ bool xml_lex_t::is_equals(token_type& result) {
 
 /**************************************************************************************************/
 
-bool xml_lex_t::is_att_value(token_type& result) {
+auto xml_lex_t::is_att_value(token_type& result) -> bool {
     char c;
 
-    if (!(peek_char(c) && (c == '"' || c == '\'')))
-        return false;
+    if (!(peek_char(c) && (c == '"' || c == '\''))) return false;
 
     _super::advance_lex();
 
@@ -249,19 +248,17 @@ bool xml_lex_t::is_att_value(token_type& result) {
 
 /**************************************************************************************************/
 
-bool xml_lex_t::is_reference(token_type& result) {
+auto xml_lex_t::is_reference(token_type& result) -> bool {
     char c;
 
-    if (!(peek_char(c) && c == '&'))
-        return false;
+    if (!(peek_char(c) && c == '&')) return false;
 
     init_token(result);
 
     _super::advance_lex();
 
     while (get_char(c)) {
-        if (c == ';')
-            break;
+        if (c == ';') break;
     }
 
     finalize_token(result, xml_token_reference_k);
@@ -271,14 +268,13 @@ bool xml_lex_t::is_reference(token_type& result) {
 
 /**************************************************************************************************/
 
-bool xml_lex_t::is_char_data(token_type& result) {
+auto xml_lex_t::is_char_data(token_type& result) -> bool {
     char c;
 
     init_token(result);
 
     while (peek_char(c)) {
-        if (c == '<' || c == '&')
-            break;
+        if (c == '<' || c == '&') break;
 
         _super::advance_lex();
     }
@@ -297,11 +293,10 @@ bool xml_lex_t::is_char_data(token_type& result) {
 //
 // (latter tests removed by virtue of type size limitation)
 //
-bool xml_lex_t::is_name_start_char() {
+auto xml_lex_t::is_name_start_char() -> bool {
     char c;
 
-    if (!peek_char(c))
-        return false;
+    if (!peek_char(c)) return false;
 
     return (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') || c == ':' || c == '_' ||
            (c >= '\xC0' && c <= '\xD6') || (c >= '\xD8' && c <= '\xF6') ||
@@ -314,14 +309,12 @@ bool xml_lex_t::is_name_start_char() {
 //
 // (latter tests removed by virtue of type size limitation)
 //
-bool xml_lex_t::is_name_char() {
-    if (is_name_start_char())
-        return true;
+auto xml_lex_t::is_name_char() -> bool {
+    if (is_name_start_char()) return true;
 
     char c;
 
-    if (!peek_char(c))
-        return false;
+    if (!peek_char(c)) return false;
 
     return c == '-' || c == '.' || (c >= '0' && c <= '9') || c == '\xB7';
 }

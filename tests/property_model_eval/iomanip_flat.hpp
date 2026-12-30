@@ -27,23 +27,23 @@ namespace adobe {
 
 //!\ingroup manipulator
 class flat_format : public format_base {
-    typedef format_base inherited_t;
+    using inherited_t = format_base;
 
 public:
-    typedef inherited_t::stream_type stream_type;
+    using stream_type = inherited_t::stream_type;
 
     explicit flat_format(bool safe_strings) : escape_m(safe_strings) {}
 
-    virtual void begin_format(stream_type& os);
+    void begin_format(stream_type& os) override;
 
-    virtual void begin_bag(stream_type& os, const std::string& ident);
+    void begin_bag(stream_type& os, const std::string& ident) override;
 
-    virtual void begin_sequence(stream_type& os);
+    void begin_sequence(stream_type& os) override;
 
-    virtual void begin_atom(stream_type& os, const serializable_t&);
+    void begin_atom(stream_type& os, const serializable_t&) override;
 
 private:
-    virtual void stack_event(stream_type& os, bool is_push);
+    void stack_event(stream_type& os, bool is_push) override;
 
     void handle_atom(stream_type& os, bool is_push);
 

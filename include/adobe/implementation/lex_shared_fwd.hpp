@@ -38,7 +38,7 @@ namespace adobe {
 
 /**************************************************************************************************/
 
-typedef const unsigned char* uchar_ptr_t;
+using uchar_ptr_t = const unsigned char*;
 
 /**************************************************************************************************/
 
@@ -63,7 +63,7 @@ template <typename I1, // models InputIterator
           typename I2, // models InputIterator
           typename BP>
 // models BinaryPredicate
-inline bool bounded_equal(I1 first1, I1 last1, I2 first2, I2 last2, BP pred) {
+inline auto bounded_equal(I1 first1, I1 last1, I2 first2, I2 last2, BP pred) -> bool {
     for (; first1 != last1 && first2 != last2; ++first1, ++first2)
         if (!pred(*first1, *first2)) return false;
 
@@ -91,8 +91,8 @@ Otherwise, the function returns false.
 template <typename I1, // models InputIterator
           typename I2>
 // models InputIterator
-inline bool bounded_equal(I1 first1, I1 last1, I2 first2, I2 last2) {
-    typedef typename std::iterator_traits<I1>::value_type value_type;
+inline auto bounded_equal(I1 first1, I1 last1, I2 first2, I2 last2) -> bool {
+    using value_type = typename std::iterator_traits<I1>::value_type;
 
     return bounded_equal(first1, last1, first2, last2, std::equal_to<value_type>());
 }
@@ -116,7 +116,7 @@ Otherwise, the function returns false.
 template <typename R1, // models InputRange
           typename R2>
 // models InputRange
-inline bool bounded_equal(R1& range1, R2& range2) {
+inline auto bounded_equal(R1& range1, R2& range2) -> bool {
     return bounded_equal(boost::begin(range1), boost::end(range1), boost::begin(range2),
                          boost::end(range2));
 }
@@ -177,7 +177,7 @@ character-by-character comparison of the two ranges must be true.
 in equality for each set of characters. false otherwise.
 */
 
-inline bool token_range_equal(const token_range_t& x, const token_range_t& y) {
+inline auto token_range_equal(const token_range_t& x, const token_range_t& y) -> bool {
     return adobe::token_range_size(x) == adobe::token_range_size(y) && adobe::bounded_equal(x, y);
 }
 
@@ -206,7 +206,7 @@ as adobe::mismatch.
     - (false otherwise.)
 */
 
-inline bool token_range_less(const token_range_t& x, const token_range_t& y) {
+inline auto token_range_less(const token_range_t& x, const token_range_t& y) -> bool {
     const auto sizex{adobe::token_range_size(x)};
     const auto sizey{adobe::token_range_size(y)};
 
@@ -240,7 +240,7 @@ Serializes a token_range_t to an output stream
 \return the original output stream.
 */
 
-inline std::ostream& operator<<(std::ostream& s, const token_range_t& x) {
+inline auto operator<<(std::ostream& s, const token_range_t& x) -> std::ostream& {
     adobe::implementation::algorithm_ranges::copy(boost::begin(x), boost::end(x),
                                                   std::ostream_iterator<char>(s));
 
@@ -262,7 +262,7 @@ warranties as to string ownership.
 */
 
 template <typename T>
-inline token_range_t static_token_range(T* begin) {
+inline auto static_token_range(T* begin) -> token_range_t {
     static_assert(sizeof(T) == sizeof(unsigned char));
 
     T* end(begin);
@@ -270,7 +270,7 @@ inline token_range_t static_token_range(T* begin) {
     while (*end != 0)
         ++end;
 
-    return token_range_t(reinterpret_cast<uchar_ptr_t>(begin), reinterpret_cast<uchar_ptr_t>(end));
+    return {reinterpret_cast<uchar_ptr_t>(begin), reinterpret_cast<uchar_ptr_t>(end)};
 }
 
 /**************************************************************************************************/
@@ -279,7 +279,7 @@ template <typename E> // E models Enumeration
 struct lex_token_t {
     lex_token_t() = default;
 
-    explicit lex_token_t(E enumeration, uchar_ptr_t first = 0, uchar_ptr_t last = 0) :
+    explicit lex_token_t(E enumeration, uchar_ptr_t first = nullptr, uchar_ptr_t last = nullptr) :
         enum_m(enumeration), range_m(first, last) {}
 
     E enum_m{static_cast<E>(0)};
@@ -288,7 +288,7 @@ struct lex_token_t {
 
 /**************************************************************************************************/
 
-typedef std::pair<name_t, any_regular_t> stream_lex_token_t;
+using stream_lex_token_t = std::pair<name_t, any_regular_t>;
 
 /**************************************************************************************************/
 
@@ -297,7 +297,7 @@ extern static_name_t eof_k; // EOF token name
 /**************************************************************************************************/
 
 template <typename E>
-inline E eof_token(); // specialize
+inline auto eof_token() -> E; // specialize
 
 /**************************************************************************************************/
 

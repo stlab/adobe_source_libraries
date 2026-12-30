@@ -44,41 +44,41 @@ namespace adobe {
 */
 class counting_output_iterator {
 public:
-    typedef std::output_iterator_tag iterator_category;
-    typedef std::ptrdiff_t difference_type;
-    typedef counting_output_iterator value_type;
-    typedef counting_output_iterator& reference;
-    typedef std::size_t size_type;
+    using iterator_category = std::output_iterator_tag;
+    using difference_type = std::ptrdiff_t;
+    using value_type = counting_output_iterator;
+    using reference = counting_output_iterator&;
+    using size_type = std::size_t;
 
-    counting_output_iterator() : count_m(0) {}
+    counting_output_iterator() = default;
 
-    counting_output_iterator(const counting_output_iterator& x) : count_m(x.count_m) {}
+    counting_output_iterator(const counting_output_iterator& x) = default;
 
-    counting_output_iterator& operator=(const counting_output_iterator&) = default;
+    auto operator=(const counting_output_iterator&) -> counting_output_iterator& = default;
 
-    size_type count() const { return count_m; }
+    [[nodiscard]] auto count() const -> size_type { return count_m; }
 
     template <typename T>
-    reference operator=(const T&) {
+    auto operator=(const T&) -> reference {
         return *this;
     }
 
-    reference operator*() { return *this; }
+    auto operator*() -> reference { return *this; }
 
-    bool operator==(counting_output_iterator const& rhs) const { return this == &rhs; }
+    auto operator==(counting_output_iterator const& rhs) const -> bool { return this == &rhs; }
 
-    counting_output_iterator operator++(int) {
+    auto operator++(int) -> counting_output_iterator {
         ++count_m;
         return *this;
     }
 
-    reference operator++() {
+    auto operator++() -> reference {
         ++count_m;
         return *this;
     }
 
 private:
-    std::size_t count_m;
+    std::size_t count_m{0};
 };
 
 /**************************************************************************************************/
@@ -134,7 +134,7 @@ class segmented_iterator
               typename boost::iterator_value<I>::type>::type>::type> {
 public:
     segmented_iterator() : bucket_m(), end_m(), current_m() {}
-    segmented_iterator(I first, I last) : bucket_m(first), end_m(last) {
+    segmented_iterator(I first, I last) : bucket_m(std::move(first)), end_m(std::move(last)) {
         while (bucket_m != end_m && boost::empty(*bucket_m)) {
             ++bucket_m;
         }
@@ -144,24 +144,25 @@ public:
     segmented_iterator(const segmented_iterator& x) :
         bucket_m(x.bucket_m), end_m(x.end_m), current_m(x.current_m) {}
 
-    segmented_iterator& operator=(segmented_iterator x) {
+    auto operator=(segmented_iterator x) -> segmented_iterator& {
         swap(*this, x);
         return *this;
     }
 
-    friend inline void swap(segmented_iterator& x, segmented_iterator& y) {
+    friend inline void swap(segmented_iterator& x, segmented_iterator& y) noexcept(
+        std::is_nothrow_swappable_v<I> && std::is_nothrow_swappable_v<decltype(x.current_m)>) {
+        using std::swap;
         swap(x.bucket_m, y.bucket_m);
         swap(x.end_m, y.end_m);
-        swap(x.curent_m, y.curent_m);
+        swap(x.current_m, y.current_m);
     }
 
 private:
-    typedef typename boost::iterator_reference<
-        typename boost::range_iterator<typename boost::iterator_value<I>::type>::type>::type
-        reference_t;
-    typedef I top_iterator_t;
-    typedef typename boost::range_iterator<typename boost::iterator_value<I>::type>::type
-        bottom_iterator_t;
+    using reference_t = typename boost::iterator_reference<
+        typename boost::range_iterator<typename boost::iterator_value<I>::type>::type>::type;
+    using top_iterator_t = I;
+    using bottom_iterator_t =
+        typename boost::range_iterator<typename boost::iterator_value<I>::type>::type;
 
     top_iterator_t bucket_m;
     top_iterator_t end_m;
@@ -171,9 +172,9 @@ private:
 
     friend class boost::iterator_core_access;
 
-    reference_t dereference() const { return *current_m; }
+    auto dereference() const -> reference_t { return *current_m; }
 
-    bool equal(const segmented_iterator& x) const {
+    auto equal(const segmented_iterator& x) const -> bool {
         /*
         If the end of the top sequences are the same and we are in the same bucket then if we are
         at the very end or we are at the same local position then we are equal.
@@ -203,17 +204,18 @@ private:
 };
 
 template <typename R> // R models ConvertibleToRange
-inline boost::iterator_range<
-    segmented_iterator<typename boost::range_iterator<R>::type>> make_segmented_range(R& r) {
-    typedef segmented_iterator<typename boost::range_iterator<R>::type> iterator;
+inline auto make_segmented_range(R& r)
+    -> boost::iterator_range<segmented_iterator<typename boost::range_iterator<R>::type>> {
+    using iterator = segmented_iterator<typename boost::range_iterator<R>::type>;
 
     return boost::make_iterator_range(iterator(boost::begin(r), boost::end(r)),
                                       iterator(boost::end(r), boost::end(r)));
 }
 
 template <typename R> // R models ConvertibleToRange
-inline segmented_iterator<typename boost::range_iterator<R>::type> make_segmented_iterator(R& r) {
-    typedef segmented_iterator<typename boost::range_iterator<R>::type> iterator;
+inline auto make_segmented_iterator(R& r)
+    -> segmented_iterator<typename boost::range_iterator<R>::type> {
+    using iterator = segmented_iterator<typename boost::range_iterator<R>::type>;
 
     return iterator(boost::begin(r), boost::end(r));
 }
@@ -243,18 +245,21 @@ public:
 
     index_iterator(const index_iterator& x) : dereference_m(x.dereference_m), index_m(x.index_m) {}
 
-    index_iterator& operator=(const index_iterator& x) {
+    auto operator=(const index_iterator& x) -> index_iterator& {
         index_iterator temp(x);
         swap(temp, *this);
         return *this;
     }
 
-    friend inline void swap(index_iterator& x, index_iterator& y) {
+    friend inline void swap(index_iterator& x,
+                            index_iterator& y) noexcept(std::is_nothrow_swappable_v<F> &&
+                                                        std::is_nothrow_swappable_v<I>) {
+        using std::swap;
         swap(x.dereference_m, y.dereference_m);
         swap(x.index_m, y.index_m);
     }
 
-    I base() const { return index_m; }
+    auto base() const -> I { return index_m; }
 
 private:
     F dereference_m;
@@ -264,9 +269,9 @@ private:
 
     friend class boost::iterator_core_access;
 
-    R dereference() const { return dereference_m(this->index_m); }
+    auto dereference() const -> R { return dereference_m(this->index_m); }
 
-    bool equal(const index_iterator& x) const {
+    auto equal(const index_iterator& x) const -> bool {
         // assert(dereference_m == x.dereference_m);
 
         return index_m == x.index_m;
@@ -276,7 +281,7 @@ private:
     void decrement() { --index_m; }
     void advance(D x) { index_m += x; }
 
-    D distance_to(const index_iterator& x) const {
+    auto distance_to(const index_iterator& x) const -> D {
         // assert(dereference_m == x.dereference_m);
 
         /*
@@ -316,22 +321,21 @@ class step_iterator_adaptor : public boost::iterator_adaptor<DERIVED,
                                                              boost::use_default,
                                                              typename S_FN::difference_type> {
 public:
-    typedef boost::iterator_adaptor<DERIVED,
-                                    IT,
-                                    boost::use_default,
-                                    boost::use_default,
-                                    boost::use_default,
-                                    typename S_FN::difference_type>
-        parent_type;
-    typedef typename std::iterator_traits<IT>::difference_type base_difference_type;
-    typedef typename S_FN::difference_type difference_type;
-    typedef typename std::iterator_traits<IT>::reference reference;
+    using parent_type = boost::iterator_adaptor<DERIVED,
+                                                IT,
+                                                boost::use_default,
+                                                boost::use_default,
+                                                boost::use_default,
+                                                typename S_FN::difference_type>;
+    using base_difference_type = typename std::iterator_traits<IT>::difference_type;
+    using difference_type = typename S_FN::difference_type;
+    using reference = typename std::iterator_traits<IT>::reference;
 
-    step_iterator_adaptor() {}
+    step_iterator_adaptor() = default;
     step_iterator_adaptor(const IT& it, S_FN step_fn = S_FN()) :
         parent_type(it), _step_fn(step_fn) {}
 
-    difference_type step() const { return _step_fn.step(); }
+    auto step() const -> difference_type { return _step_fn.step(); }
 
 protected:
     S_FN _step_fn;
@@ -342,7 +346,7 @@ private:
     void increment() { _step_fn.advance(this->base_reference(), 1); }
     void decrement() { _step_fn.advance(this->base_reference(), -1); }
     void advance(base_difference_type d) { _step_fn.advance(this->base_reference(), d); }
-    difference_type distance_to(const step_iterator_adaptor& it) const {
+    auto distance_to(const step_iterator_adaptor& it) const -> difference_type {
         return _step_fn.difference(this->base_reference(), it.base_reference());
     }
 };
@@ -354,38 +358,38 @@ private:
 \ingroup adobe_iterator
 */
 template <typename D, typename IT, typename S_FN>
-inline bool operator>(const step_iterator_adaptor<D, IT, S_FN>& p1,
-                      const step_iterator_adaptor<D, IT, S_FN>& p2) {
+inline auto operator>(const step_iterator_adaptor<D, IT, S_FN>& p1,
+                      const step_iterator_adaptor<D, IT, S_FN>& p2) -> bool {
     return p1.step() > 0 ? p1.base() > p2.base() : p1.base() < p2.base();
 }
 
 template <typename D, typename IT, typename S_FN>
-inline bool operator<(const step_iterator_adaptor<D, IT, S_FN>& p1,
-                      const step_iterator_adaptor<D, IT, S_FN>& p2) {
+inline auto operator<(const step_iterator_adaptor<D, IT, S_FN>& p1,
+                      const step_iterator_adaptor<D, IT, S_FN>& p2) -> bool {
     return p1.step() > 0 ? p1.base() < p2.base() : p1.base() > p2.base();
 }
 
 template <typename D, typename IT, typename S_FN>
-inline bool operator>=(const step_iterator_adaptor<D, IT, S_FN>& p1,
-                       const step_iterator_adaptor<D, IT, S_FN>& p2) {
+inline auto operator>=(const step_iterator_adaptor<D, IT, S_FN>& p1,
+                       const step_iterator_adaptor<D, IT, S_FN>& p2) -> bool {
     return p1.step() > 0 ? p1.base() >= p2.base() : p1.base() <= p2.base();
 }
 
 template <typename D, typename IT, typename S_FN>
-inline bool operator<=(const step_iterator_adaptor<D, IT, S_FN>& p1,
-                       const step_iterator_adaptor<D, IT, S_FN>& p2) {
+inline auto operator<=(const step_iterator_adaptor<D, IT, S_FN>& p1,
+                       const step_iterator_adaptor<D, IT, S_FN>& p2) -> bool {
     return p1.step() > 0 ? p1.base() <= p2.base() : p1.base() >= p2.base();
 }
 
 template <typename D, typename IT, typename S_FN>
-inline bool operator==(const step_iterator_adaptor<D, IT, S_FN>& p1,
-                       const step_iterator_adaptor<D, IT, S_FN>& p2) {
+inline auto operator==(const step_iterator_adaptor<D, IT, S_FN>& p1,
+                       const step_iterator_adaptor<D, IT, S_FN>& p2) -> bool {
     return p1.base() == p2.base();
 }
 
 template <typename D, typename IT, typename S_FN>
-inline bool operator!=(const step_iterator_adaptor<D, IT, S_FN>& p1,
-                       const step_iterator_adaptor<D, IT, S_FN>& p2) {
+inline auto operator!=(const step_iterator_adaptor<D, IT, S_FN>& p1,
+                       const step_iterator_adaptor<D, IT, S_FN>& p2) -> bool {
     return p1.base() != p2.base();
 }
 
@@ -395,18 +399,18 @@ inline bool operator!=(const step_iterator_adaptor<D, IT, S_FN>& p1,
     \brief A stub iterator that models OutputIterator and outputs nothing.
 */
 struct null_output_iterator_t {
-    typedef std::output_iterator_tag iterator_category;
-    typedef null_output_iterator_t value_type;
-    typedef std::ptrdiff_t difference_type;
-    typedef value_type* pointer;
-    typedef value_type& reference;
+    using iterator_category = std::output_iterator_tag;
+    using value_type = null_output_iterator_t;
+    using difference_type = std::ptrdiff_t;
+    using pointer = value_type*;
+    using reference = value_type&;
 
-    null_output_iterator_t& operator++(int) { return *this; }
-    null_output_iterator_t& operator++() { return *this; }
-    reference operator*() { return *this; }
+    auto operator++(int) -> null_output_iterator_t& { return *this; }
+    auto operator++() -> null_output_iterator_t& { return *this; }
+    auto operator*() -> reference { return *this; }
 
     template <typename T>
-    null_output_iterator_t& operator=(const T&) {
+    auto operator=(const T&) -> null_output_iterator_t& {
         return *this;
     }
 };

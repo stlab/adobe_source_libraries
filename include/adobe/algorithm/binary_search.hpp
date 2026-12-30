@@ -93,7 +93,7 @@ template <typename I, // I models ForwardIterator
           typename P>
 // P models UnaryFunction(value_type(I)) -> T
 [[deprecated("Use stlab::binary_find")]]
-inline I binary_search(I f, I l, const T& x, C c, P p) {
+inline auto binary_search(I f, I l, const T& x, C c, P p) -> I {
     return stlab::binary_find(f, l, x, c, p);
 }
 
@@ -102,7 +102,7 @@ template <typename I, // I models ForwardIterator
           typename C>
 // C models StrictWeakOrdering
 [[deprecated("Use stlab::binary_find")]]
-inline I binary_search(I f, I l, const T& x, C c) {
+inline auto binary_search(I f, I l, const T& x, C c) -> I {
     return stlab::binary_find(f, l, x, c);
 }
 
@@ -110,32 +110,33 @@ template <typename I, // I models ForwardIterator
           typename T>
 // T models Regular
 [[deprecated("Use stlab::binary_find")]]
-inline I binary_search(I f, I l, const T& x) {
+inline auto binary_search(I f, I l, const T& x) -> I {
     return stlab::binary_find(f, l, x, less());
 }
 
 template <typename I, typename T>
 [[deprecated("Use stlab::binary_find")]]
-inline typename boost::range_iterator<I>::type binary_search(I& range, const T& x) {
+inline auto binary_search(I& range, const T& x) -> typename boost::range_iterator<I>::type {
     return stlab::binary_find(boost::begin(range), boost::end(range), x, less());
 }
 
 template <typename I, typename T>
 [[deprecated("Use stlab::binary_find")]]
-inline typename boost::range_const_iterator<I>::type binary_search(const I& range, const T& x) {
+inline auto binary_search(const I& range, const T& x) ->
+    typename boost::range_const_iterator<I>::type {
     return stlab::binary_find(boost::begin(range), boost::end(range), x, less());
 }
 
 template <typename I, typename T, typename C>
 [[deprecated("Use stlab::binary_find")]]
-inline typename boost::range_iterator<I>::type binary_search(I& range, const T& x, C c) {
+inline auto binary_search(I& range, const T& x, C c) -> typename boost::range_iterator<I>::type {
     return stlab::binary_find(boost::begin(range), boost::end(range), x, c);
 }
 
 template <typename I, typename T, typename C>
 [[deprecated("Use stlab::binary_find")]]
-inline
-    typename boost::range_const_iterator<I>::type binary_search(const I& range, const T& x, C c) {
+inline auto binary_search(const I& range, const T& x, C c) ->
+    typename boost::range_const_iterator<I>::type {
     return stlab::binary_find(boost::begin(range), boost::end(range), x, c);
 }
 
@@ -146,11 +147,8 @@ template <typename I, // I models ForwardRange
           typename C, // C models StrictWeakOrdering(T, T)
           typename P> // P models UnaryFunction(value_type(I)) -> T
 [[deprecated("Use stlab::binary_find")]]
-inline typename boost::lazy_disable_if<std::is_same<I, T>,
-                                       boost::range_iterator<I>>::type binary_search(I& r,
-                                                                                     const T& x,
-                                                                                     C c,
-                                                                                     P p) {
+inline auto binary_search(I& r, const T& x, C c, P p) ->
+    typename boost::lazy_disable_if<std::is_same<I, T>, boost::range_iterator<I>>::type {
     return stlab::binary_find(boost::begin(r), boost::end(r), x, c, p);
 }
 
@@ -161,12 +159,8 @@ template <typename I, // I models ForwardRange
           typename C, // C models StrictWeakOrdering(T, T)
           typename P> // P models UnaryFunction(value_type(I)) -> T
 [[deprecated("Use stlab::binary_find")]]
-inline
-    typename boost::lazy_disable_if<std::is_same<I, T>,
-                                    boost::range_const_iterator<I>>::type binary_search(const I& r,
-                                                                                        const T& x,
-                                                                                        C c,
-                                                                                        P p) {
+inline auto binary_search(const I& r, const T& x, C c, P p) ->
+    typename boost::lazy_disable_if<std::is_same<I, T>, boost::range_const_iterator<I>>::type {
     return stlab::binary_find(boost::begin(r), boost::end(r), x, c, p);
 }
 

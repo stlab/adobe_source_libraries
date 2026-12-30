@@ -8,9 +8,13 @@
 #include <adobe/future.hpp>
 
 #include <algorithm>
+#include <chrono>
 #include <condition_variable>
 #include <list>
+#include <memory>
 #include <mutex>
+#include <thread>
+#include <utility>
 #include <vector>
 
 using namespace std;
@@ -24,13 +28,12 @@ namespace {
 using list_t = list<any_packaged_task_>;
 
 struct thread_pool {
-
     using lock_t = unique_lock<mutex>;
     using queue_t = list<any_packaged_task_>;
 
     thread_pool() {
         for (auto count = thread::hardware_concurrency(); count != 0; --count) {
-            pool_.push_back(thread([this] { this->_run(); }));
+            pool_.emplace_back([this]() -> void { this->_run(); });
         }
     }
 
@@ -78,10 +81,9 @@ struct thread_pool {
 };
 
 struct timed_queue {
-
     struct greater_first {
         template <typename T>
-        bool operator()(const T& x, const T& y) const {
+        auto operator()(const T& x, const T& y) const -> bool {
             return x.first > y.first;
         }
     };
@@ -91,7 +93,7 @@ struct timed_queue {
     using queue_t = vector<element_t>;
 
     timed_queue() {
-        schedular_ = thread([this] { this->_run(); });
+        schedular_ = thread([this]() -> void { this->_run(); });
     }
 
     ~timed_queue() { schedular_.join(); } // REVISIT (sparent) : never happens
@@ -108,7 +110,7 @@ struct timed_queue {
                     auto t = q_.front().first;
                     condition_.wait_until(lock, t);
                 }
-                pop_heap(begin(q_), end(q_), greater_first());
+                std::ranges::pop_heap(q_, greater_first());
                 task = std::move(q_.back().second);
                 q_.pop_back();
             }
@@ -120,8 +122,8 @@ struct timed_queue {
     void async(const steady_clock::time_point& when, any_packaged_task_&& p) {
         {
             lock_t lock(mutex_);
-            q_.push_back(element_t(when, std::move(p)));
-            push_heap(begin(q_), end(q_), greater_first());
+            q_.emplace_back(when, std::move(p));
+            std::ranges::push_heap(q_, greater_first());
         }
         condition_.notify_one();
     }
@@ -131,7 +133,6 @@ struct timed_queue {
     mutex mutex_;
     thread schedular_;
 };
-
 
 } // namespace
 
@@ -181,8 +182,7 @@ struct shared_task_queue::task_queue_ {
 
         {
             lock_t lock(mutex_);
-            if (!suspend_)
-                return;
+            if (!suspend_) return;
             suspend_ = false;
             if (!executing_ && !q_.empty()) {
                 tmp.splice(tmp.end(), q_, q_.begin());
@@ -190,8 +190,7 @@ struct shared_task_queue::task_queue_ {
             }
         }
 
-        if (!tmp.empty())
-            detail::async_(std::move(tmp.front()));
+        if (!tmp.empty()) detail::async_(std::move(tmp.front()));
     }
 
     void _continue() {
@@ -205,8 +204,7 @@ struct shared_task_queue::task_queue_ {
                 executing_ = false;
         }
 
-        if (!tmp.empty())
-            detail::async_(std::move(tmp.front()));
+        if (!tmp.empty()) detail::async_(std::move(tmp.front()));
     }
 
     void async(any_packaged_task_&& p) {
@@ -221,8 +219,7 @@ struct shared_task_queue::task_queue_ {
                 q_.splice(q_.end(), tmp);
         }
 
-        if (!tmp.empty())
-            detail::async_(std::move(tmp.front()));
+        if (!tmp.empty()) detail::async_(std::move(tmp.front()));
     }
 
     queue_t q_;

@@ -1,12 +1,8 @@
----
 Checks: >
   clang-diagnostic-*,
   clang-analyzer-*,
-  misc-include-cleaner
-WarningsAsErrors: '*'
-CheckOptions:
-  misc-include-cleaner.MissingIncludes: false
-SystemHeaders: false
-HeaderFilterRegex: '.*'
-ExcludeHeaderFilterRegex: '[/\\](\.cache|_deps)[/\\]'
-FormatStyle: none
+  bugprone-*,
+  cert-*,
+  misc-include-cleaner,
+  modernize-*,
+  performance-*

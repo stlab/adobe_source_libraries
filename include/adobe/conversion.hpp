@@ -34,7 +34,7 @@ using promote_t = typename promote<T>::type;
 /**************************************************************************************************/
 
 template <typename lht, typename rht>
-inline lht explicit_cast(const rht& rhs) {
+inline auto explicit_cast(const rht& rhs) -> lht {
     return static_cast<lht>(rhs);
 }
 
@@ -42,24 +42,23 @@ inline lht explicit_cast(const rht& rhs) {
 
 template <typename R, typename T>
 struct runtime_cast_t {
-    R operator()(T& x) const { return dynamic_cast<R>(x); }
+    auto operator()(T& x) const -> R { return dynamic_cast<R>(x); }
 };
 
 template <typename R, typename T>
-inline R runtime_cast(T& x) {
+inline auto runtime_cast(T& x) -> R {
     return runtime_cast_t<R, T>()(x);
 }
 
 template <typename R, typename T>
-inline R runtime_cast(T* x) {
+inline auto runtime_cast(T* x) -> R {
     return runtime_cast_t<R, T*>()(x);
 }
 
 template <typename R, typename T>
-inline bool runtime_cast(const T& x, R& r) {
+inline auto runtime_cast(const T& x, R& r) -> bool {
     const R* p = runtime_cast<const R*>(&x);
-    if (!p)
-        return false;
+    if (!p) return false;
     r = *p;
     return true;
 }
@@ -67,7 +66,7 @@ inline bool runtime_cast(const T& x, R& r) {
 /**************************************************************************************************/
 
 template <typename T>
-inline T& remove_const(const T& x) {
+inline auto remove_const(const T& x) -> T& {
     return const_cast<T&>(x);
 }
 

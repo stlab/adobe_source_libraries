@@ -12,10 +12,15 @@ with regards to state.
 
 /**************************************************************************************************/
 
+#include <adobe/implementation/lex_shared_fwd.hpp>
+#include <adobe/implementation/lex_stream_fwd.hpp>
+#include <adobe/istream.hpp>
 #include <array>
 #include <cassert>
+#include <cstddef>
 #include <istream>
 #include <optional>
+#include <string>
 #include <utility>
 
 #include <adobe/any_regular.hpp>
@@ -40,17 +45,17 @@ namespace {
 // Handles short-circuit productions of the form:
 //  `<expression> { ("&&" | "||") <expression> }.`
 template <class IsExpression, class IsOperator>
-bool is_logical_expression(expression_parser& parser, array_t& expression_stack,
-                           IsExpression is_expression, IsOperator is_operator,
-                           const char* error_message) {
-    if (!is_expression(expression_stack))
-        return false;
+auto is_logical_expression(expression_parser& parser,
+                           array_t& expression_stack,
+                           IsExpression is_expression,
+                           IsOperator is_operator,
+                           const char* error_message) -> bool {
+    if (!is_expression(expression_stack)) return false;
 
     for (auto oper = is_operator(); oper; oper = is_operator()) {
         array_t operand2;
 
-        if (!is_expression(operand2))
-            parser.throw_exception(error_message);
+        if (!is_expression(operand2)) parser.throw_exception(error_message);
 
         push_back(expression_stack, operand2);
         expression_stack.push_back(*oper);
@@ -64,22 +69,21 @@ bool is_logical_expression(expression_parser& parser, array_t& expression_stack,
 // Handles non-short-circuit productions of the form:
 //  `<expression> { <operator> <expression> }.`
 template <class IsExpression, class IsOperator>
-bool is_binary_expression(expression_parser& parser, array_t& expression_stack,
-                          IsExpression is_expression, IsOperator is_operator,
-                          const char* error_message) {
-    if (!is_expression(expression_stack))
-        return false;
+auto is_binary_expression(expression_parser& parser,
+                          array_t& expression_stack,
+                          IsExpression is_expression,
+                          IsOperator is_operator,
+                          const char* error_message) -> bool {
+    if (!is_expression(expression_stack)) return false;
 
     for (auto oper = is_operator(); oper; oper = is_operator()) {
-        if (!is_expression(expression_stack))
-            parser.throw_exception(error_message);
+        if (!is_expression(expression_stack)) parser.throw_exception(error_message);
 
         expression_stack.push_back(*oper);
     }
 
     return true;
 }
-
 
 /**************************************************************************************************/
 
@@ -88,15 +92,15 @@ public:
     template <class T>
     name_span_t(const T& a) : first_m(a.data()), last_m(a.data() + a.size()) {}
 
-    const static_name_t* begin() const { return first_m; }
-    const static_name_t* end() const { return last_m; }
+    [[nodiscard]] auto begin() const -> const static_name_t* { return first_m; }
+    [[nodiscard]] auto end() const -> const static_name_t* { return last_m; }
 
 private:
     const static_name_t* first_m;
     const static_name_t* last_m;
 };
 
-optional<name_t> match_token(expression_parser& parser, name_span_t span) {
+auto match_token(expression_parser& parser, name_span_t span) -> optional<name_t> {
     for (const auto& token : span) {
         if (parser.is_token(token)) {
             return token;
@@ -117,8 +121,8 @@ namespace adobe {
 
 class expression_parser::implementation {
 public:
-    implementation(std::istream& in, const line_position_t& position)
-        : token_stream_m(in, position) {}
+    implementation(std::istream& in, const line_position_t& position) :
+        token_stream_m(in, position) {}
 
     void set_keyword_extension_lookup(const keyword_extension_lookup_proc_t& proc) {
         token_stream_m.set_keyword_extension_lookup(proc);
@@ -131,8 +135,8 @@ public:
 
 /**************************************************************************************************/
 
-expression_parser::expression_parser(std::istream& in, const line_position_t& position)
-    : object(new implementation(in, position)) {}
+expression_parser::expression_parser(std::istream& in, const line_position_t& position) :
+    object(new implementation(in, position)) {}
 
 expression_parser::~expression_parser() { delete object; }
 
@@ -154,7 +158,7 @@ void expression_parser::throw_exception(const name_t& found, const name_t& expec
 
 /**************************************************************************************************/
 
-const line_position_t& expression_parser::next_position() {
+auto expression_parser::next_position() -> const line_position_t& {
     return object->token_stream_m.next_position();
 }
 
@@ -171,12 +175,10 @@ void expression_parser::set_comment_bypass(bool bypass) { object->set_comment_by
 /**************************************************************************************************/
 
 //  expression = or_expression ["?" expression ":" expression].
-bool expression_parser::is_expression(array_t& expression_stack) {
-    if (!is_or_expression(expression_stack))
-        return false;
+auto expression_parser::is_expression(array_t& expression_stack) -> bool {
+    if (!is_or_expression(expression_stack)) return false;
 
-    if (!is_token(question_k))
-        return true;
+    if (!is_token(question_k)) return true;
 
     array_t operand2;
     array_t operand3;
@@ -187,7 +189,7 @@ bool expression_parser::is_expression(array_t& expression_stack) {
 
     push_back(expression_stack, operand2);
     push_back(expression_stack, operand3);
-    expression_stack.push_back(any_regular_t(ifelse_k));
+    expression_stack.emplace_back(ifelse_k);
 
     return true;
 }
@@ -203,99 +205,119 @@ void expression_parser::require_expression(array_t& expression_stack) {
 /**************************************************************************************************/
 
 //  or_expression = and_expression { "||" and_expression }.
-bool expression_parser::is_or_expression(array_t& expression_stack) {
+auto expression_parser::is_or_expression(array_t& expression_stack) -> bool {
     return is_logical_expression(
-        *this, expression_stack, [&](auto& stack) { return is_and_expression(stack); },
-        [&] { return match_token(*this, array{or_k}); }, "`and_expression` required.");
+        *this, expression_stack, [&](auto& stack) -> auto { return is_and_expression(stack); },
+        [&]() -> optional<name_t> { return match_token(*this, array{or_k}); },
+        "`and_expression` required.");
 }
 
 /**************************************************************************************************/
 
 //  and_expression = bitwise_or_expression { "&&" bitwise_or_expression }.
-bool expression_parser::is_and_expression(array_t& expression_stack) {
+auto expression_parser::is_and_expression(array_t& expression_stack) -> bool {
     return is_logical_expression(
-        *this, expression_stack, [&](auto& stack) { return is_bitwise_or_expression(stack); },
-        [&] { return is_token(and_k) ? optional{and_k} : nullopt; },
+        *this, expression_stack,
+        [&](auto& stack) -> auto { return is_bitwise_or_expression(stack); },
+        [&]() -> optional<adobe::static_name_t> {
+            return is_token(and_k) ? optional{and_k} : nullopt;
+        },
         "`bitwise_or_expression` required.");
 }
 
 /**************************************************************************************************/
 
 //  bitwise_or_expression = bitwise_xor_expression { "|" bitwise_xor_expression }.
-bool expression_parser::is_bitwise_or_expression(array_t& expression_stack) {
+auto expression_parser::is_bitwise_or_expression(array_t& expression_stack) -> bool {
     return is_binary_expression(
-        *this, expression_stack, [&](auto& stack) { return is_bitwise_xor_expression(stack); },
-        [&] { return is_token(bitwise_or_k) ? optional{bitwise_or_k} : nullopt; },
+        *this, expression_stack,
+        [&](auto& stack) -> auto { return is_bitwise_xor_expression(stack); },
+        [&]() -> optional<adobe::static_name_t> {
+            return is_token(bitwise_or_k) ? optional{bitwise_or_k} : nullopt;
+        },
         "`bitwise_xor_expression` required.");
 }
 
 /**************************************************************************************************/
 
 //  bitwise_xor_expression = bitwise_and_expression { "^" bitwise_and_expression }.
-bool expression_parser::is_bitwise_xor_expression(array_t& expression_stack) {
+auto expression_parser::is_bitwise_xor_expression(array_t& expression_stack) -> bool {
     return is_binary_expression(
-        *this, expression_stack, [&](auto& stack) { return is_bitwise_and_expression(stack); },
-        [&] { return is_token(bitwise_xor_k) ? optional{bitwise_xor_k} : nullopt; },
+        *this, expression_stack,
+        [&](auto& stack) -> auto { return is_bitwise_and_expression(stack); },
+        [&]() -> optional<adobe::static_name_t> {
+            return is_token(bitwise_xor_k) ? optional{bitwise_xor_k} : nullopt;
+        },
         "`bitwise_and_expression` required.");
 }
 
 /**************************************************************************************************/
 
 //  bitwise_and_expression = equality_expression { "&" equality_expression }.
-bool expression_parser::is_bitwise_and_expression(array_t& expression_stack) {
+auto expression_parser::is_bitwise_and_expression(array_t& expression_stack) -> bool {
     return is_binary_expression(
-        *this, expression_stack, [&](auto& stack) { return is_equality_expression(stack); },
-        [&] { return is_token(bitwise_and_k) ? optional{bitwise_and_k} : nullopt; },
+        *this, expression_stack, [&](auto& stack) -> auto { return is_equality_expression(stack); },
+        [&]() -> optional<adobe::static_name_t> {
+            return is_token(bitwise_and_k) ? optional{bitwise_and_k} : nullopt;
+        },
         "`equality_expression` required.");
 }
 
 /**************************************************************************************************/
 
 //  equality_expression = relational_expression { ("==" | "!=") relational_expression }.
-bool expression_parser::is_equality_expression(array_t& expression_stack) {
+auto expression_parser::is_equality_expression(array_t& expression_stack) -> bool {
     return is_binary_expression(
-        *this, expression_stack, [&](auto& stack) { return is_relational_expression(stack); },
-        [&] { return match_token(*this, array{equal_k, not_equal_k}); },
+        *this, expression_stack,
+        [&](auto& stack) -> auto { return is_relational_expression(stack); },
+        [&]() -> optional<name_t> { return match_token(*this, array{equal_k, not_equal_k}); },
         "`relational_expression` required.");
 }
 
 /**************************************************************************************************/
 
 //  relational_expression = bitshift_expression { ("<" | ">" | "<=" | ">=") bitshift_expression }.
-bool expression_parser::is_relational_expression(array_t& expression_stack) {
+auto expression_parser::is_relational_expression(array_t& expression_stack) -> bool {
     return is_binary_expression(
-        *this, expression_stack, [&](auto& stack) { return is_bitshift_expression(stack); },
-        [&] { return match_token(*this, array{less_k, greater_k, less_equal_k, greater_equal_k}); },
+        *this, expression_stack, [&](auto& stack) -> auto { return is_bitshift_expression(stack); },
+        [&]() -> optional<name_t> {
+            return match_token(*this, array{less_k, greater_k, less_equal_k, greater_equal_k});
+        },
         "`bitshift_expression` required.");
 }
 
 /**************************************************************************************************/
 
 //  bitshift_expression = additive_expression { ("<<" | ">>") additive_expression }.
-bool expression_parser::is_bitshift_expression(array_t& expression_stack) {
+auto expression_parser::is_bitshift_expression(array_t& expression_stack) -> bool {
     return is_binary_expression(
-        *this, expression_stack, [&](auto& stack) { return is_additive_expression(stack); },
-        [&] { return match_token(*this, array{bitwise_lshift_k, bitwise_rshift_k}); },
+        *this, expression_stack, [&](auto& stack) -> auto { return is_additive_expression(stack); },
+        [&]() -> optional<name_t> {
+            return match_token(*this, array{bitwise_lshift_k, bitwise_rshift_k});
+        },
         "`additive_expression` required.");
 }
 
 /**************************************************************************************************/
 
 //  additive_expression = multiplicative_expression { additive_operator multiplicative_expression }.
-bool expression_parser::is_additive_expression(array_t& expression_stack) {
+auto expression_parser::is_additive_expression(array_t& expression_stack) -> bool {
     return is_binary_expression(
-        *this, expression_stack, [&](auto& stack) { return is_multiplicative_expression(stack); },
-        [&] { return match_token(*this, array{add_k, subtract_k}); },
+        *this, expression_stack,
+        [&](auto& stack) -> auto { return is_multiplicative_expression(stack); },
+        [&]() -> optional<name_t> { return match_token(*this, array{add_k, subtract_k}); },
         "`multiplicative_expression` required.");
 }
 
 /**************************************************************************************************/
 
 //  multiplicative_expression = unary_expression { ("*" | "/" | "%") unary_expression }.
-bool expression_parser::is_multiplicative_expression(array_t& expression_stack) {
+auto expression_parser::is_multiplicative_expression(array_t& expression_stack) -> bool {
     return is_binary_expression(
-        *this, expression_stack, [&](auto& stack) { return is_unary_expression(stack); },
-        [&] { return match_token(*this, array{multiply_k, divide_k, modulus_k}); },
+        *this, expression_stack, [&](auto& stack) -> auto { return is_unary_expression(stack); },
+        [&]() -> optional<name_t> {
+            return match_token(*this, array{multiply_k, divide_k, modulus_k});
+        },
         "`unary_expression` required.");
 }
 
@@ -303,18 +325,15 @@ bool expression_parser::is_multiplicative_expression(array_t& expression_stack) 
 
 //  unary_expression = postfix_expression | (unary_operator unary_expression).
 
-bool expression_parser::is_unary_expression(array_t& expression_stack) {
-    if (is_postfix_expression(expression_stack))
-        return true;
+auto expression_parser::is_unary_expression(array_t& expression_stack) -> bool {
+    if (is_postfix_expression(expression_stack)) return true;
 
     name_t operator_l;
 
     if (is_unary_operator(operator_l)) {
-        if (!is_unary_expression(expression_stack))
-            throw_exception("`unary_expression` required.");
+        if (!is_unary_expression(expression_stack)) throw_exception("`unary_expression` required.");
 
-        if (operator_l != add_k)
-            expression_stack.push_back(any_regular_t(operator_l));
+        if (operator_l != add_k) expression_stack.emplace_back(operator_l);
 
         return true;
     }
@@ -326,9 +345,8 @@ bool expression_parser::is_unary_expression(array_t& expression_stack) {
 
 //  postfix_expression = primary_expression { ("[" expression "]") | ("." identifier) }.
 
-bool expression_parser::is_postfix_expression(array_t& expression_stack) {
-    if (!is_primary_expression(expression_stack))
-        return false;
+auto expression_parser::is_postfix_expression(array_t& expression_stack) -> bool {
+    if (!is_primary_expression(expression_stack)) return false;
 
     while (true) {
         if (is_token(open_bracket_k)) {
@@ -341,7 +359,7 @@ bool expression_parser::is_postfix_expression(array_t& expression_stack) {
         } else
             break;
 
-        expression_stack.push_back(index_k);
+        expression_stack.emplace_back(index_k);
     }
 
     return true;
@@ -350,9 +368,8 @@ bool expression_parser::is_postfix_expression(array_t& expression_stack) {
 /**************************************************************************************************/
 
 //  argument_expression_list = named_argument_list | argument_list.
-bool expression_parser::is_argument_expression_list(array_t& expression_stack) {
-    if (is_named_argument_list(expression_stack) || is_argument_list(expression_stack))
-        return true;
+auto expression_parser::is_argument_expression_list(array_t& expression_stack) -> bool {
+    if (is_named_argument_list(expression_stack) || is_argument_list(expression_stack)) return true;
 
     return false;
 }
@@ -360,9 +377,8 @@ bool expression_parser::is_argument_expression_list(array_t& expression_stack) {
 /**************************************************************************************************/
 
 //  argument_list = expression { "," expression }.
-bool expression_parser::is_argument_list(array_t& expression_stack) {
-    if (!is_expression(expression_stack))
-        return false;
+auto expression_parser::is_argument_list(array_t& expression_stack) -> bool {
+    if (!is_expression(expression_stack)) return false;
 
     std::size_t count = 1;
 
@@ -371,8 +387,8 @@ bool expression_parser::is_argument_list(array_t& expression_stack) {
         ++count;
     }
 
-    expression_stack.push_back(any_regular_t(double(count)));
-    expression_stack.push_back(any_regular_t(array_k));
+    expression_stack.emplace_back(static_cast<double>(count));
+    expression_stack.emplace_back(array_k);
 
     return true;
 }
@@ -380,21 +396,19 @@ bool expression_parser::is_argument_list(array_t& expression_stack) {
 /**************************************************************************************************/
 
 //  named_argument_list = named_argument { "," named_argument }.
-bool expression_parser::is_named_argument_list(array_t& expression_stack) {
-    if (!is_named_argument(expression_stack))
-        return false;
+auto expression_parser::is_named_argument_list(array_t& expression_stack) -> bool {
+    if (!is_named_argument(expression_stack)) return false;
 
     std::size_t count = 1;
 
     while (is_token(comma_k)) {
-        if (!is_named_argument(expression_stack))
-            throw_exception("Named argument required.");
+        if (!is_named_argument(expression_stack)) throw_exception("Named argument required.");
 
         ++count;
     }
 
-    expression_stack.push_back(any_regular_t(double(count)));
-    expression_stack.push_back(any_regular_t(dictionary_k));
+    expression_stack.emplace_back(static_cast<double>(count));
+    expression_stack.emplace_back(dictionary_k);
 
     return true;
 }
@@ -402,13 +416,12 @@ bool expression_parser::is_named_argument_list(array_t& expression_stack) {
 /**************************************************************************************************/
 
 //  named_argument = identifier ":" expression.
-bool expression_parser::is_named_argument(array_t& expression_stack) {
+auto expression_parser::is_named_argument(array_t& expression_stack) -> bool {
     /* NOTE (sparent) : This is the one point in the grammar where we need the LL(2) parser. */
 
     name_t ident;
 
-    if (!is_identifier(ident))
-        return false;
+    if (!is_identifier(ident)) return false;
 
     if (!is_token(colon_k)) {
         putback(); // the identifier
@@ -416,7 +429,7 @@ bool expression_parser::is_named_argument(array_t& expression_stack) {
         return false;
     }
 
-    expression_stack.push_back(any_regular_t(ident));
+    expression_stack.emplace_back(ident);
     require_expression(expression_stack);
 
     return true;
@@ -427,18 +440,15 @@ bool expression_parser::is_named_argument(array_t& expression_stack) {
 //  primary_expression = name | number | boolean | string | "empty" | array | dictionary
 //      | variable_or_function | ( "(" expression ")" ).
 
-bool expression_parser::is_primary_expression(array_t& expression_stack) {
+auto expression_parser::is_primary_expression(array_t& expression_stack) -> bool {
     any_regular_t result; // empty result used if is_keyword(empty_k)
 
     if (is_name(result) || is_token(number_k, result) || is_boolean(result) ||
         is_token(string_k, result) || is_keyword(empty_k)) {
         expression_stack.push_back(std::move(result));
         return true;
-    } else if (is_array(expression_stack))
-        return true;
-    else if (is_dictionary(expression_stack))
-        return true;
-    else if (is_variable_or_function(expression_stack))
+    } else if (is_array(expression_stack) || is_dictionary(expression_stack) ||
+               is_variable_or_function(expression_stack))
         return true;
     else if (is_token(open_parenthesis_k)) {
         require_expression(expression_stack);
@@ -452,23 +462,22 @@ bool expression_parser::is_primary_expression(array_t& expression_stack) {
 /**************************************************************************************************/
 
 //  variable_or_function = identifier ["(" [argument_expression_list] ")"].
-bool expression_parser::is_variable_or_function(array_t& expression_stack) {
+auto expression_parser::is_variable_or_function(array_t& expression_stack) -> bool {
     any_regular_t result;
 
-    if (!is_token(identifier_k, result))
-        return false;
+    if (!is_token(identifier_k, result)) return false;
 
     if (is_token(open_parenthesis_k)) {
         // If there are no parameters then set the parameters to an empty array.
         if (!is_argument_expression_list(expression_stack))
-            expression_stack.push_back(adobe::array_t());
+            expression_stack.emplace_back(adobe::array_t());
 
         require_token(close_parenthesis_k);
         expression_stack.push_back(result);
-        expression_stack.push_back(function_k);
+        expression_stack.emplace_back(function_k);
     } else {
         expression_stack.push_back(result);
-        expression_stack.push_back(variable_k);
+        expression_stack.emplace_back(variable_k);
     }
 
     return true;
@@ -476,9 +485,8 @@ bool expression_parser::is_variable_or_function(array_t& expression_stack) {
 
 /**************************************************************************************************/
 
-bool expression_parser::is_dictionary(array_t& expression_stack) {
-    if (!is_token(open_brace_k))
-        return false;
+auto expression_parser::is_dictionary(array_t& expression_stack) -> bool {
+    if (!is_token(open_brace_k)) return false;
 
     if (!is_named_argument_list(expression_stack))
         push_back(expression_stack, adobe::dictionary_t());
@@ -490,12 +498,10 @@ bool expression_parser::is_dictionary(array_t& expression_stack) {
 
 /**************************************************************************************************/
 
-bool expression_parser::is_array(array_t& expression_stack) {
-    if (!is_token(open_bracket_k))
-        return false;
+auto expression_parser::is_array(array_t& expression_stack) -> bool {
+    if (!is_token(open_bracket_k)) return false;
 
-    if (!is_argument_list(expression_stack))
-        push_back(expression_stack, adobe::array_t());
+    if (!is_argument_list(expression_stack)) push_back(expression_stack, adobe::array_t());
 
     require_token(close_bracket_k);
 
@@ -504,9 +510,8 @@ bool expression_parser::is_array(array_t& expression_stack) {
 
 /**************************************************************************************************/
 
-bool expression_parser::is_name(any_regular_t& result) {
-    if (!is_token(at_k))
-        return false;
+auto expression_parser::is_name(any_regular_t& result) -> bool {
+    if (!is_token(at_k)) return false;
 
     if (!is_token(keyword_k, result) && !is_token(identifier_k, result))
         throw_exception("`identifier` or `keyword` required.");
@@ -516,7 +521,7 @@ bool expression_parser::is_name(any_regular_t& result) {
 
 /**************************************************************************************************/
 
-bool expression_parser::is_boolean(any_regular_t& result) {
+auto expression_parser::is_boolean(any_regular_t& result) -> bool {
     if (is_keyword(true_k)) {
         result = any_regular_t(true);
         return true;
@@ -528,11 +533,10 @@ bool expression_parser::is_boolean(any_regular_t& result) {
     return false;
 }
 
-
 /**************************************************************************************************/
 
 //  unary_operator = "+" | "-" | "!" | "~".
-bool expression_parser::is_unary_operator(name_t& name_result) {
+auto expression_parser::is_unary_operator(name_t& name_result) -> bool {
     const stream_lex_token_t& result(get_token());
 
     name_t name = result.first;
@@ -553,7 +557,7 @@ bool expression_parser::is_unary_operator(name_t& name_result) {
     REVISIT (sparent) : There should be a turn the simple lexical calls into templates
 */
 
-bool expression_parser::is_identifier(name_t& name_result) {
+auto expression_parser::is_identifier(name_t& name_result) -> bool {
     const stream_lex_token_t& result(get_token());
 
     if (result.first == identifier_k) {
@@ -565,7 +569,7 @@ bool expression_parser::is_identifier(name_t& name_result) {
     return false;
 }
 
-bool expression_parser::is_lead_comment(string& string_result) {
+auto expression_parser::is_lead_comment(string& string_result) -> bool {
     const stream_lex_token_t& result(get_token());
 
     if (result.first == lead_comment_k) {
@@ -577,7 +581,7 @@ bool expression_parser::is_lead_comment(string& string_result) {
     return false;
 }
 
-bool expression_parser::is_trail_comment(string& string_result) {
+auto expression_parser::is_trail_comment(string& string_result) -> bool {
     const stream_lex_token_t& result(get_token());
 
     if (result.first == trail_comment_k) {
@@ -591,10 +595,10 @@ bool expression_parser::is_trail_comment(string& string_result) {
 
 /**************************************************************************************************/
 
-bool expression_parser::is_token(name_t tokenName, any_regular_t& tokenValue) {
+auto expression_parser::is_token(name_t tokenName, any_regular_t& tokenValue) -> bool {
     const stream_lex_token_t& result(get_token());
     if (result.first == tokenName) {
-        tokenValue = std::move(result.second);
+        tokenValue = result.second;
         return true;
     }
     putback();
@@ -603,7 +607,7 @@ bool expression_parser::is_token(name_t tokenName, any_regular_t& tokenValue) {
 
 /**************************************************************************************************/
 
-bool expression_parser::is_token(name_t tokenName) {
+auto expression_parser::is_token(name_t tokenName) -> bool {
     const stream_lex_token_t& result(get_token());
     if (result.first == tokenName) {
         return true;
@@ -614,17 +618,18 @@ bool expression_parser::is_token(name_t tokenName) {
 
 /**************************************************************************************************/
 
-bool expression_parser::is_keyword(name_t keyword_name) {
+auto expression_parser::is_keyword(name_t keyword_name) -> bool {
     const stream_lex_token_t& result(get_token());
-    if (result.first == keyword_k && result.second.cast<name_t>() == keyword_name)
-        return true;
+    if (result.first == keyword_k && result.second.cast<name_t>() == keyword_name) return true;
     putback();
     return false;
 }
 
 /**************************************************************************************************/
 
-const stream_lex_token_t& expression_parser::get_token() { return object->token_stream_m.get(); }
+auto expression_parser::get_token() -> const stream_lex_token_t& {
+    return object->token_stream_m.get();
+}
 
 /**************************************************************************************************/
 
@@ -661,8 +666,7 @@ void expression_parser::require_keyword(name_t keyword_name) {
 
 void expression_parser::require_token(name_t tokenName) {
     const stream_lex_token_t& result(get_token());
-    if (result.first == tokenName)
-        return;
+    if (result.first == tokenName) return;
 
     putback();
     throw_exception(tokenName, result.first);

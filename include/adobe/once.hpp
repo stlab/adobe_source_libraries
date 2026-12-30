@@ -10,21 +10,24 @@
 
 /**************************************************************************************************/
 
-#define ADOBE_THREAD_LOCAL_STORAGE_1(type, signature, ctor_p1)                                     \
-    type& adobe_thread_local_storage_##signature##_access() {                                      \
-        thread_local type holder{ctor_p1};                                                         \
-        return holder;                                                                             \
+// These macros expand to declarations, not parenthesized expressions.
+// NOLINTBEGIN(bugprone-macro-parentheses)
+#define ADOBE_THREAD_LOCAL_STORAGE_1(type, signature, ctor_p1)        \
+    auto adobe_thread_local_storage_##signature##_access() -> type& { \
+        thread_local type holder{ctor_p1};                            \
+        return holder;                                                \
     }
 
-#define ADOBE_THREAD_LOCAL_STORAGE(type, signature)                                                \
-    type& adobe_thread_local_storage_##signature##_access() {                                      \
-        thread_local type holder;                                                                  \
-        return holder;                                                                             \
+#define ADOBE_THREAD_LOCAL_STORAGE(type, signature)                   \
+    auto adobe_thread_local_storage_##signature##_access() -> type& { \
+        thread_local type holder;                                     \
+        return holder;                                                \
     }
+// NOLINTEND(bugprone-macro-parentheses)
 
 #define ADOBE_THREAD_LOCAL_STORAGE_INITIALIZE(signature)
 
-#define ADOBE_THREAD_LOCAL_STORAGE_ACCESS(signature)                                               \
+#define ADOBE_THREAD_LOCAL_STORAGE_ACCESS(signature) \
     adobe_thread_local_storage_##signature##_access()
 
 /**************************************************************************************************/

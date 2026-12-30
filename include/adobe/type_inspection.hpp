@@ -6,10 +6,10 @@
 
 /**************************************************************************************************/
 
-
 #ifndef ADOBE_TYPE_INSPECTION_HPP
 #define ADOBE_TYPE_INSPECTION_HPP
 
+#include <array>
 #include <cstddef>
 
 namespace adobe {
@@ -19,7 +19,7 @@ struct yes_struct {
     char a;
 };
 struct no_struct {
-    yes_struct a[2];
+    std::array<yes_struct, 2> a;
 };
 } // namespace detail
 
@@ -37,15 +37,16 @@ Internally it defines a template class, thus it must be used only at global, nam
 scope.
 See ADOBE_HAS_TYPE.
 */
-#define ADOBE_HAS_TYPE_IMPL(TypeInQuestion)                                                        \
-    template <typename C##TypeInQuestion>                                                          \
-    struct has_type##TypeInQuestion {                                                              \
-        template <typename T##TypeInQuestion>                                                      \
-        static adobe::detail::yes_struct SFINAE(typename T##TypeInQuestion::TypeInQuestion*);      \
-        template <typename>                                                                        \
-        static adobe::detail::no_struct SFINAE(...);                                               \
-        static const bool value =                                                                  \
-            sizeof(SFINAE<C##TypeInQuestion>(0)) == sizeof(adobe::detail::yes_struct);             \
+#define ADOBE_HAS_TYPE_IMPL(TypeInQuestion)                                            \
+    template <typename C##TypeInQuestion>                                              \
+    struct has_type##TypeInQuestion {                                                  \
+        template <typename T##TypeInQuestion>                                          \
+        static auto SFINAE(typename T##TypeInQuestion::TypeInQuestion*)                \
+            -> adobe::detail::yes_struct;                                              \
+        template <typename>                                                            \
+        static auto SFINAE(...) -> adobe::detail::no_struct;                           \
+        static constexpr bool value =                                                  \
+            sizeof(SFINAE<C##TypeInQuestion>(0)) == sizeof(adobe::detail::yes_struct); \
     }
 
 /*!
@@ -69,7 +70,6 @@ Also, make sure the 2 macros are in the same namespace!
 */
 #define ADOBE_HAS_TYPE(C, TypeInQuestion) has_type##TypeInQuestion<C>::value
 
-
 /*!
 \ingroup inspection
 
@@ -80,20 +80,20 @@ template <typename T>
 struct has_type_type {
     ADOBE_HAS_TYPE_IMPL(type);
 
-    static const bool value = ADOBE_HAS_TYPE(T, type);
+    static constexpr bool value = ADOBE_HAS_TYPE(T, type);
 };
 
 template <typename T, typename Default>
 struct type_or_default {
     template <bool condition, typename IFtype, typename ELSEtype>
     struct if_has_type {
-        typedef typename IFtype::type type;
+        using type = typename IFtype::type;
     };
     template <typename IFtype, typename ELSEtype>
     struct if_has_type<false, IFtype, ELSEtype> {
-        typedef ELSEtype type;
+        using type = ELSEtype;
     };
-    typedef typename if_has_type<has_type_type<T>::value, T, Default>::type type;
+    using type = typename if_has_type<has_type_type<T>::value, T, Default>::type;
 };
 
 /*!
@@ -147,7 +147,6 @@ Also, make sure the 2 macros are in the same namespace!
 */
 #define ADOBE_HAS_MEMBER(C, MemberInQuestion) has_member##MemberInQuestion<C>::value
 
-
 /*!
 \ingroup inspection
 
@@ -163,16 +162,18 @@ Internally it defines a template class, thus it must be used only at global, nam
 scope.
 See ADOBE_HAS_TEMPLATE1.
 */
-#define ADOBE_HAS_TEMPLATE1_IMPL(TemplateInQuestion)                                               \
-    template <typename C##TemplateInQuestion>                                                      \
-    struct has_template1##TemplateInQuestion {                                                     \
-        template <typename T##TemplateInQuestion>                                                  \
-        static adobe::detail::yes_struct                                                           \
-        SFINAE(typename T##TemplateInQuestion::template TemplateInQuestion<int>*);                 \
-        template <typename>                                                                        \
-        static adobe::detail::no_struct SFINAE(...);                                               \
-        static const bool value =                                                                  \
-            sizeof(SFINAE<C##TemplateInQuestion>(0)) == sizeof(adobe::detail::yes_struct);         \
+// Template names are tokens, not expressions that can be parenthesized.
+// NOLINTBEGIN(bugprone-macro-parentheses)
+#define ADOBE_HAS_TEMPLATE1_IMPL(TemplateInQuestion)                                          \
+    template <typename C##TemplateInQuestion>                                                 \
+    struct has_template1##TemplateInQuestion {                                                \
+        template <typename T##TemplateInQuestion>                                             \
+        static auto SFINAE(typename T##TemplateInQuestion::template TemplateInQuestion<int>*) \
+            -> adobe::detail::yes_struct;                                                     \
+        template <typename>                                                                   \
+        static auto SFINAE(...) -> adobe::detail::no_struct;                                  \
+        static constexpr bool value =                                                         \
+            sizeof(SFINAE<C##TemplateInQuestion>(0)) == sizeof(adobe::detail::yes_struct);    \
     }
 
 /*!
@@ -203,37 +204,37 @@ Also, make sure the 2 macros are in the same namespace!
 */
 #define ADOBE_HAS_TEMPLATE1(C, TemplateInQuestion) has_template1##TemplateInQuestion<C>::value
 
-
 ////////////////////////
 // 2 Arg case
 //
-#define ADOBE_HAS_TEMPLATE2_IMPL(TemplateInQuestion)                                               \
-    template <typename C##TemplateInQuestion>                                                      \
-    struct has_template2##TemplateInQuestion {                                                     \
-        template <typename T##TemplateInQuestion>                                                  \
-        static adobe::detail::yes_struct                                                           \
-        SFINAE(typename T##TemplateInQuestion::template TemplateInQuestion<int, int>*);            \
-        template <typename>                                                                        \
-        static adobe::detail::no_struct SFINAE(...);                                               \
-        static const bool value =                                                                  \
-            sizeof(SFINAE<C##TemplateInQuestion>(0)) == sizeof(adobe::detail::yes_struct);         \
+#define ADOBE_HAS_TEMPLATE2_IMPL(TemplateInQuestion)                                       \
+    template <typename C##TemplateInQuestion>                                              \
+    struct has_template2##TemplateInQuestion {                                             \
+        template <typename T##TemplateInQuestion>                                          \
+        static adobe::detail::yes_struct SFINAE(                                           \
+            typename T##TemplateInQuestion::template TemplateInQuestion<int, int>*);       \
+        template <typename>                                                                \
+        static adobe::detail::no_struct SFINAE(...);                                       \
+        static const bool value =                                                          \
+            sizeof(SFINAE<C##TemplateInQuestion>(0)) == sizeof(adobe::detail::yes_struct); \
     }
 
 #define ADOBE_HAS_TEMPLATE2(C, TemplateInQuestion) has_template2##TemplateInQuestion<C>::value
 
-#define ADOBE_HAS_TEMPLATE3_IMPL(TemplateInQuestion)                                               \
-    template <typename C##TemplateInQuestion>                                                      \
-    struct has_template3##TemplateInQuestion {                                                     \
-        template <typename T##TemplateInQuestion>                                                  \
-        static adobe::detail::yes_struct                                                           \
-        SFINAE(typename T##TemplateInQuestion::template TemplateInQuestion<int, int, int>*);       \
-        template <typename>                                                                        \
-        static adobe::detail::no_struct SFINAE(...);                                               \
-        static const bool value =                                                                  \
-            sizeof(SFINAE<C##TemplateInQuestion>(0)) == sizeof(adobe::detail::yes_struct);         \
+#define ADOBE_HAS_TEMPLATE3_IMPL(TemplateInQuestion)                                       \
+    template <typename C##TemplateInQuestion>                                              \
+    struct has_template3##TemplateInQuestion {                                             \
+        template <typename T##TemplateInQuestion>                                          \
+        static adobe::detail::yes_struct SFINAE(                                           \
+            typename T##TemplateInQuestion::template TemplateInQuestion<int, int, int>*);  \
+        template <typename>                                                                \
+        static adobe::detail::no_struct SFINAE(...);                                       \
+        static const bool value =                                                          \
+            sizeof(SFINAE<C##TemplateInQuestion>(0)) == sizeof(adobe::detail::yes_struct); \
     }
 
 #define ADOBE_HAS_TEMPLATE3(C, TemplateInQuestion) has_template3##TemplateInQuestion<C>::value
+// NOLINTEND(bugprone-macro-parentheses)
 
 } // namespace adobe
 

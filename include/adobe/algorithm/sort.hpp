@@ -54,7 +54,8 @@ template <class RandomAccessIterator, class Compare>
 [[deprecated("Use std::ranges::sort; adapt its result to the old return type if needed.")]]
 inline void sort(RandomAccessIterator first, RandomAccessIterator last, Compare comp) {
     return adobe::implementation::algorithm_ranges::sort(
-        first, last, [&comp](const auto& a, const auto& b) { return std::invoke(comp, a, b); });
+        first, last,
+        [&comp](const auto& a, const auto& b) -> auto { return std::invoke(comp, a, b); });
 }
 
 /*!
@@ -69,7 +70,7 @@ template <typename I, // I models RandomAccessIterator
 // P models UnaryFunction(value_type(I)) -> T
 inline void sort(I f, I l, C c, P p) {
     return adobe::implementation::algorithm_ranges::sort(
-        f, l, [&p, &c](const auto& a, const auto& b) {
+        f, l, [&p, &c](const auto& a, const auto& b) -> auto {
             return std::invoke(c, std::invoke(p, a), std::invoke(p, b));
         });
 }
@@ -121,7 +122,8 @@ template <class RandomAccessIterator, class Compare>
 [[deprecated("Use std::ranges::stable_sort; adapt its result to the old return type if needed.")]]
 inline void stable_sort(RandomAccessIterator first, RandomAccessIterator last, Compare comp) {
     return adobe::implementation::algorithm_ranges::stable_sort(
-        first, last, [&comp](const auto& a, const auto& b) { return std::invoke(comp, a, b); });
+        first, last,
+        [&comp](const auto& a, const auto& b) -> auto { return std::invoke(comp, a, b); });
 }
 
 /*!
@@ -179,7 +181,7 @@ inline void partial_sort_copy(InputIterator first,
                               Compare comp) {
     return adobe::implementation::algorithm_ranges::partial_sort_copy(
         first, last, result_first, result_last,
-        [&comp](const auto& a, const auto& b) { return std::invoke(comp, a, b); });
+        [&comp](const auto& a, const auto& b) -> auto { return std::invoke(comp, a, b); });
 }
 
 /*!

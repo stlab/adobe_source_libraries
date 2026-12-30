@@ -43,13 +43,13 @@ struct nearest_cast_fn;
 
 /**************************************************************************************************/
 
-inline double round_half_up(double x) { return std::floor(x + 0.5); }
+inline auto round_half_up(double x) -> double { return std::floor(x + 0.5); }
 
-inline float round_half_up(float x) { return std::floor(x + 0.5f); }
+inline auto round_half_up(float x) -> float { return std::floor(x + 0.5f); }
 
-inline long lround_half_up(double x) { return static_cast<long>(std::floor(x + 0.5)); }
+inline auto lround_half_up(double x) -> long { return static_cast<long>(std::floor(x + 0.5)); }
 
-inline long lround_half_up(float x) { return static_cast<long>(std::floor(x + 0.5f)); }
+inline auto lround_half_up(float x) -> long { return static_cast<long>(std::floor(x + 0.5f)); }
 
 /*
     REVISIT (sparent) : Should complete the rounding modes by providing a round_half_even()
@@ -63,7 +63,7 @@ inline long lround_half_up(float x) { return static_cast<long>(std::floor(x + 0.
 /**************************************************************************************************/
 
 template <typename R, typename A>
-inline R nearest_cast(const A& x) {
+inline auto nearest_cast(const A& x) -> R {
     return nearest_cast_fn<A, R>()(x);
 }
 
@@ -71,17 +71,17 @@ inline R nearest_cast(const A& x) {
 
 template <typename A, typename R>
 struct nearest_cast_fn {
-    R operator()(const A& x) const { return static_cast<R>(round_half_up(x)); }
+    auto operator()(const A& x) const -> R { return static_cast<R>(round_half_up(x)); }
 };
 
 template <typename A>
 struct nearest_cast_fn<A, float> {
-    float operator()(const A& x) const { return static_cast<float>(x); }
+    auto operator()(const A& x) const -> float { return static_cast<float>(x); }
 };
 
 template <typename A>
 struct nearest_cast_fn<A, double> {
-    double operator()(const A& x) const { return static_cast<double>(x); }
+    auto operator()(const A& x) const -> double { return static_cast<double>(x); }
 };
 
 /**************************************************************************************************/

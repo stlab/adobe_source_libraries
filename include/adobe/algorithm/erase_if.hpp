@@ -24,6 +24,7 @@
 
 #include <adobe/implementation/algorithm_ranges.hpp>
 #include <stlab/algorithm/erase.hpp>
+#include <utility>
 
 namespace adobe {
 
@@ -46,13 +47,14 @@ which satisfies the predicate. The erase is handled efficiently for any containe
 namespace implementation {
 
 template <typename T> // T models Container
-typename T::iterator erase(T& x, typename T::iterator f, typename T::iterator l, block_tag) {
+auto erase(T& x, typename T::iterator f, typename T::iterator l, block_tag) ->
+    typename T::iterator {
     return x.erase(f, l);
 }
 
 template <typename T> // T models Container
-typename T::iterator erase(T& x, typename T::iterator f, typename T::iterator l, node_tag) {
-    x.erase(f, l);
+auto erase(T& x, typename T::iterator f, typename T::iterator l, node_tag) -> typename T::iterator {
+    x.erase(std::move(f), l);
     return l;
 }
 
@@ -66,8 +68,9 @@ typename T::iterator erase(T& x, typename T::iterator f, typename T::iterator l,
 template <typename T>
 // T models Container
 [[deprecated("Use the container's erase member.")]]
-typename T::iterator erase(T& x, typename T::iterator f, typename T::iterator l) {
-    return implementation::erase(x, f, l, typename storage_category<T>::type());
+auto erase(T& x, typename T::iterator f, typename T::iterator l) -> typename T::iterator {
+    return implementation::erase(x, std::move(f), std::move(l),
+                                 typename storage_category<T>::type());
 }
 
 /**************************************************************************************************/
@@ -80,7 +83,7 @@ template <typename T, // T models Container
 // T models Container
 [[deprecated("Use the container's erase member.")]]
 // R models Range(iterator(T), iterator(T))
-typename T::iterator erase(T& x, const R& r) {
+auto erase(T& x, const R& r) -> typename T::iterator {
     return erase(x, boost::begin(r), boost::end(r));
 }
 
@@ -90,7 +93,7 @@ typename T::iterator erase(T& x, const R& r) {
 
 template <typename T>
 [[deprecated("Use the container's erase member.")]]
-typename T::iterator erase(T& x, typename T::iterator f) {
+auto erase(T& x, typename T::iterator f) -> typename T::iterator {
     assert(f != end(x) && "FATAL (sparent) : Attempt to erase the end of a container.");
     return erase(x, f, std::next(f));
 }

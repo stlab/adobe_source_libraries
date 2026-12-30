@@ -34,35 +34,39 @@ namespace adobe {
 //! \ingroup asl_pair
 template <typename T1, typename T2 = T1>
 struct aggregate_pair {
-    typedef T1 first_type;
-    typedef T2 second_type;
+    using first_type = T1;
+    using second_type = T2;
 
     T1 first;
     T2 second;
 
-    friend inline bool operator==(const aggregate_pair& x, const aggregate_pair& y) {
+    friend inline auto operator==(const aggregate_pair& x, const aggregate_pair& y) -> bool {
         return x.first == y.first && x.second == y.second;
     }
 
-    friend inline bool operator<(const aggregate_pair& x, const aggregate_pair& y) {
+    friend inline auto operator<(const aggregate_pair& x, const aggregate_pair& y) -> bool {
         return x.first < y.first || (!(y.first < x.first) && x.second < y.second);
     }
 
-    friend inline bool operator!=(const aggregate_pair& x, const aggregate_pair& y) {
+    friend inline auto operator!=(const aggregate_pair& x, const aggregate_pair& y) -> bool {
         return !(x == y);
     }
 
-    friend inline bool operator>(const aggregate_pair& x, const aggregate_pair& y) { return y < x; }
+    friend inline auto operator>(const aggregate_pair& x, const aggregate_pair& y) -> bool {
+        return y < x;
+    }
 
-    friend inline bool operator<=(const aggregate_pair& x, const aggregate_pair& y) {
+    friend inline auto operator<=(const aggregate_pair& x, const aggregate_pair& y) -> bool {
         return !(y < x);
     }
 
-    friend inline bool operator>=(const aggregate_pair& x, const aggregate_pair& y) {
+    friend inline auto operator>=(const aggregate_pair& x, const aggregate_pair& y) -> bool {
         return !(x < y);
     }
 
-    friend inline void swap(aggregate_pair& x, aggregate_pair& y) {
+    friend inline void swap(aggregate_pair& x,
+                            aggregate_pair& y) noexcept(noexcept(swap(x.first, y.first)) &&
+                                                        noexcept(swap(x.second, y.second))) {
         swap(x.first, y.first);
         swap(x.second, y.second);
     }

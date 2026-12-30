@@ -5,6 +5,8 @@
 */
 /**************************************************************************************************/
 
+#include <ios>
+#include <ostream>
 #ifdef ADOBE_STD_SERIALIZATION
 
 /**************************************************************************************************/
@@ -17,12 +19,12 @@ namespace adobe {
 
 /**************************************************************************************************/
 
-int format_base_idx() {
+auto format_base_idx() -> int {
     static const int idx(std::ios_base::xalloc());
     return idx;
 }
 
-format_base* get_formatter(std::ostream& os) {
+auto get_formatter(std::ostream& os) -> format_base* {
     return static_cast<format_base*>(os.pword(format_base_idx()));
 }
 
@@ -34,12 +36,11 @@ format_base* get_formatter(std::ostream& os) {
 */
 #define ADOBE_GLUE(x) x
 
-#define ADOBE_FORMAT_MANIP_BOILERPLATE(x)                                                          \
-    format_base::stream_type& ADOBE_GLUE(x)(format_base::stream_type & os) {                       \
-        format_base* format(get_formatter(os));                                                    \
-        if (format)                                                                                \
-            format->ADOBE_GLUE(x)(os);                                                             \
-        return os;                                                                                 \
+#define ADOBE_FORMAT_MANIP_BOILERPLATE(x)                                            \
+    auto ADOBE_GLUE(x)(format_base::stream_type & os) -> format_base::stream_type& { \
+        format_base* format(get_formatter(os));                                      \
+        if (format) format->ADOBE_GLUE(x)(os);                                       \
+        return os;                                                                   \
     }
 
 /**************************************************************************************************/

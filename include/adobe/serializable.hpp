@@ -17,7 +17,6 @@
 #include <adobe/string/to_string.hpp>
 #include <adobe/typeinfo.hpp>
 
-
 /**************************************************************************************************/
 
 namespace adobe {
@@ -60,65 +59,66 @@ struct serialize<std::reference_wrapper<T>> {
 class serializable_t {
 public:
     template <typename T>
-    explicit serializable_t(T x) : instance_m(std::make_unique<instance<T>>(x)) {}
+    explicit serializable_t(T x) : instance_m(std::make_unique<instance<T>>(std::move(x))) {}
 
     serializable_t(const serializable_t& x) : instance_m(x.object()._copy()) {}
 
-    serializable_t(serializable_t&& x) : instance_m(x.instance_m.release()) {}
+    serializable_t(serializable_t&& x) noexcept : instance_m(x.instance_m.release()) {}
 
     void operator()(std::ostream& s) const { object()._out(s); }
 
-    const std::type_info& type_info() const { return object().type_info(); }
+    [[nodiscard]] auto type_info() const -> const std::type_info& { return object().type_info(); }
 
     template <typename T>
-    const T& cast() const {
+    [[nodiscard]] [[nodiscard]] [[nodiscard]] [[nodiscard]] [[nodiscard]] [[nodiscard]]
+    [[nodiscard]] auto
+        cast() const -> const T& {
         const std::type_info& type(type_info());
 
-        if (type != typeid(T))
-            throw bad_cast(type, typeid(T));
+        if (type != typeid(T)) throw bad_cast(type, typeid(T));
 
         return static_cast<const instance<T>&>(object()).object_m;
     }
 
     template <typename T>
-    T& cast() {
+    auto cast() -> T& {
         return const_cast<T&>(const_cast<const serializable_t&>(*this).cast<T>());
     }
 
 private:
     struct instance_t {
-        virtual ~instance_t() {}
+        virtual ~instance_t() = default;
 
-        virtual std::unique_ptr<instance_t> _copy() const = 0;
+        [[nodiscard]] virtual auto _copy() const -> std::unique_ptr<instance_t> = 0;
 
         virtual void _out(std::ostream& s) const = 0;
-        virtual const std::type_info& type_info() const = 0;
+        [[nodiscard]] virtual auto type_info() const -> const std::type_info& = 0;
     };
 
     template <typename T>
     struct instance final : instance_t {
         explicit instance(T x) : object_m(std::move(x)) {}
 
-        std::unique_ptr<instance_t> _copy() const override {
+        [[nodiscard]] auto _copy() const -> std::unique_ptr<instance_t> override {
             return std::make_unique<instance>(object_m);
         }
 
         void _out(std::ostream& s) const override { ostream_insertion(s, object_m); }
 
-        const std::type_info& type_info() const override { return typeid(T); }
+        [[nodiscard]] auto type_info() const -> const std::type_info& override { return typeid(T); }
 
         T object_m;
     };
 
-    instance_t& object() { return *instance_m; }
-    const instance_t& object() const { return *instance_m; }
+    auto object() -> instance_t& { return *instance_m; }
+    [[nodiscard]] auto object() const -> const instance_t& { return *instance_m; }
 
     std::unique_ptr<instance_t> instance_m;
 };
 
 /**************************************************************************************************/
 
-inline std::ostream& operator<<(std::ostream& s, const serializable_t& x) {
+inline auto operator<<(std::ostream& s, const serializable_t& x) -> std::ostream& {
     x(s);
 
     return s;

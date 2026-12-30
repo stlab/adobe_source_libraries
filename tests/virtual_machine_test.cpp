@@ -5,6 +5,7 @@
 */
 /**************************************************************************************************/
 
+#include <adobe/istream.hpp>
 #include <adobe/virtual_machine.hpp>
 
 #include <adobe/array.hpp>

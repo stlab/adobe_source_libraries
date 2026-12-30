@@ -40,6 +40,7 @@
 #include <adobe/config.hpp>
 
 #include <array>
+#include <bit>
 #include <cstdint>
 
 #include <adobe/md5.hpp>
@@ -48,7 +49,7 @@
     set the following to the number of 100ns ticks of
     the actual resolution of your system's clock
 */
-#define UUIDS_PER_TICK 10
+inline constexpr int UUIDS_PER_TICK = 10;
 
 /*
     Set the following to a call to acquire a system wide global lock
@@ -62,15 +63,15 @@ namespace adobe {
 
 /**************************************************************************************************/
 
-typedef std::uint64_t uuid_time_t;
-typedef std::array<char, 6> uuid_node_t;
+using uuid_time_t = std::uint64_t;
+using uuid_node_t = std::array<char, 6>;
 
 /**************************************************************************************************/
 
 void get_ieee_node_identifier(uuid_node_t* node);
 void get_system_time(uuid_time_t* uuid_time);
 
-std::uint64_t true_random();
+auto true_random() -> std::uint64_t;
 
 /**************************************************************************************************/
 
@@ -79,18 +80,16 @@ std::uint64_t true_random();
 // Mac is big endian so just NOP them.
 
 template <typename I> // where I models a BinaryInteger
-inline I swab(I x);
+inline auto swab(I x) -> I;
 
 template <> // where I models a BinaryInteger
-inline std::uint32_t swab<std::uint32_t>(std::uint32_t x) {
-    return (x << 24) |                                                    // (x & 0x000000FF) << 24
-           ((x & 0x0000FF00) << 8) | ((x & 0x00FF0000) >> 8) | (x >> 24); // (x & 0xFF000000) >> 24
+inline auto swab<std::uint32_t>(std::uint32_t x) -> std::uint32_t {
+    return (x << 24U) | ((x & 0x0000FF00U) << 8U) | ((x & 0x00FF0000U) >> 8U) | (x >> 24U);
 }
 
 template <> // where I models a BinaryInteger
-inline std::uint16_t swab<std::uint16_t>(std::uint16_t x) {
-    return static_cast<std::uint16_t>((x << 8) | // (x & 0x00FF) << 8
-                                      (x >> 8)); // (x & 0xFF00) >> 8
+inline auto swab<std::uint16_t>(std::uint16_t x) -> std::uint16_t {
+    return static_cast<std::uint16_t>(std::rotl(x, 8)); // (x & 0xFF00) >> 8
 }
 
 /**************************************************************************************************/
@@ -112,12 +111,12 @@ inline I net_to_host(I net) {
 #else
 
 template <typename I> // where I models a BinaryInteger
-inline I host_to_net(I host) {
+inline auto host_to_net(I host) -> I {
     return swab(host);
 }
 
 template <typename I> // where I models a BinaryInteger
-inline I net_to_host(I net) {
+inline auto net_to_host(I net) -> I {
     return swab(net);
 }
 
@@ -125,7 +124,7 @@ inline I net_to_host(I net) {
 
 /**************************************************************************************************/
 
-std::int16_t read_state(std::uint16_t* clockseq, uuid_time_t* timestamp, uuid_node_t* node);
+auto read_state(std::uint16_t* clockseq, uuid_time_t* timestamp, uuid_node_t* node) -> std::int16_t;
 void write_state(std::uint16_t clockseq, uuid_time_t timestamp, uuid_node_t node);
 
 /**************************************************************************************************/

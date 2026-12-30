@@ -9,6 +9,8 @@
 // asl
 #include <adobe/arg_stream.hpp>
 #include <adobe/dictionary_arg_stream.hpp>
+#include <adobe/dictionary_fwd.hpp>
+#include <adobe/name.hpp>
 
 // boost
 #include <doctest/doctest.h>
@@ -44,7 +46,7 @@ TEST_CASE("arg_stream_single_multiple_count") {
     // Get the value three times
     for (int i = 0; i < 3; ++i) {
         CHECK(!stream.eof());
-        std::string value = stream.get_next_arg<std::string>();
+        auto value = stream.get_next_arg<std::string>();
         CHECK_EQ(value, "hello");
     }
 
@@ -60,7 +62,7 @@ TEST_CASE("arg_stream_single_type_conversion") {
     adobe::arg_stream::single<int> stream(42);
 
     // Convert int to double
-    double d_value = stream.get_next_arg<double>();
+    auto d_value = stream.get_next_arg<double>();
     CHECK_EQ(d_value, 42.0);
 }
 
@@ -80,7 +82,7 @@ TEST_CASE("arg_stream_single_copy_semantics") {
     std::string original = "test_string";
     adobe::arg_stream::single<std::string> stream(original);
 
-    std::string retrieved = stream.get_next_arg<std::string>();
+    auto retrieved = stream.get_next_arg<std::string>();
     CHECK_EQ(retrieved, original);
 
     // Original should be unchanged
@@ -104,9 +106,9 @@ TEST_CASE("arg_stream_single_reference_type") {
 }
 
 // Test functions for call tests
-int add_two_ints(int a, int b) { return a + b; }
+auto add_two_ints(int a, int b) -> int { return a + b; }
 
-int add_three_ints(int a, int b, int c) { return a + b + c; }
+auto add_three_ints(int a, int b, int c) -> int { return a + b + c; }
 
 TEST_CASE("call_with_dictionary_uses_dictionary_values") {
     using namespace adobe;
@@ -118,13 +120,13 @@ TEST_CASE("call_with_dictionary_uses_dictionary_values") {
     CHECK_EQ(call_with_dictionary(add_two_ints, values, "first"_name, "second"_name), 30);
 }
 
-double multiply_double_int(double d, int i) { return d * i; }
+auto multiply_double_int(double d, int i) -> double { return d * i; }
 
 void void_function(int /* value */) {
     // Just consume the value, nothing to return
 }
 
-std::string concat_strings(const std::string& a, const std::string& b) { return a + b; }
+auto concat_strings(const std::string& a, const std::string& b) -> std::string { return a + b; }
 
 // Test class for member function tests
 class TestClass {
@@ -132,9 +134,9 @@ public:
     int value;
     TestClass(int v) : value(v) {}
 
-    int add_to_value(int x) { return value + x; }
+    auto add_to_value(int x) -> int { return value + x; }
 
-    int multiply_values(int x, int y) { return value * x * y; }
+    auto multiply_values(int x, int y) -> int { return value * x * y; }
 };
 
 TEST_CASE("arg_stream_call_basic_function") {
@@ -204,6 +206,5 @@ TEST_CASE("arg_stream_call_insufficient_args") {
     adobe::arg_stream::single<int> stream(10, 1); // Only one argument available
 
     // Should throw no_more_args when trying to call a function requiring two arguments
-    CHECK_THROWS_AS(adobe::arg_stream::call(add_two_ints, stream),
-                      adobe::arg_stream::no_more_args);
+    CHECK_THROWS_AS(adobe::arg_stream::call(add_two_ints, stream), adobe::arg_stream::no_more_args);
 }

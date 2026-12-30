@@ -21,42 +21,34 @@
 
 /******************************************************************************/
 
-namespace adobe {
-
-/******************************************************************************/
-
-namespace implementation {
+namespace adobe::implementation {
 
 /******************************************************************************/
 template <typename T>
 struct atomic {
-    typedef T value_type;
+    using value_type = T;
 
-    typedef std::atomic<T> type;
+    using type = std::atomic<T>;
 };
 
 /******************************************************************************/
 
 #ifndef NDEBUG
 template <typename T>
-std::ostream& operator<<(std::ostream& s, const typename atomic<T>::type& x) {
+auto operator<<(std::ostream& s, const typename atomic<T>::type& x) -> std::ostream& {
     return s << static_cast<T>(x);
 }
 #endif
 
 /******************************************************************************/
 
-typedef adobe::implementation::atomic<std::size_t> atomic_t;
+using atomic_t = adobe::implementation::atomic<std::size_t>;
 
 static_assert(sizeof(atomic_t::type) == sizeof(atomic_t::value_type));
 
 /******************************************************************************/
 
-} // namespace implementation
-
-/******************************************************************************/
-
-} // namespace adobe
+} // namespace adobe::implementation
 
 /******************************************************************************/
 // ADOBE_IMPLEMENTATION_ATOMIC_PRIMITIVES_HPP

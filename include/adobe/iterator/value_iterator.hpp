@@ -9,6 +9,7 @@
 #define ADOBE_ITERATOR_VALUE_ITERATOR_HPP
 
 #include <adobe/config.hpp>
+#include <utility>
 
 #include <cassert>
 #include <functional>
@@ -31,26 +32,26 @@ template <typename I,               // I models Incrementable
 class value_iterator {
 public:
     using value_type = adobe::invoke_result_t<F, I>;
-    typedef value_type* pointer;
-    typedef value_type& reference;
-    typedef ptrdiff_t difference_type;
-    typedef std::forward_iterator_tag iterator_category;
+    using pointer = value_type*;
+    using reference = value_type&;
+    using difference_type = ptrdiff_t;
+    using iterator_category = std::forward_iterator_tag;
 
 private:
     I i{};
     F f{};
 
 public:
-    value_iterator() {}
+    value_iterator() = default;
 
-    value_iterator(const I& x, const F& y) : i(x), f(y) {}
+    value_iterator(I x, F y) : i(std::move(x)), f(std::move(y)) {}
 
-    value_iterator& operator++() {
+    auto operator++() -> value_iterator& {
         ++i;
         return *this;
     }
 
-    value_iterator operator++(int) {
+    auto operator++(int) -> value_iterator {
         value_iterator tmp = *this;
 
         ++*this;
@@ -58,17 +59,19 @@ public:
         return tmp;
     }
 
-    value_type operator*() const { return f(i); }
+    auto operator*() const -> value_type { return f(i); }
 
-    value_type operator*() { return f(i); }
+    auto operator*() -> value_type { return f(i); }
 
-    friend bool operator==(const value_iterator& a, const value_iterator& b) {
+    friend auto operator==(const value_iterator& a, const value_iterator& b) -> bool {
         // assert(a.f == b.f);
 
         return a.i == b.i;
     }
 
-    friend bool operator!=(const value_iterator& a, const value_iterator& b) { return !(a == b); }
+    friend auto operator!=(const value_iterator& a, const value_iterator& b) -> bool {
+        return !(a == b);
+    }
 };
 
 //! @}

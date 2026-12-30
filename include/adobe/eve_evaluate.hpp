@@ -29,12 +29,13 @@ namespace adobe {
 using bind_layout_proc_t = std::function<eve_callback_suite_t::position_t(
     const eve_callback_suite_t::position_t& parent, name_t name, dictionary_t arguments)>;
 
-eve_callback_suite_t bind_layout(const bind_layout_proc_t& proc, sheet_t& layout_sheet,
-                                 virtual_machine_t& evaluator);
+auto bind_layout(const bind_layout_proc_t& proc,
+                 sheet_t& layout_sheet,
+                 virtual_machine_t& evaluator) -> eve_callback_suite_t;
 
 void apply_layout_parameters(layout_attributes_t& data, const dictionary_t& parameters);
 
-adobe::any_regular_t layout_variables(adobe::sheet_t& layout_sheet, adobe::name_t name);
+auto layout_variables(adobe::sheet_t& layout_sheet, adobe::name_t name) -> adobe::any_regular_t;
 
 /**************************************************************************************************/
 

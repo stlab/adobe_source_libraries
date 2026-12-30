@@ -16,6 +16,7 @@
 #include <iterator>
 
 #include <adobe/cassert.hpp>
+#include <utility>
 
 /**************************************************************************************************/
 
@@ -32,7 +33,7 @@ struct unicode_size_type_ {};
 
 template <typename I> // I models InputIterator
 struct unicode_size_type {
-    typedef unicode_size_type_<sizeof(typename std::iterator_traits<I>::value_type)> type;
+    using type = unicode_size_type_<sizeof(typename std::iterator_traits<I>::value_type)>;
 };
 
 /**************************************************************************************************/
@@ -43,10 +44,10 @@ const unsigned char to_utf32_pivot_3_k(224);
 const unsigned char to_utf32_pivot_4_k(240);
 const unsigned char to_utf32_pivot_5_k(248);
 
-const std::uint32_t to_utf8_pivot_1_k(1UL << 7);
-const std::uint32_t to_utf8_pivot_2_k(1UL << 11);
-const std::uint32_t to_utf8_pivot_3_k(1UL << 16);
-const std::uint32_t to_utf8_pivot_4_k(1UL << 21);
+const std::uint32_t to_utf8_pivot_1_k(1UL << 7U);
+const std::uint32_t to_utf8_pivot_2_k(1UL << 11U);
+const std::uint32_t to_utf8_pivot_3_k(1UL << 16U);
+const std::uint32_t to_utf8_pivot_4_k(1UL << 21U);
 
 /**************************************************************************************************/
 
@@ -76,63 +77,63 @@ struct utf8_header_t<4> {
 /**************************************************************************************************/
 
 template <char Mask, typename BinaryInteger>
-inline char add_mask(BinaryInteger code) {
-    return static_cast<char>(static_cast<char>(code) | Mask);
+inline auto add_mask(BinaryInteger code) -> char {
+    return static_cast<char>(static_cast<unsigned int>(code) | static_cast<unsigned int>(Mask));
 }
 
 template <std::size_t NumBytes, bool Header, typename BinaryInteger>
-inline char utf8_add_mask(BinaryInteger code) {
+inline auto utf8_add_mask(BinaryInteger code) -> char {
     return add_mask<utf8_header_t<Header ? NumBytes : 0>::value>(code);
 }
 
 /**************************************************************************************************/
 
 template <char Mask, typename BinaryInteger>
-inline char strip_mask(BinaryInteger code) {
-    return static_cast<char>(code & ~Mask);
+inline auto strip_mask(BinaryInteger code) -> char {
+    return static_cast<char>(static_cast<unsigned int>(code) & ~static_cast<unsigned int>(Mask));
 }
 
 template <std::size_t NumBytes, bool Header, typename BinaryInteger>
-inline char utf8_strip_mask(BinaryInteger code) {
+inline auto utf8_strip_mask(BinaryInteger code) -> char {
     return strip_mask<utf8_header_t<Header ? NumBytes : 0>::value>(code);
 }
 
 /**************************************************************************************************/
 
 template <std::size_t Position>
-inline std::uint32_t promote_fragment(char fragment) {
-    return std::uint32_t(fragment << ((Position - 1) * 6));
+inline auto promote_fragment(char fragment) -> std::uint32_t {
+    return static_cast<std::uint32_t>(fragment) << ((Position - 1U) * 6U);
 }
 
 template <>
-inline std::uint32_t promote_fragment<1>(char fragment) {
-    return std::uint32_t(fragment);
+inline auto promote_fragment<1>(char fragment) -> std::uint32_t {
+    return static_cast<std::uint32_t>(fragment);
 }
 
 template <>
-inline std::uint32_t promote_fragment<0>(char); // unimplemented
+inline auto promote_fragment<0>(char) -> std::uint32_t; // unimplemented
 
 /**************************************************************************************************/
 
 template <std::size_t Position>
-inline char demote_fragment(std::uint32_t fragment) {
-    return char((fragment >> ((Position - 1) * 6)) & 0x0000003F);
+inline auto demote_fragment(std::uint32_t fragment) -> char {
+    return static_cast<char>((fragment >> ((Position - 1U) * 6U)) & 0x0000003FU);
 }
 
 template <>
-inline char demote_fragment<1>(std::uint32_t fragment) {
-    return char(fragment & 0x0000003F);
+inline auto demote_fragment<1>(std::uint32_t fragment) -> char {
+    return static_cast<char>(fragment & 0x0000003FU);
 }
 
 template <>
-inline char demote_fragment<0>(std::uint32_t); // unimplemented
+inline auto demote_fragment<0>(std::uint32_t) -> char; // unimplemented
 
 /**************************************************************************************************/
 
 template <typename T, std::size_t ByteCount, bool Header = true>
 struct demotion_engine_t {
     template <typename OutputIterator>
-    inline OutputIterator operator()(std::uint32_t code, OutputIterator out) {
+    inline auto operator()(std::uint32_t code, OutputIterator out) -> OutputIterator {
         *out = static_cast<T>(utf8_add_mask<ByteCount, Header>(demote_fragment<ByteCount>(code)));
 
         ++out;
@@ -141,11 +142,10 @@ struct demotion_engine_t {
     }
 };
 
-
 template <typename T>
 struct demotion_engine_t<T, 1, false> {
     template <typename OutputIterator>
-    inline OutputIterator operator()(std::uint32_t code, OutputIterator out) {
+    inline auto operator()(std::uint32_t code, OutputIterator out) -> OutputIterator {
         *out = static_cast<T>(utf8_add_mask<0, false>(demote_fragment<1>(code)));
 
         return ++out;
@@ -157,7 +157,7 @@ struct demotion_engine_t<T, 1, false> {
 template <std::size_t ByteCount, bool Header = true>
 struct promotion_engine_t {
     template <typename InputIterator>
-    inline std::uint32_t operator()(InputIterator& first, InputIterator last) {
+    inline auto operator()(InputIterator& first, const InputIterator& last) -> std::uint32_t {
         char n = static_cast<char>(*first);
         char stripped(utf8_strip_mask<ByteCount, Header>(n));
         std::uint32_t shifted(promote_fragment<ByteCount>(stripped));
@@ -176,7 +176,7 @@ struct promotion_engine_t {
 template <>
 struct promotion_engine_t<1, false> {
     template <typename InputIterator>
-    inline std::uint32_t operator()(InputIterator& first, InputIterator) {
+    inline auto operator()(InputIterator& first, const InputIterator&) -> std::uint32_t {
         std::uint32_t result(promote_fragment<1>(utf8_strip_mask<0, false>(*first)));
 
         ++first;
@@ -188,8 +188,9 @@ struct promotion_engine_t<1, false> {
 /**************************************************************************************************/
 
 template <typename InputIterator, typename T>
-InputIterator to_utf32(InputIterator first, InputIterator last, T& result, unicode_size_type_<2>) {
-    std::uint16_t code = static_cast<std::uint16_t>(*first);
+auto to_utf32(InputIterator first, const InputIterator& last, T& result, unicode_size_type_<2>)
+    -> InputIterator {
+    auto code = static_cast<std::uint16_t>(*first);
     ++first;
 
     result = static_cast<T>(code);
@@ -202,13 +203,13 @@ InputIterator to_utf32(InputIterator first, InputIterator last, T& result, unico
             return first;
         }
 
-        std::uint16_t trail = static_cast<std::uint16_t>(*first);
+        auto trail = static_cast<std::uint16_t>(*first);
         ++first;
 
         ADOBE_ASSERT((0xDC00 <= trail && trail <= 0xDFFF) &&
                      "unicode: UTF-16 lead surrogate found without trail surrogate");
 
-        result = static_cast<T>(((code - 0xD800) << 10) + (trail - 0xDC00) + 0x10000);
+        result = static_cast<T>(((code - 0xD800U) << 10U) + (trail - 0xDC00U) + 0x10000U);
     } else {
         ADOBE_ASSERT(!(code < 0xE000) &&
                      "unicode: UTF-16 trail surrogate found without lead surrogate");
@@ -220,8 +221,9 @@ InputIterator to_utf32(InputIterator first, InputIterator last, T& result, unico
 /**************************************************************************************************/
 
 template <typename InputIterator, typename T>
-InputIterator to_utf32(InputIterator first, InputIterator last, T& result, unicode_size_type_<1>) {
-    unsigned char n(static_cast<unsigned char>(*first));
+auto to_utf32(InputIterator first, const InputIterator& last, T& result, unicode_size_type_<1>)
+    -> InputIterator {
+    auto n(static_cast<unsigned char>(*first));
 
     if (n < to_utf32_pivot_1_k) {
         result = static_cast<T>(n);
@@ -249,7 +251,8 @@ InputIterator to_utf32(InputIterator first, InputIterator last, T& result, unico
 /**************************************************************************************************/
 
 template <typename InputIterator, typename T>
-InputIterator to_utf32(InputIterator first, InputIterator, T& result, unicode_size_type_<4>) {
+auto to_utf32(InputIterator first, InputIterator, T& result, unicode_size_type_<4>)
+    -> InputIterator {
     result = static_cast<T>(*first);
 
     return ++first;
@@ -263,7 +266,7 @@ InputIterator to_utf32(InputIterator first, InputIterator, T& result, unicode_si
 */
 
 template <typename T, typename O> // O models OutputIterator
-O utf32_to_utf8(std::uint32_t code, O output) {
+auto utf32_to_utf8(std::uint32_t code, O output) -> O {
     if (code < to_utf8_pivot_1_k) // UTF-8 is 1 byte long
     {
         *output = static_cast<T>(code);
@@ -291,15 +294,16 @@ template <typename T, // output type for O
           typename N, // models Integer; sizeof(T) must equal 4; code must be valid utf32
           typename O>
 // models OutputIterator
-O utf32_to_utf16(N code, O output) {
+auto utf32_to_utf16(N code, O output) -> O {
     if (code < 0x10000) {
         *output = static_cast<T>(code);
     } else {
-        *output = static_cast<T>(((code - 0x10000) >> 10) + 0xD800);
+        *output = static_cast<T>(((static_cast<std::uint32_t>(code) - 0x10000U) >> 10U) + 0xD800U);
 
         ++output;
 
-        *output = static_cast<T>(((code - 0x10000) & 0x03FF) + 0xDC00);
+        *output =
+            static_cast<T>(((static_cast<std::uint32_t>(code) - 0x10000U) & 0x03FFU) + 0xDC00U);
     }
 
     return ++output;
@@ -312,10 +316,11 @@ O utf32_to_utf16(N code, O output) {
             - m output values
 */
 
-template <typename T, typename I, // I models InputIterator
+template <typename T,
+          typename I, // I models InputIterator
           typename O>
 // O models OutputIterator
-O to_utf8(I first, I last, O output, unicode_size_type_<1>) {
+auto to_utf8(I first, I last, O output, unicode_size_type_<1>) -> O {
     return std::copy(first, last, output);
 }
 
@@ -326,10 +331,11 @@ O to_utf8(I first, I last, O output, unicode_size_type_<1>) {
             - m output values
 */
 
-template <typename T, typename I, // I models InputIterator
+template <typename T,
+          typename I, // I models InputIterator
           typename O>
 // O models OutputIterator
-O to_utf8(I first, I last, O output, unicode_size_type_<2>) {
+auto to_utf8(I first, const I& last, O output, unicode_size_type_<2>) -> O {
     while (first != last) {
         std::uint32_t tmp;
 
@@ -348,10 +354,11 @@ O to_utf8(I first, I last, O output, unicode_size_type_<2>) {
             - m output values
 */
 
-template <typename T, typename I, // I models InputIterator
+template <typename T,
+          typename I, // I models InputIterator
           typename O>
 // O models OutputIterator
-O to_utf8(I first, I last, O output, unicode_size_type_<4>) {
+auto to_utf8(I first, I last, O output, unicode_size_type_<4>) -> O {
     while (first != last) {
         output = utf32_to_utf8<T>(static_cast<std::uint32_t>(*first), output);
         ++first;
@@ -366,10 +373,11 @@ O to_utf8(I first, I last, O output, unicode_size_type_<4>) {
             - n source values
             - m output values
 */
-template <typename T, typename I, // I models InputIterator
+template <typename T,
+          typename I, // I models InputIterator
           typename O>
 // O models OutputIterator
-O to_utf16(I first, I last, O output, unicode_size_type_<1>) {
+auto to_utf16(I first, const I& last, O output, unicode_size_type_<1>) -> O {
     while (first != last) {
         std::uint32_t result;
 
@@ -387,10 +395,11 @@ O to_utf16(I first, I last, O output, unicode_size_type_<1>) {
             - n source values
             - n output values
 */
-template <typename T, typename I, // I models InputIterator
+template <typename T,
+          typename I, // I models InputIterator
           typename O>
 // O models OutputIterator
-O to_utf16(I first, I last, O output, unicode_size_type_<2>) {
+auto to_utf16(I first, I last, O output, unicode_size_type_<2>) -> O {
     return std::copy(first, last, output);
 }
 
@@ -400,10 +409,11 @@ O to_utf16(I first, I last, O output, unicode_size_type_<2>) {
             - n source values
             - m output values
 */
-template <typename T, typename I, // I models InputIterator
+template <typename T,
+          typename I, // I models InputIterator
           typename O>
 // O models OutputIterator
-O to_utf16(I first, I last, O output, unicode_size_type_<4>) {
+auto to_utf16(I first, I last, O output, unicode_size_type_<4>) -> O {
     while (first != last) {
         output = utf32_to_utf16<T>(*first, output);
         ++first;
@@ -415,17 +425,17 @@ O to_utf16(I first, I last, O output, unicode_size_type_<4>) {
 /**************************************************************************************************/
 
 template <typename T, typename I, typename O>
-O to_utf_(I f, I l, O o, unicode_size_type_<1>) {
-    return to_utf8<T>(f, l, o, typename unicode_size_type<I>::type());
+auto to_utf_(I f, const I& l, O o, unicode_size_type_<1>) -> O {
+    return to_utf8<T>(std::move(f), l, std::move(o), typename unicode_size_type<I>::type());
 }
 
 template <typename T, typename I, typename O>
-O to_utf_(I f, I l, O o, unicode_size_type_<2>) {
-    return to_utf16<T>(f, l, o, typename unicode_size_type<I>::type());
+auto to_utf_(I f, const I& l, O o, unicode_size_type_<2>) -> O {
+    return to_utf16<T>(std::move(f), l, std::move(o), typename unicode_size_type<I>::type());
 }
 
 template <typename T, typename I, typename O>
-O to_utf_(I f, I l, O o, unicode_size_type_<4>) {
+auto to_utf_(I f, const I& l, O o, unicode_size_type_<4>) -> O {
     T result;
 
     while (f != l) {
@@ -535,8 +545,11 @@ more than the maximum number of elements.
 */
 
 template <typename T, typename I, typename O>
-O copy_utf(I f, I l, O o) {
-    return detail::to_utf_<T>(f, l, o, detail::unicode_size_type_<sizeof(T)>());
+// Preserve by-value iterator deduction.
+// NOLINTNEXTLINE(performance-unnecessary-value-param)
+auto copy_utf(I f, I l, O o) -> O {
+    return detail::to_utf_<T>(std::move(f), l, std::move(o),
+                              detail::unicode_size_type_<sizeof(T)>());
 }
 
 /*!
@@ -548,7 +561,7 @@ O copy_utf(I f, I l, O o) {
 */
 
 template <typename T, typename R, typename O>
-O copy_utf(const R& r, O o) {
+auto copy_utf(const R& r, O o) -> O {
     return copy_utf<T>(std::begin(r), std::end(r), o);
 }
 

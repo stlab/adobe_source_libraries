@@ -16,8 +16,7 @@ namespace adobe {
 */
 
 template <typename T>
-T arbitrary_regular_value();
-
+auto arbitrary_regular_value() -> T;
 
 template <typename T>
 void check_regular(const T& x) {
@@ -34,7 +33,6 @@ void check_regular(const T& x) {
     swap(y, w);
     CHECK((x == w && x != y && y == T()));
 }
-
 
 /// Checks regular-type laws for a generated value of `T`.
 template <typename T>

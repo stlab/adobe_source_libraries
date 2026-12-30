@@ -74,20 +74,23 @@ Checks to see if the counter is one.
 \return <code>true</code> if the counter is one; <code>false</code> otherwise.
 */
 
-
 class counter_t
 #if !defined(ADOBE_NO_DOCUMENTATION)
     : boost::noncopyable
 #endif
 {
 public:
-    counter_t() { count_m = implementation::atomic_t::value_type(1); }
+    counter_t() { count_m = static_cast<implementation::atomic_t::value_type>(1); }
 
     void increment() { ++count_m; }
 
-    bool decrement() { return --count_m == implementation::atomic_t::value_type(0); }
+    auto decrement() -> bool {
+        return --count_m == static_cast<implementation::atomic_t::value_type>(0);
+    }
 
-    bool is_one() const { return count_m == implementation::atomic_t::value_type(1); }
+    auto is_one() const -> bool {
+        return count_m == static_cast<implementation::atomic_t::value_type>(1);
+    }
 
 private:
     implementation::atomic_t::type count_m;

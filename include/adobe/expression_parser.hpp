@@ -77,92 +77,92 @@ public:
 
     ~expression_parser();
 
-    const line_position_t& next_position();
+    auto next_position() -> const line_position_t&;
 
     void set_keyword_extension_lookup(const keyword_extension_lookup_proc_t& proc);
 
     void set_comment_bypass(bool bypass);
 
     //  expression = or_expression ["?" expression ":" expression].
-    bool is_expression(array_t&);
+    auto is_expression(array_t&) -> bool;
     void require_expression(array_t&);
 
     //  or_expression = and_expression { "||" and_expression }.
-    bool is_or_expression(array_t&);
+    auto is_or_expression(array_t&) -> bool;
 
     //  and_expression = bitwise_or_expression { "&&" bitwise_or_expression }.
-    bool is_and_expression(array_t&);
+    auto is_and_expression(array_t&) -> bool;
 
     //  bitwise_or_expression = bitwise_xor_expression { "|" bitwise_xor_expression }.
-    bool is_bitwise_or_expression(array_t&);
+    auto is_bitwise_or_expression(array_t&) -> bool;
 
     //  bitwise_xor_expression = bitwise_and_expression { "^" bitwise_and_expression }.
-    bool is_bitwise_xor_expression(array_t&);
+    auto is_bitwise_xor_expression(array_t&) -> bool;
 
     //  bitwise_and_expression = equality_expression { "&" equality_expression }.
-    bool is_bitwise_and_expression(array_t&);
+    auto is_bitwise_and_expression(array_t&) -> bool;
 
     //  equality_expression = relational_expression { ("==" | "!=") relational_expression }.
-    bool is_equality_expression(array_t&);
+    auto is_equality_expression(array_t&) -> bool;
 
     //  relational_expression = bitshift_expression { ("<" | ">" | "<=" | ">=") bitshift_expression
     //  }.
-    bool is_relational_expression(array_t&);
+    auto is_relational_expression(array_t&) -> bool;
 
     //  bitshift_expression = additive_expression { ("<<" | ">>") additive_expression }.
-    bool is_bitshift_expression(array_t&);
+    auto is_bitshift_expression(array_t&) -> bool;
 
     //  additive_expression = multiplicative_expression { ("+" | "-") multiplicative_expression }.
-    bool is_additive_expression(array_t&);
+    auto is_additive_expression(array_t&) -> bool;
 
     //  multiplicative_expression = unary_expression { ("*" | "/" | "%" | "div") unary_expression }.
-    bool is_multiplicative_expression(array_t&);
+    auto is_multiplicative_expression(array_t&) -> bool;
 
     //  unary_expression = postfix_expression | (unary_operator unary_expression).
-    bool is_unary_expression(array_t&);
+    auto is_unary_expression(array_t&) -> bool;
 
     //  unary_operator = "+" | "-" | "!" | "~".
-    bool is_unary_operator(name_t&);
+    auto is_unary_operator(name_t&) -> bool;
 
     //  postfix_expression = primary_expression { ("[" expression "]") | ("." identifier) }.
-    bool is_postfix_expression(array_t&);
+    auto is_postfix_expression(array_t&) -> bool;
 
     //  primary_expression = name | number | boolean | string | "empty" | array | dictionary
     //      | variable_or_function | ( "(" expression ")" ).
-    bool is_primary_expression(array_t&);
+    auto is_primary_expression(array_t&) -> bool;
 
     //  variable_or_function = identifier ["(" [argument_expression_list] ")"].
-    bool is_variable_or_function(array_t&);
+    auto is_variable_or_function(array_t&) -> bool;
 
     //  argument_expression_list = named_argument_list | argument_list.
-    bool is_argument_expression_list(array_t&);
+    auto is_argument_expression_list(array_t&) -> bool;
 
     //  array = "[" [argument_list] "]".
-    bool is_array(array_t&);
+    auto is_array(array_t&) -> bool;
 
     //  dictionary = "{" [named_argument_list] "}".
-    bool is_dictionary(array_t&);
+    auto is_dictionary(array_t&) -> bool;
 
     //  argument_list = expression { "," expression }.
-    bool is_argument_list(array_t&);
+    auto is_argument_list(array_t&) -> bool;
 
     //  named_argument_list = named_argument { "," named_argument }.
-    bool is_named_argument_list(array_t&);
+    auto is_named_argument_list(array_t&) -> bool;
 
     //  named_argument = ident ":" expression.
-    bool is_named_argument(array_t&);
+    auto is_named_argument(array_t&) -> bool;
 
     //  name = "@" (identifier | keyword).
-    bool is_name(any_regular_t&);
+    auto is_name(any_regular_t&) -> bool;
 
     //  boolean = "true" | "false".
-    bool is_boolean(any_regular_t&);
+    auto is_boolean(any_regular_t&) -> bool;
 
     //  lexical tokens:
 
-    bool is_identifier(name_t&);
-    bool is_lead_comment(std::string&);
-    bool is_trail_comment(std::string&);
+    auto is_identifier(name_t&) -> bool;
+    auto is_lead_comment(std::string&) -> bool;
+    auto is_trail_comment(std::string&) -> bool;
 
     /*
         REVISIT (sparent) : We should provide a protected call to get the token stream and allow
@@ -171,18 +171,17 @@ public:
 
     void throw_exception(const char* errorString);
     void throw_exception(const name_t& found, const name_t& expected);
-    bool is_token(name_t tokenName);
+    auto is_token(name_t tokenName) -> bool;
 
 protected:
-    const stream_lex_token_t& get_token();
+    auto get_token() -> const stream_lex_token_t&;
     void putback();
 
-    bool is_token(name_t tokenName, any_regular_t& tokenValue);
+    auto is_token(name_t tokenName, any_regular_t& tokenValue) -> bool;
     void require_token(name_t tokenName, any_regular_t& tokenValue);
     void require_token(name_t tokenName);
-    bool is_keyword(name_t keywordName);
+    auto is_keyword(name_t keywordName) -> bool;
     void require_keyword(name_t keywordName);
-
 
 private:
     class implementation;

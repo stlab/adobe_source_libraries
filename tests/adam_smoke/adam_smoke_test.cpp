@@ -5,11 +5,12 @@
 */
 /**************************************************************************************************/
 
+#include <adobe/istream.hpp>
+#include <adobe/istream_fwd.hpp>
 #include <doctest/doctest.h>
 
 #include <filesystem>
 #include <fstream>
-#include <functional>
 #include <iostream>
 #include <iterator>
 
@@ -25,6 +26,8 @@
 #include <adobe/virtual_machine.hpp>
 
 #include <adobe/iomanip_asl_cel.hpp>
+#include <stdexcept>
+#include <string>
 
 /**************************************************************************************************/
 
@@ -40,7 +43,7 @@ namespace {
 
 /**************************************************************************************************/
 
-adobe::dictionary_t read_dictionary(const fs::path& filepath) {
+auto read_dictionary(const fs::path& filepath) -> adobe::dictionary_t {
     std::ifstream input_file(filepath.native().c_str());
     adobe::expression_parser parser(input_file, adobe::line_position_t("input dictionary"));
     adobe::array_t expression;
@@ -97,7 +100,7 @@ void read_sheet(const fs::path& filepath, adobe::sheet_t& sheet) {
 
 /**************************************************************************************************/
 
-bool compare_arrays(const adobe::array_t& a, const adobe::array_t& b) {
+auto compare_arrays(const adobe::array_t& a, const adobe::array_t& b) -> bool {
 /*
     NOTE (sparent) : If we have precision loss due to serialization I would like to know about
     and fix it - so we simply compare the arrays directly here.
@@ -122,11 +125,11 @@ bool compare_arrays(const adobe::array_t& a, const adobe::array_t& b) {
 
 /**************************************************************************************************/
 
-bool test_sheet(const fs::path& root) {
+auto test_sheet(const fs::path& root) -> bool {
     using namespace adobe::literals;
 
     bool success(true);
-    fs::path sheet_path(root);
+    const fs::path& sheet_path(root);
     fs::path input_path(root.string() + "i");
     adobe::sheet_t sheet;
     adobe::dictionary_t input;
@@ -136,7 +139,9 @@ bool test_sheet(const fs::path& root) {
 
     // Connect the virtual machine to the sheet.
 
-    sheet.machine_m.set_variable_lookup(std::bind(&adobe::sheet_t::get, &sheet, _1));
+    sheet.machine_m.set_variable_lookup([ObjectPtr = &sheet](auto&& PH1) -> auto {
+        return ObjectPtr->get(std::forward<decltype(PH1)>(PH1));
+    });
 
     read_sheet(sheet_path, sheet);
 

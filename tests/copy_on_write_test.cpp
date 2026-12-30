@@ -21,12 +21,12 @@
 namespace {
 
 template <typename R, typename T>
-R make_value(const T& x) {
+auto make_value(const T& x) -> R {
     return R(x);
 }
 
 template <>
-std::string make_value(const long& x) {
+auto make_value(const long& x) -> std::string {
     std::stringstream s;
     s << x;
     return std::string(s.str());
@@ -34,7 +34,6 @@ std::string make_value(const long& x) {
 
 template <typename CowType>
 void test_copy_on_write() {
-
     typename CowType::value_type (*mv)(const long&) =
         &make_value<typename CowType::value_type, long>;
 
@@ -146,11 +145,10 @@ void test_copy_on_write() {
 
         CHECK_MESSAGE(foo.read() == typename CowType::value_type(mv(1)), "read error");
         CHECK_MESSAGE(static_cast<typename CowType::value_type>(foo) ==
-                                typename CowType::value_type(mv(1)),
-                            "read error");
+                          typename CowType::value_type(mv(1)),
+                      "read error");
         CHECK_MESSAGE(*foo == typename CowType::value_type(mv(1)), "read error");
-        CHECK_MESSAGE(*(foo.operator->()) == typename CowType::value_type(mv(1)),
-                            "read error");
+        CHECK_MESSAGE(*(foo.operator->()) == typename CowType::value_type(mv(1)), "read error");
     }
 
     // Test swap
@@ -170,7 +168,7 @@ TEST_CASE("CowType_allocator_rtti") {
     using namespace adobe;
 
     {
-        typedef copy_on_write<int> cow_t;
+        using cow_t = copy_on_write<int>;
 
         std::cout << typeid(cow_t).name() << '\n';
 
@@ -178,7 +176,7 @@ TEST_CASE("CowType_allocator_rtti") {
     }
 
     {
-        typedef copy_on_write<int> cow_t;
+        using cow_t = copy_on_write<int>;
 
         std::cout << typeid(cow_t).name() << '\n';
 

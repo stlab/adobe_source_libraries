@@ -40,7 +40,8 @@ namespace adobe {
 */
 template <class InputRange, class T>
 [[deprecated("Use std::ranges::count; adapt its result to the old return type if needed.")]]
-inline typename boost::range_difference<InputRange>::type count(InputRange& range, T& value) {
+inline auto count(InputRange& range, T& value) ->
+    typename boost::range_difference<InputRange>::type {
     return adobe::implementation::algorithm_ranges::count(boost::begin(range), boost::end(range),
                                                           value);
 }
@@ -52,7 +53,8 @@ inline typename boost::range_difference<InputRange>::type count(InputRange& rang
 */
 template <class InputRange, class T>
 [[deprecated("Use std::ranges::count; adapt its result to the old return type if needed.")]]
-inline typename boost::range_difference<InputRange>::type count(const InputRange& range, T& value) {
+inline auto count(const InputRange& range, T& value) ->
+    typename boost::range_difference<InputRange>::type {
     return adobe::implementation::algorithm_ranges::count(boost::begin(range), boost::end(range),
                                                           value);
 }
@@ -64,9 +66,8 @@ inline typename boost::range_difference<InputRange>::type count(const InputRange
 */
 template <class InputIterator, class Predicate>
 [[deprecated("Use std::ranges::count_if; adapt its result to the old return type if needed.")]]
-inline typename std::iterator_traits<InputIterator>::difference_type count_if(InputIterator first,
-                                                                              InputIterator last,
-                                                                              Predicate pred) {
+inline auto count_if(InputIterator first, InputIterator last, Predicate pred) ->
+    typename std::iterator_traits<InputIterator>::difference_type {
     return adobe::implementation::algorithm_ranges::count_if(
         first, last, std::bind(pred, std::placeholders::_1));
 }
@@ -78,8 +79,8 @@ inline typename std::iterator_traits<InputIterator>::difference_type count_if(In
 */
 template <class InputRange, class Predicate>
 [[deprecated("Use std::ranges::count_if; adapt its result to the old return type if needed.")]]
-inline
-    typename boost::range_difference<InputRange>::type count_if(InputRange& range, Predicate pred) {
+inline auto count_if(InputRange& range, Predicate pred) ->
+    typename boost::range_difference<InputRange>::type {
     return adobe::implementation::algorithm_ranges::count_if(boost::begin(range), boost::end(range),
                                                              pred);
 }
@@ -91,8 +92,8 @@ inline
 */
 template <class InputRange, class Predicate>
 [[deprecated("Use std::ranges::count_if; adapt its result to the old return type if needed.")]]
-inline typename boost::range_difference<InputRange>::type count_if(const InputRange& range,
-                                                                   Predicate pred) {
+inline auto count_if(const InputRange& range, Predicate pred) ->
+    typename boost::range_difference<InputRange>::type {
     return adobe::implementation::algorithm_ranges::count_if(boost::begin(range), boost::end(range),
                                                              pred);
 }

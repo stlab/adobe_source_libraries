@@ -6,7 +6,9 @@
 
 /**************************************************************************************************/
 
+#include <boost/concept_check.hpp>
 #include <doctest/doctest.h>
+#include <stlab/iterator/set_next.hpp>
 
 #include <adobe/forest.hpp>
 #include <adobe/test/check_traversable.hpp>
@@ -48,10 +50,10 @@ TEST_CASE("Adobe forest helpers retain the Boost range interface") {
     forest<int> f;
     const auto root = f.insert(f.end(), 17);
     const auto leaf = f.insert(adobe::trailing_of(root), 42);
-    const auto accept = [](int value) { return value == 17; };
+    const auto accept = [](int value) -> bool { return value == 17; };
 
     CHECK(adobe::child_range(leaf).empty());
-    auto check_ranges = [&](auto& trees) {
+    auto check_ranges = [&](auto& trees) -> auto {
         auto children = child_range(trees.begin());
         static_assert(
             std::is_same_v<decltype(children), decltype(adobe::child_range(trees.begin()))>);
@@ -76,8 +78,8 @@ TEST_CASE("Adobe forest traversal compares mutable and const positions") {
     const auto root = f.insert(f.end(), 17);
     f.insert(adobe::trailing_of(root), 42);
     const auto& cf = f;
-    const auto accept = [](int) { return true; };
-    const auto check_equal = [](const auto& i, const auto& j) {
+    const auto accept = [](int) -> bool { return true; };
+    const auto check_equal = [](const auto& i, const auto& j) -> auto {
         CHECK(i == j);
         CHECK(j == i);
     };
@@ -97,7 +99,8 @@ TEST_CASE("Adobe transform_forest preserves a projected subtree") {
     source.insert(adobe::trailing_of(root), 2);
 
     forest<int> destination;
-    adobe::transform_forest(source.begin(), source.end(), destination, [](int x) { return x * 2; });
+    adobe::transform_forest(source.begin(), source.end(), destination,
+                            [](int x) -> int { return x * 2; });
     CHECK(destination.size() == 2);
     CHECK(destination.begin().edge() == adobe::forest_leading_edge);
     CHECK(*destination.begin() == 2);

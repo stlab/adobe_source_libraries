@@ -6,9 +6,15 @@
 /**************************************************************************************************/
 
 #include <adobe/implementation/expression_filter.hpp>
+#include <adobe/implementation/lex_shared_fwd.hpp>
+#include <adobe/name.hpp>
 #include <adobe/xml_parser.hpp>
 
 #include <adobe/unicode.hpp>
+#include <boost/next_prior.hpp>
+#include <cstdint>
+#include <iterator>
+#include <string>
 
 /**************************************************************************************************/
 
@@ -16,11 +22,10 @@ namespace {
 
 /**************************************************************************************************/
 
-adobe::token_range_t to_token_range(std::uint32_t code) {
+auto to_token_range(std::uint32_t code) -> adobe::token_range_t {
     // REVISIT (fbrereto) : Allocation in this function needs to go
 
-    if (code == 0)
-        return adobe::token_range_t();
+    if (code == 0) return {};
 
     std::string utf8;
 
@@ -30,9 +35,9 @@ adobe::token_range_t to_token_range(std::uint32_t code) {
 
     adobe::name_t utf8_name(utf8.c_str());
 
-    adobe::uchar_ptr_t name_ptr(reinterpret_cast<adobe::uchar_ptr_t>(utf8_name.c_str()));
+    auto name_ptr(reinterpret_cast<adobe::uchar_ptr_t>(utf8_name.c_str()));
 
-    return adobe::token_range_t(name_ptr, name_ptr + utf8.size());
+    return {name_ptr, name_ptr + utf8.size()};
 }
 
 /**************************************************************************************************/
@@ -41,31 +46,27 @@ adobe::token_range_t to_token_range(std::uint32_t code) {
 
 /**************************************************************************************************/
 
-namespace adobe {
+/**************************************************************************************************/
+
+namespace adobe::implementation {
 
 /**************************************************************************************************/
 
-namespace implementation {
-
-/**************************************************************************************************/
-
-adobe::token_range_t transform_reference(const adobe::token_range_t& reference) try {
-    return reference.first && *reference.first == '&'
-               ? to_token_range(adobe::entity_map_find(
-                     std::string(boost::next(reference.first), boost::prior(reference.second))))
-               : adobe::token_range_t();
+auto transform_reference(const adobe::token_range_t& reference) -> adobe::token_range_t try {
+    return reference.first && *reference.first == '&' ?
+               to_token_range(adobe::entity_map_find(
+                   std::string(boost::next(reference.first), boost::prior(reference.second)))) :
+               adobe::token_range_t();
 } catch (...) {
     // A throw here means the entity could not be found. Return an empty token
     // range in line with the previous implementation.
-    return adobe::token_range_t();
+    return {};
 }
 
 /**************************************************************************************************/
 
-} // namespace implementation
+} // namespace adobe::implementation
 
 /**************************************************************************************************/
-
-} // namespace adobe
 
 /**************************************************************************************************/

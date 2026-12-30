@@ -10,6 +10,7 @@
 
 #include <adobe/config.hpp>
 #include <stlab/algorithm/reduce.hpp>
+#include <utility>
 
 #include <adobe/algorithm/find.hpp>
 #include <adobe/algorithm/identity_element.hpp>
@@ -38,8 +39,8 @@ namespace adobe {
 template <typename I,  // I models InputIterator
           typename Op> // Op model BinaryOperation
 [[deprecated("Use stlab::reduce_nonzeros")]]
-typename std::iterator_traits<I>::value_type reduce_nonzeros(
-    I f, I l, Op op, ADOBE_VALUE_TYPE(I) z = adobe::identity_element<Op>()()) {
+auto reduce_nonzeros(I f, I l, Op op, ADOBE_VALUE_TYPE(I) z = adobe::identity_element<Op>()()) ->
+    typename std::iterator_traits<I>::value_type {
     return stlab::reduce_nonzeros(f, l, op, z);
 }
 
@@ -52,12 +53,9 @@ typename std::iterator_traits<I>::value_type reduce_nonzeros(
 template <typename I,  // I models Forward Iterator
           typename Op> // Op models Binary Operation
 [[deprecated("Use stlab::add_to_counter")]]
-typename std::iterator_traits<I>::value_type add_to_counter(
-    I f,
-    I l,
-    Op op,
-    ADOBE_VALUE_TYPE(I) x,
-    ADOBE_VALUE_TYPE(I) z = adobe::identity_element<Op>()()) {
+auto add_to_counter(
+    I f, I l, Op op, ADOBE_VALUE_TYPE(I) x, ADOBE_VALUE_TYPE(I) z = adobe::identity_element<Op>()())
+    -> typename std::iterator_traits<I>::value_type {
     return stlab::add_to_counter(f, l, op, x, z);
 }
 
@@ -70,9 +68,9 @@ typename std::iterator_traits<I>::value_type add_to_counter(
 template <typename I,  // I models InputIterator
           typename Op> // Op models BinaryOperation
 [[deprecated("Use stlab::reduce_balanced")]]
-typename std::iterator_traits<I>::value_type reduce_balanced(
-    I f, I l, Op op, ADOBE_VALUE_TYPE(I) z = adobe::identity_element<Op>()()) {
-    return stlab::reduce_balanced(f, l, op, z);
+auto reduce_balanced(I f, I l, Op op, ADOBE_VALUE_TYPE(I) z = adobe::identity_element<Op>()()) ->
+    typename std::iterator_traits<I>::value_type {
+    return stlab::reduce_balanced(std::move(f), std::move(l), std::move(op), std::move(z));
 }
 
 /**************************************************************************************************/

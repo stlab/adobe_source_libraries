@@ -43,7 +43,7 @@ set_symmetric_difference](https://www.boost.org/sgi/stl/set_symmetric_difference
 */
 template <class InputRange1, class InputRange2>
 [[deprecated("Use std::ranges::includes; adapt its result to the old return type if needed.")]]
-inline bool includes(const InputRange1& range1, const InputRange2& range2) {
+inline auto includes(const InputRange1& range1, const InputRange2& range2) -> bool {
     return adobe::implementation::algorithm_ranges::includes(
         boost::begin(range1), boost::end(range1), boost::begin(range2), boost::end(range2));
 }
@@ -55,11 +55,11 @@ inline bool includes(const InputRange1& range1, const InputRange2& range2) {
 */
 template <class InputIterator1, class InputIterator2, class Compare>
 [[deprecated("Use std::ranges::includes; adapt its result to the old return type if needed.")]]
-inline bool includes(InputIterator1 first1,
+inline auto includes(InputIterator1 first1,
                      InputIterator1 last1,
                      InputIterator2 first2,
                      InputIterator2 last2,
-                     Compare comp) {
+                     Compare comp) -> bool {
     return adobe::implementation::algorithm_ranges::includes(
         first1, last1, first2, last2,
         std::bind(comp, std::placeholders::_1, std::placeholders::_2));
@@ -72,7 +72,7 @@ inline bool includes(InputIterator1 first1,
 */
 template <class InputRange1, class InputRange2, class Compare>
 [[deprecated("Use std::ranges::includes; adapt its result to the old return type if needed.")]]
-inline bool includes(const InputRange1& range1, const InputRange2& range2, Compare comp) {
+inline auto includes(const InputRange1& range1, const InputRange2& range2, Compare comp) -> bool {
     return adobe::implementation::algorithm_ranges::includes(
         boost::begin(range1), boost::end(range1), boost::begin(range2), boost::end(range2), comp);
 }
@@ -84,9 +84,8 @@ inline bool includes(const InputRange1& range1, const InputRange2& range2, Compa
 */
 template <class InputRange1, class InputRange2, class OutputIterator>
 [[deprecated("Use std::ranges::set_union; adapt its result to the old return type if needed.")]]
-inline OutputIterator set_union(const InputRange1& range1,
-                                const InputRange2& range2,
-                                OutputIterator result) {
+inline auto set_union(const InputRange1& range1, const InputRange2& range2, OutputIterator result)
+    -> OutputIterator {
     return adobe::implementation::algorithm_ranges::set_union(
         boost::begin(range1), boost::end(range1), boost::begin(range2), boost::end(range2), result);
 }
@@ -98,12 +97,12 @@ inline OutputIterator set_union(const InputRange1& range1,
 */
 template <class InputIterator1, class InputIterator2, class OutputIterator, class Compare>
 [[deprecated("Use std::ranges::set_union; adapt its result to the old return type if needed.")]]
-inline OutputIterator set_union(InputIterator1 first1,
-                                InputIterator1 last1,
-                                InputIterator2 first2,
-                                InputIterator2 last2,
-                                OutputIterator result,
-                                Compare comp) {
+inline auto set_union(InputIterator1 first1,
+                      InputIterator1 last1,
+                      InputIterator2 first2,
+                      InputIterator2 last2,
+                      OutputIterator result,
+                      Compare comp) -> OutputIterator {
     return adobe::implementation::algorithm_ranges::set_union(
         first1, last1, first2, last2, result,
         std::bind(comp, std::placeholders::_1, std::placeholders::_2));
@@ -116,10 +115,10 @@ inline OutputIterator set_union(InputIterator1 first1,
 */
 template <class InputRange1, class InputRange2, class OutputIterator, class Compare>
 [[deprecated("Use std::ranges::set_union; adapt its result to the old return type if needed.")]]
-inline OutputIterator set_union(const InputRange1& range1,
-                                const InputRange2& range2,
-                                OutputIterator result,
-                                Compare comp) {
+inline auto set_union(const InputRange1& range1,
+                      const InputRange2& range2,
+                      OutputIterator result,
+                      Compare comp) -> OutputIterator {
     return adobe::implementation::algorithm_ranges::set_union(
         boost::begin(range1), boost::end(range1), boost::begin(range2), boost::end(range2), result,
         comp);
@@ -133,9 +132,9 @@ inline OutputIterator set_union(const InputRange1& range1,
 template <class InputRange1, class InputRange2, class OutputIterator>
 [[deprecated(
     "Use std::ranges::set_intersection; adapt its result to the old return type if needed.")]]
-inline OutputIterator set_intersection(const InputRange1& range1,
-                                       const InputRange2& range2,
-                                       OutputIterator result) {
+inline auto set_intersection(const InputRange1& range1,
+                             const InputRange2& range2,
+                             OutputIterator result) -> OutputIterator {
     return adobe::implementation::algorithm_ranges::set_intersection(
         boost::begin(range1), boost::end(range1), boost::begin(range2), boost::end(range2), result);
 }
@@ -148,12 +147,12 @@ inline OutputIterator set_intersection(const InputRange1& range1,
 template <class InputIterator1, class InputIterator2, class OutputIterator, class Compare>
 [[deprecated(
     "Use std::ranges::set_intersection; adapt its result to the old return type if needed.")]]
-inline OutputIterator set_intersection(InputIterator1 first1,
-                                       InputIterator1 last1,
-                                       InputIterator2 first2,
-                                       InputIterator2 last2,
-                                       OutputIterator result,
-                                       Compare comp) {
+inline auto set_intersection(InputIterator1 first1,
+                             InputIterator1 last1,
+                             InputIterator2 first2,
+                             InputIterator2 last2,
+                             OutputIterator result,
+                             Compare comp) -> OutputIterator {
     return adobe::implementation::algorithm_ranges::set_intersection(
         first1, last1, first2, last2, result,
         std::bind(comp, std::placeholders::_1, std::placeholders::_2));
@@ -167,10 +166,10 @@ inline OutputIterator set_intersection(InputIterator1 first1,
 template <class InputRange1, class InputRange2, class OutputIterator, class Compare>
 [[deprecated(
     "Use std::ranges::set_intersection; adapt its result to the old return type if needed.")]]
-inline OutputIterator set_intersection(const InputRange1& range1,
-                                       const InputRange2& range2,
-                                       OutputIterator result,
-                                       Compare comp) {
+inline auto set_intersection(const InputRange1& range1,
+                             const InputRange2& range2,
+                             OutputIterator result,
+                             Compare comp) -> OutputIterator {
     return adobe::implementation::algorithm_ranges::set_intersection(
         boost::begin(range1), boost::end(range1), boost::begin(range2), boost::end(range2), result,
         comp);
@@ -184,9 +183,9 @@ inline OutputIterator set_intersection(const InputRange1& range1,
 template <class InputRange1, class InputRange2, class OutputIterator>
 [[deprecated(
     "Use std::ranges::set_difference; adapt its result to the old return type if needed.")]]
-inline OutputIterator set_difference(const InputRange1& range1,
-                                     const InputRange2& range2,
-                                     OutputIterator result) {
+inline auto set_difference(const InputRange1& range1,
+                           const InputRange2& range2,
+                           OutputIterator result) -> OutputIterator {
     return adobe::implementation::algorithm_ranges::set_difference(
         boost::begin(range1), boost::end(range1), boost::begin(range2), boost::end(range2), result);
 }
@@ -199,13 +198,64 @@ inline OutputIterator set_difference(const InputRange1& range1,
 template <class InputIterator1, class InputIterator2, class OutputIterator, class Compare>
 [[deprecated(
     "Use std::ranges::set_difference; adapt its result to the old return type if needed.")]]
-inline OutputIterator set_difference(InputIterator1 first1,
+inline auto set_difference(InputIterator1 first1,
+                           InputIterator1 last1,
+                           InputIterator2 first2,
+                           InputIterator2 last2,
+                           OutputIterator result,
+                           Compare comp) -> OutputIterator {
+    return adobe::implementation::algorithm_ranges::set_difference(
+        first1, last1, first2, last2, result,
+        std::bind(comp, std::placeholders::_1, std::placeholders::_2));
+}
+
+/*!
+    \ingroup set
+
+    \brief set implementation
+*/
+template <class InputRange1, class InputRange2, class OutputIterator, class Compare>
+[[deprecated(
+    "Use std::ranges::set_difference; adapt its result to the old return type if needed.")]]
+inline auto set_difference(const InputRange1& range1,
+                           const InputRange2& range2,
+                           OutputIterator result,
+                           Compare comp) -> OutputIterator {
+    return adobe::implementation::algorithm_ranges::set_difference(
+        boost::begin(range1), boost::end(range1), boost::begin(range2), boost::end(range2), result,
+        comp);
+}
+
+/*!
+    \ingroup set
+
+    \brief set implementation
+*/
+template <class InputRange1, class InputRange2, class OutputIterator>
+[[deprecated(
+    "Use std::ranges::set_symmetric_difference; adapt its result to the old return type if needed.")]]
+inline auto set_symmetric_difference(const InputRange1& range1,
+                                     const InputRange2& range2,
+                                     OutputIterator result) -> OutputIterator {
+    return adobe::implementation::algorithm_ranges::set_symmetric_difference(
+        boost::begin(range1), boost::end(range1), boost::begin(range2), boost::end(range2), result);
+}
+
+/*!
+    \ingroup set
+
+    \brief set implementation
+*/
+template <class InputIterator1, class InputIterator2, class OutputIterator, class Compare>
+[[deprecated(
+    "Use std::ranges::set_symmetric_difference; adapt its result to the old return type if needed.")]]
+inline auto set_symmetric_difference(InputIterator1 first1,
                                      InputIterator1 last1,
                                      InputIterator2 first2,
                                      InputIterator2 last2,
                                      OutputIterator result,
-                                     Compare comp) {
-    return adobe::implementation::algorithm_ranges::set_difference(
+                                     Compare comp) -> OutputIterator {
+    return adobe::implementation::algorithm_ranges::set_symmetric_difference(
         first1, last1, first2, last2, result,
         std::bind(comp, std::placeholders::_1, std::placeholders::_2));
 }
@@ -217,62 +267,11 @@ inline OutputIterator set_difference(InputIterator1 first1,
 */
 template <class InputRange1, class InputRange2, class OutputIterator, class Compare>
 [[deprecated(
-    "Use std::ranges::set_difference; adapt its result to the old return type if needed.")]]
-inline OutputIterator set_difference(const InputRange1& range1,
+    "Use std::ranges::set_symmetric_difference; adapt its result to the old return type if needed.")]]
+inline auto set_symmetric_difference(const InputRange1& range1,
                                      const InputRange2& range2,
                                      OutputIterator result,
-                                     Compare comp) {
-    return adobe::implementation::algorithm_ranges::set_difference(
-        boost::begin(range1), boost::end(range1), boost::begin(range2), boost::end(range2), result,
-        comp);
-}
-
-/*!
-    \ingroup set
-
-    \brief set implementation
-*/
-template <class InputRange1, class InputRange2, class OutputIterator>
-[[deprecated(
-    "Use std::ranges::set_symmetric_difference; adapt its result to the old return type if needed.")]]
-inline OutputIterator set_symmetric_difference(const InputRange1& range1,
-                                               const InputRange2& range2,
-                                               OutputIterator result) {
-    return adobe::implementation::algorithm_ranges::set_symmetric_difference(
-        boost::begin(range1), boost::end(range1), boost::begin(range2), boost::end(range2), result);
-}
-
-/*!
-    \ingroup set
-
-    \brief set implementation
-*/
-template <class InputIterator1, class InputIterator2, class OutputIterator, class Compare>
-[[deprecated(
-    "Use std::ranges::set_symmetric_difference; adapt its result to the old return type if needed.")]]
-inline OutputIterator set_symmetric_difference(InputIterator1 first1,
-                                               InputIterator1 last1,
-                                               InputIterator2 first2,
-                                               InputIterator2 last2,
-                                               OutputIterator result,
-                                               Compare comp) {
-    return adobe::implementation::algorithm_ranges::set_symmetric_difference(
-        first1, last1, first2, last2, result,
-        std::bind(comp, std::placeholders::_1, std::placeholders::_2));
-}
-
-/*!
-    \ingroup set
-
-    \brief set implementation
-*/
-template <class InputRange1, class InputRange2, class OutputIterator, class Compare>
-[[deprecated(
-    "Use std::ranges::set_symmetric_difference; adapt its result to the old return type if needed.")]]
-inline OutputIterator set_symmetric_difference(const InputRange1& range1,
-                                               const InputRange2& range2,
-                                               OutputIterator result,
-                                               Compare comp) {
+                                     Compare comp) -> OutputIterator {
     return adobe::implementation::algorithm_ranges::set_symmetric_difference(
         boost::begin(range1), boost::end(range1), boost::begin(range2), boost::end(range2), result,
         comp);

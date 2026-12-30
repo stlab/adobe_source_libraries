@@ -119,8 +119,8 @@ position)
 // line_position_t is used to remember a position on a particular line of a file.
 struct line_position_t {
 public:
-    typedef std::function<std::string(name_t, std::streampos)> getline_proc_impl_t;
-    typedef std::shared_ptr<getline_proc_impl_t> getline_proc_t;
+    using getline_proc_impl_t = std::function<std::string(name_t, std::streampos)>;
+    using getline_proc_t = std::shared_ptr<getline_proc_impl_t>;
 
     // line_number starts at 1.
     line_position_t(name_t file_path,
@@ -136,9 +136,9 @@ public:
     line_position_t();
 #endif // !defined(ADOBE_NO_DOCUMENTATION)
 
-    const char* stream_name() const { return file_name_m.c_str(); }
+    [[nodiscard]] auto stream_name() const -> const char* { return file_name_m.c_str(); }
 
-    std::string file_snippet() const {
+    [[nodiscard]] auto file_snippet() const -> std::string {
         return getline_proc_m ? (*getline_proc_m)(file_name_m, line_start_m) : std::string();
     }
 
@@ -155,7 +155,7 @@ private:
 
 /**************************************************************************************************/
 
-std::ostream& operator<<(std::ostream&, const line_position_t&);
+auto operator<<(std::ostream&, const line_position_t&) -> std::ostream&;
 
 /**************************************************************************************************/
 
@@ -166,12 +166,13 @@ public:
     stream_error_t(const std::exception& base, const line_position_t& position) :
         std::logic_error(base.what()) {
         try {
-            const stream_error_t* error = dynamic_cast<const stream_error_t*>(&base);
+            const auto* error = dynamic_cast<const stream_error_t*>(&base);
 
             if (error) line_position_set_m = error->line_position_set_m;
 
             line_position_set_m.push_back(position);
-        } catch (...) {
+        } catch (...) { // NOLINT(bugprone-empty-catch)
+            // Preserve the original error if collecting diagnostic positions fails.
         }
     }
 
@@ -181,10 +182,12 @@ public:
     stream_error_t(const std::string& what, const line_position_t& position) :
         std::logic_error(what), line_position_set_m(1, position) {}
 
-    const position_set_t& line_position_set() const { return line_position_set_m; }
+    [[nodiscard]] auto line_position_set() const -> const position_set_t& {
+        return line_position_set_m;
+    }
 
 #if !defined(ADOBE_NO_DOCUMENTATION)
-    ~stream_error_t() {}
+    ~stream_error_t() override = default;
 
 private:
     position_set_t line_position_set_m;
@@ -193,7 +196,7 @@ private:
 
 /**************************************************************************************************/
 
-std::ostream& operator<<(std::ostream&, const stream_error_t&);
+auto operator<<(std::ostream&, const stream_error_t&) -> std::ostream&;
 
 /**************************************************************************************************/
 
@@ -208,7 +211,7 @@ std::ostream& operator<<(std::ostream&, const stream_error_t&);
 */
 
 template <typename I> // I models InputIterator
-bool is_line_end(I& first, I last) {
+auto is_line_end(I& first, I last) -> bool {
     // Handle any type of line ending.
 
     typename std::iterator_traits<I>::value_type c(*first);
@@ -225,7 +228,7 @@ bool is_line_end(I& first, I last) {
 /**************************************************************************************************/
 
 template <typename I> // I models InputIterator
-std::size_t is_line_end(I& first, I last, char c) {
+auto is_line_end(I& first, I last, char c) -> std::size_t {
     // Handle any type of line ending.
 
     if (c == '\n') return 1;
@@ -246,7 +249,7 @@ std::size_t is_line_end(I& first, I last, char c) {
 /**************************************************************************************************/
 
 template <typename I> // I models InputIterator
-std::pair<I, std::string> get_line(I first, I last) {
+auto get_line(I first, I last) -> std::pair<I, std::string> {
     std::string result;
 
     while (first != last && !is_line_end(first, last)) {

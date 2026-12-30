@@ -40,7 +40,7 @@ second argument.
 */
 template <typename T, typename R>
 [[deprecated("Use stlab::median")]]
-inline const T& median(const T& a, const T& b, const T& c, R r) {
+inline auto median(const T& a, const T& b, const T& c, R r) -> const T& {
     return stlab::median(a, b, c, r);
 }
 
@@ -50,7 +50,7 @@ inline const T& median(const T& a, const T& b, const T& c, R r) {
 */
 template <typename T, typename R>
 [[deprecated("Use stlab::median")]]
-inline T& median(T& a, T& b, T& c, R r) {
+inline auto median(T& a, T& b, T& c, R r) -> T& {
     return stlab::median(a, b, c, r);
 }
 
@@ -60,7 +60,7 @@ inline T& median(T& a, T& b, T& c, R r) {
 */
 template <typename T>
 [[deprecated("Use stlab::median")]]
-inline const T& median(const T& a, const T& b, const T& c) {
+inline auto median(const T& a, const T& b, const T& c) -> const T& {
     return stlab::median(a, b, c, less());
 }
 
@@ -70,7 +70,7 @@ inline const T& median(const T& a, const T& b, const T& c) {
 */
 template <typename T>
 [[deprecated("Use stlab::median")]]
-inline T& median(T& a, T& b, T& c) {
+inline auto median(T& a, T& b, T& c) -> T& {
     return stlab::median(a, b, c, less());
 }
 

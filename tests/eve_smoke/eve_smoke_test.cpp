@@ -5,12 +5,17 @@
 */
 /**************************************************************************************************/
 
+#include <adobe/adam.hpp>
+#include <adobe/extents.hpp>
+#include <adobe/istream.hpp>
+#include <adobe/layout_attributes.hpp>
+#include <adobe/poly_placeable.hpp>
 #include <filesystem>
 #include <fstream>
-#include <functional>
 #include <iostream>
 #include <iterator>
 #include <sstream>
+#include <stdexcept>
 #include <string>
 #include <vector>
 
@@ -45,15 +50,15 @@ namespace {
 ///
 /// \return     an any containing the created widget.
 //
-adobe::eve_callback_suite_t::position_t assemble(adobe::name_t name,
-                                                 const adobe::dictionary_t& parameters,
-                                                 std::vector<adobe::name_t>& views) {
+auto assemble(adobe::name_t name,
+              const adobe::dictionary_t& parameters,
+              std::vector<adobe::name_t>& views) -> adobe::eve_callback_suite_t::position_t {
     views.push_back(name);
 #if defined(ADOBE_STD_SERIALIZATION)
     std::cout << adobe::begin_asl_cel << name << ' ' << parameters << adobe::end_asl_cel;
 #endif
 
-    return adobe::eve_callback_suite_t::position_t();
+    return {};
 }
 
 /**************************************************************************************************/
@@ -62,7 +67,7 @@ adobe::eve_callback_suite_t::position_t assemble(adobe::name_t name,
 //
 void test_print_debug() {
     std::stringstream result;
-    const auto fail_test = [&result]() {
+    const auto fail_test = [&result]() -> void {
         std::cerr << "test_print_debug() failed\n" << result.str() << "\n";
         throw std::runtime_error("test_print_debug() failed");
     };
@@ -103,7 +108,7 @@ void test_print_debug() {
 ///
 /// \param      fileName        the name of the file to parse.
 //
-std::vector<adobe::name_t> testParse(const std::filesystem::path& fileName) {
+auto testParse(const std::filesystem::path& fileName) -> std::vector<adobe::name_t> {
     //
     // Open our input stream.
     //
@@ -132,8 +137,12 @@ std::vector<adobe::name_t> testParse(const std::filesystem::path& fileName) {
     std::vector<adobe::name_t> views;
     adobe::parse(stream, adobe::line_position_t(path.c_str()),
                  adobe::eve_callback_suite_t::position_t(),
-                 adobe::bind_layout(std::bind(&assemble, _2, _3, std::ref(views)), layout_sheet,
-                                    layout_sheet.machine_m));
+                 adobe::bind_layout(
+                     [&views](auto&&, auto&& PH2, auto&& PH3) -> auto {
+                         return assemble(std::forward<decltype(PH2)>(PH2),
+                                         std::forward<decltype(PH3)>(PH3), views);
+                     },
+                     layout_sheet, layout_sheet.machine_m));
     return views;
 }
 

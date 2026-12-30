@@ -38,8 +38,8 @@ namespace adobe {
 */
 template <typename I> // I models Bidirectional Iterator
 [[deprecated("Use stlab::rotate")]]
-std::pair<I, I> rotate(I f, I m, I l, std::bidirectional_iterator_tag) {
-    return stlab::rotate(f, m, l);
+auto rotate(I f, I m, I l, std::bidirectional_iterator_tag) -> std::pair<I, I> {
+    return stlab::rotate(std::move(f), std::move(m), std::move(l));
 }
 
 /*!
@@ -54,8 +54,8 @@ std::pair<I, I> rotate(I f, I m, I l, std::bidirectional_iterator_tag) {
 */
 template <typename I> // I models Forward Iterator
 [[deprecated("Use stlab::rotate")]]
-std::pair<I, I> rotate(I f, I m, I l) {
-    return stlab::rotate(f, m, l);
+auto rotate(I f, I m, I l) -> std::pair<I, I> {
+    return stlab::rotate(std::move(f), std::move(m), std::move(l));
 }
 
 /**************************************************************************************************/

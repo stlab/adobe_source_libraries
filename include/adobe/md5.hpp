@@ -88,25 +88,24 @@ Finalizes the input hash and clears the MD5 hash state information
 \return An MD5 digest of the input blocks specified
 */
 
-
 /**************************************************************************************************/
 
 class md5_t {
 public:
-    typedef std::array<std::uint8_t, 16> digest_t;
+    using digest_t = std::array<std::uint8_t, 16>;
 
     md5_t();
 
     void update(void* input_block, std::size_t input_length);
 
-    digest_t final();
+    auto final() -> digest_t;
 
 private:
     void reset();
 
-    std::uint32_t state_m[4];  /* state (ABCD) */
-    std::uint32_t count_m[2];  /* number of bits, modulo 2^64 (lsb first) */
-    std::uint8_t buffer_m[64]; /* input buffer */
+    std::array<std::uint32_t, 4> state_m;  /* state (ABCD) */
+    std::array<std::uint32_t, 2> count_m;  /* number of bits, modulo 2^64 (lsb first) */
+    std::array<std::uint8_t, 64> buffer_m; /* input buffer */
 };
 
 /**************************************************************************************************/
@@ -121,7 +120,7 @@ Quick and dirty MD5 hash function for a single input block
 
 \return An MD5 digest of the input block for the length specified
 */
-inline md5_t::digest_t md5(void* input_block, std::size_t input_length) {
+inline auto md5(void* input_block, std::size_t input_length) -> md5_t::digest_t {
     md5_t m;
 
     m.update(input_block, input_length);

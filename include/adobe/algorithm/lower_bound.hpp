@@ -24,6 +24,7 @@
 /**************************************************************************************************/
 
 #include <adobe/implementation/algorithm_ranges.hpp>
+#include <utility>
 
 namespace adobe {
 namespace implementation {
@@ -36,8 +37,9 @@ template <typename I, // I models ForwardIterator
           typename C, // C models StrictWeakOrdering(T, T)
           typename P>
 // P models UnaryFunction(value_type(I)) -> T
-I lower_bound_n_(I f, N n, const T& x, C c, P p) {
-    return adobe::implementation::algorithm_ranges::lower_bound_n(f, n, x, c, p);
+auto lower_bound_n_(I f, N n, const T& x, C c, P p) -> I {
+    return adobe::implementation::algorithm_ranges::lower_bound_n(std::move(f), n, x, std::move(c),
+                                                                  std::move(p));
 }
 
 /**************************************************************************************************/
@@ -62,8 +64,8 @@ template <typename I, // I models ForwardIterator
 // P models UnaryFunction(value_type(I)) -> T
 [[deprecated("Use std::ranges::lower_bound with std::views::counted.")]]
 // T == value_type(I)
-inline I lower_bound_n(I f, N n, const T& x) {
-    return implementation::lower_bound_n_(f, n, x, less(), identity<T>());
+inline auto lower_bound_n(I f, N n, const T& x) -> I {
+    return implementation::lower_bound_n_(std::move(f), n, x, less(), identity<T>());
 }
 
 /**************************************************************************************************/
@@ -74,9 +76,8 @@ template <typename I, // I models FowardIterator
           typename C>
 [[deprecated("Use std::ranges::lower_bound with std::views::counted.")]]
 // C models StrictWeakOrdering(T, T)
-inline I lower_bound_n(I f, N n, const T& x, C c) {
-    return implementation::lower_bound_n_(
-        f, n, x, std::bind(c, std::placeholders::_1, std::placeholders::_2), identity<T>());
+inline auto lower_bound_n(I f, N n, const T& x, C c) -> I {
+    return implementation::lower_bound_n_(std::move(f), n, x, std::move(c), identity<T>());
 }
 
 /**************************************************************************************************/
@@ -88,10 +89,8 @@ template <typename I, // I models ForwardIterator
           typename P>
 [[deprecated("Use std::ranges::lower_bound with std::views::counted.")]]
 // P models UnaryFunction(value_type(I)) -> T
-inline I lower_bound_n(I f, N n, const T& x, C c, P p) {
-    return implementation::lower_bound_n_(
-        f, n, x, std::bind(c, std::placeholders::_1, std::placeholders::_2),
-        std::bind(p, std::placeholders::_1));
+inline auto lower_bound_n(I f, N n, const T& x, C c, P p) -> I {
+    return implementation::lower_bound_n_(std::move(f), n, x, std::move(c), std::move(p));
 }
 
 /**************************************************************************************************/
@@ -112,7 +111,7 @@ template <typename I, // I models ForwardIterator
           typename T>
 [[deprecated("Use std::ranges::lower_bound; adapt its result to the old return type if needed.")]]
 // T == value_type(I)
-inline I lower_bound(I f, I l, const T& x) {
+inline auto lower_bound(I f, I l, const T& x) -> I {
     return adobe::implementation::algorithm_ranges::lower_bound(f, l, x);
 }
 
@@ -123,7 +122,7 @@ template <typename I, // I models FowardIterator
           typename C>
 [[deprecated("Use std::ranges::lower_bound; adapt its result to the old return type if needed.")]]
 // C models StrictWeakOrdering(T, T)
-inline I lower_bound(I f, I l, const T& x, C c) {
+inline auto lower_bound(I f, I l, const T& x, C c) -> I {
     return adobe::implementation::algorithm_ranges::lower_bound(f, l, x, c);
 }
 
@@ -135,7 +134,7 @@ template <typename I, // I models ForwardIterator
           typename P>
 [[deprecated("Use std::ranges::lower_bound; adapt its result to the old return type if needed.")]]
 // P models UnaryFunction(value_type(I)) -> T
-inline I lower_bound(I f, I l, const T& x, C c, P p) {
+inline auto lower_bound(I f, I l, const T& x, C c, P p) -> I {
     return adobe::implementation::algorithm_ranges::lower_bound(f, l, x, c, p);
 }
 
@@ -146,9 +145,8 @@ template <typename I, // I models ForwardRange
           typename C, // C models StrictWeakOrdering(T, T)
           typename P>
 [[deprecated("Use std::ranges::lower_bound; adapt its result to the old return type if needed.")]]
-inline
-    typename boost::lazy_disable_if<std::is_same<I, T>, boost::range_iterator<I>>::type lower_bound(
-        I& r, const T& x, C c, P p) {
+inline auto lower_bound(I& r, const T& x, C c, P p) ->
+    typename boost::lazy_disable_if<std::is_same<I, T>, boost::range_iterator<I>>::type {
     return adobe::implementation::algorithm_ranges::lower_bound(boost::begin(r), boost::end(r), x,
                                                                 c, p);
 }
@@ -161,11 +159,8 @@ template <typename I, // I models ForwardRange
           typename P>
 // P models UnaryFunction(value_type(I)) -> T
 [[deprecated("Use std::ranges::lower_bound; adapt its result to the old return type if needed.")]]
-inline typename boost::lazy_disable_if<std::is_same<I, T>,
-                                       boost::range_const_iterator<I>>::type lower_bound(const I& r,
-                                                                                         const T& x,
-                                                                                         C c,
-                                                                                         P p) {
+inline auto lower_bound(const I& r, const T& x, C c, P p) ->
+    typename boost::lazy_disable_if<std::is_same<I, T>, boost::range_const_iterator<I>>::type {
     return adobe::implementation::algorithm_ranges::lower_bound(boost::begin(r), boost::end(r), x,
                                                                 c, p);
 }
@@ -178,8 +173,8 @@ inline typename boost::lazy_disable_if<std::is_same<I, T>,
 */
 template <class ForwardRange, class T>
 [[deprecated("Use std::ranges::lower_bound; adapt its result to the old return type if needed.")]]
-inline typename boost::range_iterator<ForwardRange>::type lower_bound(ForwardRange& range,
-                                                                      const T& value) {
+inline auto lower_bound(ForwardRange& range, const T& value) ->
+    typename boost::range_iterator<ForwardRange>::type {
     return adobe::implementation::algorithm_ranges::lower_bound(boost::begin(range),
                                                                 boost::end(range), value);
 }
@@ -191,9 +186,8 @@ inline typename boost::range_iterator<ForwardRange>::type lower_bound(ForwardRan
 */
 template <class ForwardRange, class T>
 [[deprecated("Use std::ranges::lower_bound; adapt its result to the old return type if needed.")]]
-inline
-    typename boost::range_const_iterator<ForwardRange>::type lower_bound(const ForwardRange& range,
-                                                                         const T& value) {
+inline auto lower_bound(const ForwardRange& range, const T& value) ->
+    typename boost::range_const_iterator<ForwardRange>::type {
     return adobe::implementation::algorithm_ranges::lower_bound(boost::begin(range),
                                                                 boost::end(range), value);
 }
@@ -210,9 +204,8 @@ inline
 */
 template <typename I, class T, class Compare>
 [[deprecated("Use std::ranges::lower_bound; adapt its result to the old return type if needed.")]]
-inline
-    typename boost::lazy_disable_if<std::is_same<I, T>, boost::range_iterator<I>>::type lower_bound(
-        I& range, const T& value, Compare comp) {
+inline auto lower_bound(I& range, const T& value, Compare comp) ->
+    typename boost::lazy_disable_if<std::is_same<I, T>, boost::range_iterator<I>>::type {
     return adobe::implementation::algorithm_ranges::lower_bound(boost::begin(range),
                                                                 boost::end(range), value, comp);
 }
@@ -224,8 +217,8 @@ inline
 */
 template <class I, class T, class Compare>
 [[deprecated("Use std::ranges::lower_bound; adapt its result to the old return type if needed.")]]
-inline typename boost::lazy_disable_if<std::is_same<I, T>, boost::range_const_iterator<I>>::
-    type lower_bound(const I& range, const T& value, Compare comp) {
+inline auto lower_bound(const I& range, const T& value, Compare comp) ->
+    typename boost::lazy_disable_if<std::is_same<I, T>, boost::range_const_iterator<I>>::type {
     return adobe::implementation::algorithm_ranges::lower_bound(boost::begin(range),
                                                                 boost::end(range), value, comp);
 }

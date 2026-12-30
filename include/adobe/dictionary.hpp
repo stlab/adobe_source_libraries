@@ -27,28 +27,25 @@
 
 /**************************************************************************************************/
 
-namespace adobe {
-inline namespace version_1 {
+namespace adobe::inline version_1 {
 
 /**************************************************************************************************/
 
 template <typename T>
-inline bool get_value(const dictionary_t& dict, name_t key, T& value) {
+inline auto get_value(const dictionary_t& dict, name_t key, T& value) -> bool {
     dictionary_t::const_iterator i = dict.find(key);
-    if (i == dict.end())
-        return false;
+    if (i == dict.end()) return false;
     return i->second.cast(value);
 }
 
-inline bool get_value(const dictionary_t& dict, name_t key, any_regular_t& value) {
+inline auto get_value(const dictionary_t& dict, name_t key, any_regular_t& value) -> bool {
     dictionary_t::const_iterator i = dict.find(key);
-    if (i == dict.end())
-        return false;
+    if (i == dict.end()) return false;
     value = i->second;
     return true;
 }
 
-inline const any_regular_t& get_value(const dictionary_t& dict, name_t key) {
+inline auto get_value(const dictionary_t& dict, name_t key) -> const any_regular_t& {
     dictionary_t::const_iterator i = dict.find(key);
     if (i == dict.end())
         throw std::out_of_range(make_string("dictionary_t: key '", key.c_str(), "' not found"));
@@ -61,15 +58,13 @@ inline const any_regular_t& get_value(const dictionary_t& dict, name_t key) {
 #ifdef ADOBE_STD_SERIALIZATION
 
 // NOTE (sparent@adobe.com) : Code for serialization is located in source/any_regular.cpp.
-std::ostream& operator<<(std::ostream& out, const dictionary_t& x);
+auto operator<<(std::ostream& out, const dictionary_t& x) -> std::ostream&;
 
 #endif
 
 /**************************************************************************************************/
 
-} // namespace version_1
-
-} // namespace adobe
+} // namespace adobe::inline version_1
 
 /**************************************************************************************************/
 

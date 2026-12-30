@@ -5,12 +5,17 @@
 */
 /**************************************************************************************************/
 
+#include <adobe/functional/operator.hpp>
 #include <adobe/implementation/string_pool.hpp>
+#include <array>
 
 #include <algorithm>
+#include <boost/core/noncopyable.hpp>
 #include <cassert>
 #include <cstddef>
+#include <cstring>
 #include <mutex>
+#include <utility>
 #include <vector>
 
 #include <adobe/closed_hash.hpp>
@@ -24,7 +29,7 @@ namespace {
 /**************************************************************************************************/
 
 struct str_name_hash {
-    std::size_t operator()(const char* str) const {
+    auto operator()(const char* str) const -> std::size_t {
         return adobe::detail::name_hash(str, std::strlen(str));
     }
 };
@@ -33,11 +38,10 @@ struct str_name_hash {
 
 class string_pool_t : boost::noncopyable {
 private:
-    enum { default_pool_size_k = 1024 * 4 };
+    static constexpr std::size_t default_pool_size_k = std::size_t{1024} * 4U;
 
 public:
-    explicit string_pool_t(std::size_t pool_size = default_pool_size_k) :
-        pool_size_m(pool_size), next_m(NULL), end_m(NULL) {}
+    explicit string_pool_t(std::size_t pool_size = default_pool_size_k) : pool_size_m(pool_size) {}
 
     ~string_pool_t() {
         for (char* pool : pool_m) {
@@ -45,7 +49,7 @@ public:
         }
     }
 
-    const char* add(const char* ident) {
+    auto add(const char* ident) -> const char* {
         std::size_t n = std::strlen(ident);
 
         char* result(allocate(n));
@@ -56,10 +60,10 @@ public:
     }
 
 private:
-    char* allocate(std::size_t length) {
+    auto allocate(std::size_t length) -> char* {
         std::size_t full_length(length + 1);
 
-        if (full_length > std::size_t(end_m - next_m)) {
+        if (std::cmp_greater(full_length, end_m - next_m)) {
             std::size_t pool_size((std::max)(pool_size_m, full_length));
 
             pool_m.push_back(static_cast<char*>(::operator new(pool_size)));
@@ -77,8 +81,8 @@ private:
 
     std::size_t pool_size_m;
     std::vector<char*> pool_m;
-    char* next_m;
-    char* end_m;
+    char* next_m{nullptr};
+    char* end_m{nullptr};
 };
 
 /**************************************************************************************************/
@@ -96,13 +100,13 @@ public:
     using lock_t = std::scoped_lock<std::mutex>;
     using index_t = closed_hash_set<const char*, identity<>, str_name_hash, str_equal_to_t>;
 
-    implementation_t() {}
+    implementation_t() = default;
 
-    const char* add(const char* str) {
+    auto add(const char* str) -> const char* {
         return add(str, adobe::detail::name_hash(str, std::strlen(str)), false);
     }
 
-    const char* add(const char* str, std::size_t hash, bool is_static) {
+    auto add(const char* str, std::size_t hash, bool is_static) -> const char* {
         if (!str || !*str) return detail::empty_string_s();
 
         auto& shard = _shards[hash % shard_count];
@@ -132,7 +136,7 @@ private:
         string_pool_t _pool;
     };
 
-    shard _shards[shard_count];
+    std::array<shard, shard_count> _shards;
 };
 
 /**************************************************************************************************/
@@ -141,9 +145,9 @@ unique_string_pool_t::unique_string_pool_t() : object_m(new implementation_t()) 
 
 unique_string_pool_t::~unique_string_pool_t() { delete object_m; }
 
-const char* unique_string_pool_t::add(const char* str) { return object_m->add(str); }
+auto unique_string_pool_t::add(const char* str) -> const char* { return object_m->add(str); }
 
-const char* unique_string_pool_t::add(const char* str, std::size_t hash, bool is_static) {
+auto unique_string_pool_t::add(const char* str, std::size_t hash, bool is_static) -> const char* {
     return object_m->add(str, hash, is_static);
 }
 

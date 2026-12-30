@@ -10,6 +10,8 @@
 #include <adobe/name.hpp>
 
 // stdc++
+#include <cstddef>
+#include <cstring>
 #include <iostream>
 
 // asl
@@ -24,7 +26,7 @@ namespace {
 constexpr std::size_t empty_hash_s = adobe::detail::name_hash("");
 
 struct str_name_hash {
-    std::size_t operator()(const char* str) const {
+    auto operator()(const char* str) const -> std::size_t {
         return adobe::detail::name_hash(str, std::strlen(str));
     }
 };
@@ -43,7 +45,9 @@ static_name_t::operator bool() const { return static_cast<bool>(static_cast<name
 
 /**************************************************************************************************/
 
-bool operator<(const static_name_t& x, const static_name_t& y) { return name_t(x) < name_t(y); }
+auto operator<(const static_name_t& x, const static_name_t& y) -> bool {
+    return name_t(x) < name_t(y);
+}
 
 /**************************************************************************************************/
 
@@ -51,9 +55,8 @@ name_t::operator bool() const { return ptr_m != detail::empty_string_s(); }
 
 /**************************************************************************************************/
 
-const char* name_t::map_string(const char* str) {
-    if (!str || !*str)
-        return map_string(detail::empty_string_s(), empty_hash_s, true);
+auto name_t::map_string(const char* str) -> const char* {
+    if (!str || !*str) return map_string(detail::empty_string_s(), empty_hash_s, true);
 
     // Revisit, fnv1a is in main but not constexpr???
 
@@ -66,18 +69,20 @@ const char* name_t::map_string(const char* str) {
 
 /**************************************************************************************************/
 
-const char* name_t::map_string(const char* str, std::size_t hash, bool is_static) {
+auto name_t::map_string(const char* str, std::size_t hash, bool is_static) -> const char* {
     static adobe::unique_string_pool_t pool_s;
     return pool_s.add(str, hash, is_static);
 }
 
 /**************************************************************************************************/
 
-std::ostream& operator<<(std::ostream& s, const static_name_t& name) { return s << name.string_m; }
+auto operator<<(std::ostream& s, const static_name_t& name) -> std::ostream& {
+    return s << name.string_m;
+}
 
 /**************************************************************************************************/
 
-std::ostream& operator<<(std::ostream& s, const name_t& name) { return s << name.ptr_m; }
+auto operator<<(std::ostream& s, const name_t& name) -> std::ostream& { return s << name.ptr_m; }
 
 /**************************************************************************************************/
 

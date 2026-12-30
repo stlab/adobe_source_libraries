@@ -86,15 +86,15 @@ namespace detail {
 
 /**************************************************************************************************/
 
-constexpr std::size_t rollup(std::size_t n) {
-    return n == 0      ? 0
-           : n <= 32   ? 32
-           : n <= 64   ? 64
-           : n <= 128  ? 128
-           : n <= 256  ? 256
-           : n <= 512  ? 512
-           : n <= 1024 ? 1024
-                       : 0;
+constexpr auto rollup(std::size_t n) -> std::size_t {
+    return n == 0    ? 0 :
+           n <= 32   ? 32 :
+           n <= 64   ? 64 :
+           n <= 128  ? 128 :
+           n <= 256  ? 256 :
+           n <= 512  ? 512 :
+           n <= 1024 ? 1024 :
+                       0;
 }
 
 /**************************************************************************************************/
@@ -106,26 +106,26 @@ struct fnv_base_traits {};
 
 template <>
 struct fnv_base_traits<32> {
-    typedef std::uint32_t value_type;
+    using value_type = std::uint32_t;
 
-    static constexpr std::size_t size() { return 32; }
+    static constexpr auto size() -> std::size_t { return 32; }
 
-    static constexpr value_type offset_basis() { return 0x811c9dc5; }
+    static constexpr auto offset_basis() -> value_type { return 0x811c9dc5; }
 
-    static constexpr value_type prime() { return 0x1000193; }
+    static constexpr auto prime() -> value_type { return 0x1000193; }
 };
 
 /**************************************************************************************************/
 
 template <>
 struct fnv_base_traits<64> {
-    typedef std::uint64_t value_type;
+    using value_type = std::uint64_t;
 
-    static constexpr std::size_t size() { return 64; }
+    static constexpr auto size() -> std::size_t { return 64; }
 
-    static constexpr value_type offset_basis() { return 0xcbf29ce484222325; }
+    static constexpr auto offset_basis() -> value_type { return 0xcbf29ce484222325; }
 
-    static constexpr value_type prime() { return 0x100000001b3; }
+    static constexpr auto prime() -> value_type { return 0x100000001b3; }
 };
 
 /**************************************************************************************************/
@@ -136,30 +136,30 @@ using namespace boost::multiprecision::literals;
 
 template <>
 struct fnv_base_traits<128> {
-    typedef boost::multiprecision::uint128_t value_type;
+    using value_type = boost::multiprecision::uint128_t;
 
-    static constexpr std::size_t size() { return 128; }
+    static constexpr auto size() -> std::size_t { return 128; }
 
-    static constexpr value_type offset_basis() {
+    static constexpr auto offset_basis() -> value_type {
         return 0x6C62272E07BB014262B821756295C58D_cppui128;
     }
 
-    static constexpr value_type prime() { return 0x1000000000000000000013B_cppui128; }
+    static constexpr auto prime() -> value_type { return 0x1000000000000000000013B_cppui128; }
 };
 
 /**************************************************************************************************/
 
 template <>
 struct fnv_base_traits<256> {
-    typedef boost::multiprecision::uint256_t value_type;
+    using value_type = boost::multiprecision::uint256_t;
 
-    static constexpr std::size_t size() { return 256; }
+    static constexpr auto size() -> std::size_t { return 256; }
 
-    static constexpr value_type offset_basis() {
+    static constexpr auto offset_basis() -> value_type {
         return 0xDD268DBCAAC550362D98C384C4E576CCC8B1536847B6BBB31023B4C8CAEE0535_cppui256;
     }
 
-    static constexpr value_type prime() {
+    static constexpr auto prime() -> value_type {
         return 0x1000000000000000000000000000000000000000163_cppui256;
     }
 };
@@ -168,15 +168,15 @@ struct fnv_base_traits<256> {
 
 template <>
 struct fnv_base_traits<512> {
-    typedef boost::multiprecision::uint512_t value_type;
+    using value_type = boost::multiprecision::uint512_t;
 
-    static constexpr std::size_t size() { return 512; }
+    static constexpr auto size() -> std::size_t { return 512; }
 
-    static constexpr value_type offset_basis() {
+    static constexpr auto offset_basis() -> value_type {
         return 0xB86DB0B1171F4416DCA1E50F309990ACAC87D059C90000000000000000000D21E948F68A34C192F62EA79BC942DBE7CE182036415F56E34BAC982AAC4AFE9FD9_cppui512;
     }
 
-    static constexpr value_type prime() {
+    static constexpr auto prime() -> value_type {
         return 0x100000000000000000000000000000000000000000000000000000000000000000000000000000000000157_cppui512;
     }
 };
@@ -185,15 +185,15 @@ struct fnv_base_traits<512> {
 
 template <>
 struct fnv_base_traits<1024> {
-    typedef boost::multiprecision::uint1024_t value_type;
+    using value_type = boost::multiprecision::uint1024_t;
 
-    static constexpr std::size_t size() { return 1024; }
+    static constexpr auto size() -> std::size_t { return 1024; }
 
-    static constexpr value_type offset_basis() {
+    static constexpr auto offset_basis() -> value_type {
         return 0x5F7A76758ECC4D32E56D5A591028B74B29FC4223FDADA16C3BF34EDA3674DA9A21D9000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000004C6D7EB6E73802734510A555F256CC005AE556BDE8CC9C6A93B21AFF4B16C71EE90B3_cppui1024;
     }
 
-    static constexpr value_type prime() {
+    static constexpr auto prime() -> value_type {
         return 0x10000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000018D_cppui1024;
     }
 };
@@ -203,7 +203,7 @@ struct fnv_base_traits<1024> {
 template <std::size_t FromBits, std::size_t ToBits>
 struct bitmask {
     template <typename T>
-    inline static T mask(T value) {
+    inline static auto mask(T value) -> T {
         return value & ((T(1) << ToBits) - 1);
     }
 };
@@ -211,7 +211,7 @@ struct bitmask {
 template <std::size_t SameBits>
 struct bitmask<SameBits, SameBits> {
     template <typename T>
-    inline static T mask(T value) {
+    inline static auto mask(T value) -> T {
         return value;
     }
 };
@@ -255,11 +255,11 @@ using fnvtype = typename fnv_traits<Bits>::value_type;
     implementation of the algorithm in this header.
 */
 template <std::size_t Bits, typename Iterator, typename Predicate>
-fnvtype<Bits> fnv1a(Iterator first, Predicate p) {
+auto fnv1a(Iterator first, Predicate p) -> fnvtype<Bits> {
     static_assert(sizeof(typename std::iterator_traits<Iterator>::value_type) == 1,
                   "Iterator value_type must be 1 byte.");
 
-    typedef fnvtype<Bits> result_type;
+    using result_type = fnvtype<Bits>;
 
     result_type result(fnv_traits<Bits>::offset_basis());
 
@@ -279,11 +279,11 @@ fnvtype<Bits> fnv1a(Iterator first, Predicate p) {
     implementation of the algorithm in this header.
 */
 template <std::size_t Bits, typename Iterator>
-inline fnvtype<Bits> fnv1a(Iterator first, Iterator last) {
+inline auto fnv1a(Iterator first, const Iterator& last) -> fnvtype<Bits> {
     static_assert(sizeof(typename std::iterator_traits<Iterator>::value_type) == 1,
                   "Iterator value_type must be 1 byte.");
 
-    typedef fnvtype<Bits> result_type;
+    using result_type = fnvtype<Bits>;
 
     result_type result(fnv_traits<Bits>::offset_basis());
 
@@ -300,7 +300,7 @@ inline fnvtype<Bits> fnv1a(Iterator first, Iterator last) {
     Performs the FNV-1a hash over the specified container.
 */
 template <std::size_t Bits, typename Container>
-inline fnvtype<Bits> fnv1a(Container c) {
+inline auto fnv1a(Container c) -> fnvtype<Bits> {
     return fnv1a<Bits>(begin(c), end(c));
 }
 

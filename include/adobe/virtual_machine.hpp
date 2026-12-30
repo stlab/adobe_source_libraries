@@ -28,7 +28,7 @@ namespace adobe {
 /**************************************************************************************************/
 
 /// Returns a simple name for the core types used by the virtual machine.
-const char* type_name(const std::type_info& type);
+auto type_name(const std::type_info& type) -> const char*;
 
 /**************************************************************************************************/
 
@@ -61,14 +61,13 @@ auto cast(const adobe::any_regular_t& x) -> decltype(x.cast<T>()) {
 */
 class virtual_machine_t {
 public:
-    typedef array_t expression_t;
+    using expression_t = array_t;
 
-    typedef any_regular_t(variable_lookup_signature_t)(name_t);
-    typedef any_regular_t(dictionary_function_lookup_signature_t)(name_t, const dictionary_t&);
-    typedef any_regular_t(array_function_lookup_signature_t)(name_t, const array_t&);
-    typedef any_regular_t(named_index_lookup_signature_t)(const any_regular_t&, name_t index);
-    typedef any_regular_t(numeric_index_lookup_signature_t)(const any_regular_t&,
-                                                            std::size_t index);
+    using variable_lookup_signature_t = any_regular_t(name_t);
+    using dictionary_function_lookup_signature_t = any_regular_t(name_t, const dictionary_t&);
+    using array_function_lookup_signature_t = any_regular_t(name_t, const array_t&);
+    using named_index_lookup_signature_t = any_regular_t(const any_regular_t&, name_t index);
+    using numeric_index_lookup_signature_t = any_regular_t(const any_regular_t&, std::size_t index);
 
     using variable_lookup_t = std::function<variable_lookup_signature_t>;
     using dictionary_function_lookup_t = std::function<dictionary_function_lookup_signature_t>;
@@ -76,8 +75,8 @@ public:
     using named_index_lookup_t = std::function<named_index_lookup_signature_t>;
     using numeric_index_lookup_t = std::function<numeric_index_lookup_signature_t>;
 
-    typedef any_regular_t(binary_op_override_signature_t)(const any_regular_t&,
-                                                          const any_regular_t&);
+    using binary_op_override_signature_t = any_regular_t(const any_regular_t&,
+                                                         const any_regular_t&);
 
     using binary_op_override_t = std::function<binary_op_override_signature_t>;
 
@@ -85,7 +84,7 @@ public:
     virtual_machine_t();
     virtual_machine_t(const virtual_machine_t&);
 
-    virtual_machine_t& operator=(const virtual_machine_t& rhs);
+    auto operator=(const virtual_machine_t& rhs) -> virtual_machine_t&;
 
     ~virtual_machine_t();
 #endif
@@ -95,8 +94,8 @@ public:
     void evaluate_named_arguments(const dictionary_t&);
 #endif
 
-    const any_regular_t& back() const;
-    any_regular_t& back();
+    [[nodiscard]] auto back() const -> const any_regular_t&;
+    auto back() -> any_regular_t&;
     void pop_back();
 
     void set_variable_lookup(const variable_lookup_t&);

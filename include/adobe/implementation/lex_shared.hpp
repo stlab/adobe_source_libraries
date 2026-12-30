@@ -24,6 +24,7 @@
 #include <cstdio>
 #include <functional>
 #include <iostream>
+#include <utility>
 
 /**************************************************************************************************/
 
@@ -40,11 +41,11 @@ public:
     using parse_token_proc_t = std::function<void()>;
     using token_type = lex_token_t<E>;
 
-    lex_base_t(uchar_ptr_t first, uchar_ptr_t last, const line_position_t& position);
+    lex_base_t(uchar_ptr_t first, uchar_ptr_t last, line_position_t position);
 
     virtual ~lex_base_t();
 
-    const token_type& get_token();
+    auto get_token() -> const token_type&;
     void putback_token();
     void put_token(const token_type& token);
 
@@ -56,16 +57,14 @@ public:
     void reset_lex(const token_type& token) { first_m = token.range_m.first; }
 
     void advance_lex() { ++first_m; }
-    bool peek_char(char& c) {
-        if (first_m == last_m)
-            return false;
+    auto peek_char(char& c) -> bool {
+        if (first_m == last_m) return false;
         c = *first_m;
         return true;
     }
-    bool get_char(char& c) {
+    auto get_char(char& c) -> bool {
         bool result(peek_char(c));
-        if (result)
-            advance_lex();
+        if (result) advance_lex();
         return result;
     }
 
@@ -78,19 +77,18 @@ public:
 
     void skip_white_space();
 
-    const line_position_t& next_position();
+    auto next_position() -> const line_position_t&;
 
-    bool is_eof();
-    bool is_line_end();
+    auto is_eof() -> bool;
+    auto is_line_end() -> bool;
 
     void set_parse_token_proc(parse_token_proc_t proc);
 
 private:
     struct lex_fragment_t {
         lex_fragment_t() = default;
-        lex_fragment_t(const token_type& token,
-                       const line_position_t& line_position = line_position_t())
-            : token_value_m(token), line_position_m(line_position) {}
+        lex_fragment_t(token_type token, line_position_t line_position = line_position_t()) :
+            token_value_m(std::move(token)), line_position_m(std::move(line_position)) {}
 
         token_type token_value_m;
         line_position_t line_position_m;
@@ -103,9 +101,9 @@ private:
     line_position_t current_position_m;
 
     parse_token_proc_t parse_proc_m;
-    bool skip_white_m;
+    bool skip_white_m = true;
     std::array<char, 8> putback_m; // stack-based is faster
-    std::size_t index_m;           // for putback_m
+    std::size_t index_m = 0;       // for putback_m
 
 #if !defined(ADOBE_NO_DOCUMENTATION)
     circular_queue<lex_fragment_t> last_token_m; // N token lookahead
@@ -115,29 +113,26 @@ private:
 /**************************************************************************************************/
 
 template <std::size_t S, typename E>
-lex_base_t<S, E>::lex_base_t(uchar_ptr_t first, uchar_ptr_t last, const line_position_t& position)
-    : first_m(first), last_m(last), current_position_m(position), skip_white_m(true), index_m(0),
-      last_token_m(S) {}
+lex_base_t<S, E>::lex_base_t(uchar_ptr_t first, uchar_ptr_t last, line_position_t position) :
+    first_m(first), last_m(last), current_position_m(std::move(position)), last_token_m(S) {}
 
 /**************************************************************************************************/
 
 template <std::size_t S, typename E>
-lex_base_t<S, E>::~lex_base_t() {}
+lex_base_t<S, E>::~lex_base_t() = default;
 
 /**************************************************************************************************/
 
 template <std::size_t S, typename E>
-const typename lex_base_t<S, E>::token_type& lex_base_t<S, E>::get_token() {
+auto lex_base_t<S, E>::get_token() -> const typename lex_base_t<S, E>::token_type& {
     assert(parse_proc_m);
 
     while (last_token_m.empty()) {
-        if (skip_white_m)
-            skip_white_space();
+        if (skip_white_m) skip_white_space();
 
         start_token_position_m = current_position_m; // remember the start of the token position
 
-        if (!is_eof())
-            parse_proc_m();
+        if (!is_eof()) parse_proc_m();
     }
 
     token_type& result(last_token_m.front().token_value_m);
@@ -164,7 +159,7 @@ void lex_base_t<S, E>::putback_token() {
 /**************************************************************************************************/
 
 template <std::size_t S, typename E>
-const line_position_t& lex_base_t<S, E>::next_position() {
+auto lex_base_t<S, E>::next_position() -> const line_position_t& {
     /*
         REVISIT (sparent) : Clean this up - this primes the ring buffer so we can get the next
        position
@@ -178,7 +173,7 @@ const line_position_t& lex_base_t<S, E>::next_position() {
 /**************************************************************************************************/
 
 template <std::size_t S, typename E>
-bool lex_base_t<S, E>::is_line_end() {
+auto lex_base_t<S, E>::is_line_end() -> bool {
     using adobe::is_line_end;
 
     uchar_ptr_t old_first(first_m);
@@ -200,9 +195,8 @@ bool lex_base_t<S, E>::is_line_end() {
 /**************************************************************************************************/
 
 template <std::size_t S, typename E>
-bool lex_base_t<S, E>::is_eof() {
-    if (first_m != last_m)
-        return false;
+auto lex_base_t<S, E>::is_eof() -> bool {
+    if (first_m != last_m) return false;
 
     put_token(token_type(eof_token<E>(), last_m, last_m));
 
@@ -222,7 +216,7 @@ void lex_base_t<S, E>::throw_parser_exception(const char* error_string) {
 
 template <std::size_t S, typename E>
 void lex_base_t<S, E>::set_parse_token_proc(parse_token_proc_t proc) {
-    parse_proc_m = proc;
+    parse_proc_m = std::move(proc);
 }
 
 /**************************************************************************************************/
@@ -237,8 +231,7 @@ void lex_base_t<S, E>::set_skip_white_space(bool skip) {
 template <std::size_t S, typename E>
 void lex_base_t<S, E>::skip_white_space() {
     while (first_m != last_m) {
-        if (is_line_end())
-            continue;
+        if (is_line_end()) continue;
 
         if (char c; peek_char(c) && std::isspace(static_cast<unsigned char>(c)))
             advance_lex();
@@ -256,16 +249,14 @@ namespace implementation {
 
 struct lex_fragment_t {
     lex_fragment_t(stream_lex_token_t token = stream_lex_token_t(),
-                   const line_position_t& line_position = line_position_t())
-        : token_value_m(std::move(token)), line_position_m(line_position) {}
+                   line_position_t line_position = line_position_t()) :
+        token_value_m(std::move(token)), line_position_m(std::move(line_position)) {}
 
-    lex_fragment_t(lex_fragment_t&& x)
-        : token_value_m(std::move(x.token_value_m)), line_position_m(std::move(x.line_position_m)) {
-    }
+    lex_fragment_t(lex_fragment_t&&) = default;
 
     lex_fragment_t(const lex_fragment_t&) = default;
 
-    lex_fragment_t& operator=(lex_fragment_t x) {
+    auto operator=(lex_fragment_t x) -> lex_fragment_t& {
         token_value_m = std::move(x.token_value_m);
         line_position_m = std::move(x.line_position_m);
         return *this;
@@ -283,17 +274,17 @@ public:
     using pos_type = std::istream::pos_type;
     using parse_token_proc_t = std::function<void(char)>;
 
-    stream_lex_base_t(I first, I last, const line_position_t& position);
+    stream_lex_base_t(I first, I last, line_position_t position);
 
     virtual ~stream_lex_base_t();
 
-    const stream_lex_token_t& get_token();
+    auto get_token() -> const stream_lex_token_t&;
     void putback_token();
     void put_token(stream_lex_token_t token);
 
-    bool get_char(char& c);
+    auto get_char(char& c) -> bool;
     void putback_char(char c);
-    int peek_char();
+    auto peek_char() -> int;
     void ignore_char();
 
     void throw_exception(const name_t& expected, const name_t& found);
@@ -304,9 +295,9 @@ public:
 
     void skip_white_space();
 
-    const line_position_t& next_position();
+    auto next_position() -> const line_position_t&;
 
-    bool is_line_end(char c);
+    auto is_line_end(char c) -> bool;
 
     void set_parse_token_proc(parse_token_proc_t proc);
 
@@ -320,9 +311,9 @@ private:
     line_position_t current_position_m;
 
     parse_token_proc_t parse_proc_m;
-    bool skip_white_m;
+    bool skip_white_m = true;
     std::array<char, 8> putback_m; // stack-based is faster
-    std::size_t index_m;           // for putback_m
+    std::size_t index_m = 0;       // for putback_m
 
 #if !defined(ADOBE_NO_DOCUMENTATION)
     circular_queue<implementation::lex_fragment_t> last_token_m; // N token lookahead
@@ -332,19 +323,19 @@ private:
 /**************************************************************************************************/
 
 template <std::size_t S, typename I>
-stream_lex_base_t<S, I>::stream_lex_base_t(I first, I last, const line_position_t& position)
-    : identifier_buffer_m(128), first_m(first), last_m(last), current_position_m(position),
-      skip_white_m(true), index_m(0), last_token_m(S) {}
+stream_lex_base_t<S, I>::stream_lex_base_t(I first, I last, line_position_t position) :
+    identifier_buffer_m(128), first_m(first), last_m(last), current_position_m(std::move(position)),
+    last_token_m(S) {}
 
 /**************************************************************************************************/
 
 template <std::size_t S, typename I>
-stream_lex_base_t<S, I>::~stream_lex_base_t() {}
+stream_lex_base_t<S, I>::~stream_lex_base_t() = default;
 
 /**************************************************************************************************/
 
 template <std::size_t S, typename I>
-bool stream_lex_base_t<S, I>::get_char(char& c) {
+auto stream_lex_base_t<S, I>::get_char(char& c) -> bool {
     if (index_m) {
         c = static_cast<char>(putback_m[index_m]);
 
@@ -355,8 +346,7 @@ bool stream_lex_base_t<S, I>::get_char(char& c) {
         return true;
     }
 
-    if (first_m == last_m)
-        return false;
+    if (first_m == last_m) return false;
 
     c = static_cast<char>(*first_m);
 
@@ -379,7 +369,7 @@ void stream_lex_base_t<S, I>::putback_char(char c) {
 /**************************************************************************************************/
 
 template <std::size_t S, typename I>
-int stream_lex_base_t<S, I>::peek_char() {
+auto stream_lex_base_t<S, I>::peek_char() -> int {
     if (index_m)
         return putback_m[index_m];
     else if (first_m == last_m)
@@ -405,7 +395,7 @@ void stream_lex_base_t<S, I>::ignore_char() {
 /**************************************************************************************************/
 
 template <std::size_t S, typename I>
-const stream_lex_token_t& stream_lex_base_t<S, I>::get_token() {
+auto stream_lex_base_t<S, I>::get_token() -> const stream_lex_token_t& {
     assert(parse_proc_m);
 
     while (last_token_m.empty()) {
@@ -418,8 +408,7 @@ const stream_lex_token_t& stream_lex_base_t<S, I>::get_token() {
             prior to the callback.
         */
 
-        if (skip_white_m)
-            skip_white_space();
+        if (skip_white_m) skip_white_space();
 
         start_token_position_m = current_position_m; // remember the start of the token position
 
@@ -459,7 +448,7 @@ void stream_lex_base_t<S, I>::putback_token() {
 /**************************************************************************************************/
 
 template <std::size_t S, typename I>
-const line_position_t& stream_lex_base_t<S, I>::next_position() {
+auto stream_lex_base_t<S, I>::next_position() -> const line_position_t& {
     /*
         REVISIT (sparent) : Clean this up - this primes the ring buffer so we can get the next
        position
@@ -473,7 +462,7 @@ const line_position_t& stream_lex_base_t<S, I>::next_position() {
 /**************************************************************************************************/
 
 template <std::size_t S, typename I>
-bool stream_lex_base_t<S, I>::is_line_end(char c) {
+auto stream_lex_base_t<S, I>::is_line_end(char c) -> bool {
     using adobe::is_line_end;
 
     std::size_t num_chars_eaten(is_line_end(first_m, last_m, c));
@@ -481,8 +470,7 @@ bool stream_lex_base_t<S, I>::is_line_end(char c) {
     if (num_chars_eaten != 0) {
         ++current_position_m.line_number_m;
 
-        if (num_chars_eaten == 2)
-            current_position_m.position_m += 1;
+        if (num_chars_eaten == 2) current_position_m.position_m += 1;
 
         current_position_m.line_start_m = current_position_m.position_m;
     }
@@ -512,7 +500,7 @@ void stream_lex_base_t<S, I>::throw_parser_exception(std::string&& error_string)
 
 template <std::size_t S, typename I>
 void stream_lex_base_t<S, I>::set_parse_token_proc(parse_token_proc_t proc) {
-    parse_proc_m = proc;
+    parse_proc_m = std::move(proc);
 }
 
 /**************************************************************************************************/

@@ -40,29 +40,31 @@ public:
 
     void add_cell(name_t);
 
-    std::size_t count(name_t) const;
-    connection_t monitor(name_t name, const monitor_t& monitor);
+    [[nodiscard]] auto count(name_t) const -> std::size_t;
+    auto monitor(name_t name, const monitor_t& monitor) -> connection_t;
     void set(name_t, const any_regular_t&);
 
     void model_monitor(name_t name, const monitor_t& monitor);
     void model_set(name_t, const any_regular_t&);
 
 private:
-    typedef boost::signals2::signal<void(const any_regular_t&)> monitor_list_t;
+    using monitor_list_t = boost::signals2::signal<void(const any_regular_t&)>;
 
     struct cell_t {
         // empty copy and assignment - we don't move connections.
-        cell_t() {}
+        cell_t() = default;
         cell_t(const cell_t&) {}
-        cell_t& operator=(const cell_t&) { return *this; }
+        // Assignment intentionally preserves connections.
+        // NOLINTNEXTLINE(cert-oop54-cpp)
+        auto operator=(const cell_t&) -> cell_t& { return *this; }
 
         monitor_list_t monitor_m;
         monitor_t model_monitor_m;
     };
 
-    typedef std::map<const char*, cell_t*, str_less_t> index_t;
+    using index_t = std::map<const char*, cell_t*, str_less_t>;
 
-    cell_t* lookup(name_t);
+    auto lookup(name_t) -> cell_t*;
 
     index_t index_m;
     std::deque<cell_t> cell_set_m;

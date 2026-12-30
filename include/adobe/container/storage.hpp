@@ -30,37 +30,37 @@ class node_tag {};
 
 template <typename T, typename A>
 struct storage_category<std::vector<T, A>> {
-    typedef contiguous_tag type;
+    using type = contiguous_tag;
 };
 
 template <typename T, typename A>
 struct storage_category<std::deque<T, A>> {
-    typedef block_tag type;
+    using type = block_tag;
 };
 
 template <typename T, typename A>
 struct storage_category<std::list<T, A>> {
-    typedef node_tag type;
+    using type = node_tag;
 };
 
 template <typename T, typename C, typename A>
 struct storage_category<std::set<T, C, A>> {
-    typedef node_tag type;
+    using type = node_tag;
 };
 
 template <typename T, typename C, typename A>
 struct storage_category<std::multiset<T, C, A>> {
-    typedef node_tag type;
+    using type = node_tag;
 };
 
 template <typename K, typename T, typename C, typename A>
 struct storage_category<std::map<K, T, C, A>> {
-    typedef node_tag type;
+    using type = node_tag;
 };
 
 template <typename K, typename T, typename C, typename A>
 struct storage_category<std::multimap<K, T, C, A>> {
-    typedef node_tag type;
+    using type = node_tag;
 };
 
 } // namespace adobe

@@ -6,9 +6,12 @@
 /**************************************************************************************************/
 
 #include <adobe/implementation/lex_stream.hpp>
+#include <adobe/istream.hpp>
 
 #include <doctest/doctest.h>
 
+#include <iosfwd>
+#include <iostream>
 #include <sstream>
 
 /**************************************************************************************************/
@@ -18,8 +21,10 @@ using namespace std;
 
 /**************************************************************************************************/
 
-void exception_test(const char* const expression, const adobe::line_position_t& expression_position,
-                    int expected_line_number, std::streampos expected_character_position) {
+void exception_test(const char* const expression,
+                    const adobe::line_position_t& expression_position,
+                    int expected_line_number, // NOLINT(bugprone-easily-swappable-parameters)
+                    std::streampos expected_character_position) {
     istringstream expression_stream(expression);
     lex_stream_t lex(expression_stream, expression_position);
     bool caught(false);
@@ -33,7 +38,7 @@ void exception_test(const char* const expression, const adobe::line_position_t& 
         REQUIRE_EQ(error_position.line_number_m, expected_line_number);
         REQUIRE_LT(error_position.line_start_m, error_position.position_m);
         REQUIRE_EQ(error_position.position_m - error_position.line_start_m + 1,
-                            expected_character_position);
+                   expected_character_position);
     }
     REQUIRE(caught);
 }

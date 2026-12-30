@@ -18,6 +18,7 @@
 #include <string>
 
 #include <adobe/cassert.hpp>
+#include <utility>
 
 /**************************************************************************************************/
 
@@ -34,21 +35,21 @@ namespace implementation {
 /**************************************************************************************************/
 
 template <typename T>
-constexpr std::size_t bitsizeof() {
+constexpr auto bitsizeof() -> std::size_t {
     return sizeof(T) * 8;
 }
 
 /**************************************************************************************************/
 
 template <std::size_t N, typename T>
-inline T shr(T x) {
+inline auto shr(T x) -> T {
     static_assert(N < bitsizeof<T>(), "shr size mismatch.");
 
     return x >> N;
 }
 
 template <std::size_t N, typename T>
-inline T rotr(T x) {
+inline auto rotr(T x) -> T {
     static_assert(N < bitsizeof<T>(), "rotr size mismatch.");
 
     constexpr std::size_t l_shift = bitsizeof<T>() - N;
@@ -57,7 +58,7 @@ inline T rotr(T x) {
 }
 
 template <std::size_t N, typename T>
-inline T rotl(T x) {
+inline auto rotl(T x) -> T {
     static_assert(N < bitsizeof<T>(), "rotl size mismatch.");
 
     constexpr std::size_t r_shift = bitsizeof<T>() - N;
@@ -68,17 +69,17 @@ inline T rotl(T x) {
 /**************************************************************************************************/
 
 template <typename T>
-inline T ch(T x, T y, T z) {
+inline auto ch(T x, T y, T z) -> T {
     return (x & y) ^ (~x & z);
 }
 
 template <typename T>
-inline T parity(T x, T y, T z) {
+inline auto parity(T x, T y, T z) -> T {
     return x ^ y ^ z;
 }
 
 template <typename T>
-inline T maj(T x, T y, T z) {
+inline auto maj(T x, T y, T z) -> T {
     return (x & y) ^ (x & z) ^ (y & z);
 }
 
@@ -90,7 +91,7 @@ input iterators.
 template <typename I>
 class byte_source_iterators {
 public:
-    byte_source_iterators(I const& first, I const& last) : first_(first), last_(last) {
+    byte_source_iterators(I first, I last) : first_(std::move(first)), last_(std::move(last)) {
         static_assert(sizeof(typename std::iterator_traits<I>::value_type) == sizeof(std::uint8_t),
                       "Iterator must supply bytes.");
     }
@@ -100,12 +101,12 @@ public:
     // byte_source_iterator_n.
     // The number available is not necessarily the total number, it is just
     // the number we can get hold of right now.
-    std::uint64_t bits_available() const { return (first_ == last_) ? 0 : 8; }
+    [[nodiscard]] auto bits_available() const -> std::uint64_t { return (first_ == last_) ? 0 : 8; }
 
-    std::uint8_t operator*() const { return *first_; }
+    auto operator*() const -> std::uint8_t { return *first_; }
 
     // Prefix
-    byte_source_iterators& operator++() {
+    auto operator++() -> byte_source_iterators& {
         ++first_;
         return *this;
     }
@@ -116,7 +117,7 @@ public:
     // Making copies does not work if we are using input iterators so forbid
     // copy construction and assigment
     byte_source_iterators(byte_source_iterators const&) = delete;
-    byte_source_iterators& operator=(byte_source_iterators const&) = delete;
+    auto operator=(byte_source_iterators const&) -> byte_source_iterators& = delete;
 
 private:
     I first_;
@@ -131,19 +132,21 @@ up front
 template <typename I>
 class byte_source_iterator_n {
 public:
-    byte_source_iterator_n(I const& first, std::uint64_t num_bits)
-        : first_(first), num_bits_(num_bits) {
+    byte_source_iterator_n(I first, std::uint64_t num_bits) :
+        first_(std::move(first)), num_bits_(num_bits) {
         static_assert(sizeof(typename std::iterator_traits<I>::value_type) == sizeof(std::uint8_t),
                       "Iterator must supply bytes.");
     }
 
     // The last byte might not be complete
-    std::uint64_t bits_available() const { return (num_bits_ > 8u) ? 8u : num_bits_; }
+    [[nodiscard]] auto bits_available() const -> std::uint64_t {
+        return (num_bits_ > 8u) ? 8u : num_bits_;
+    }
 
-    std::uint8_t operator*() const { return *first_; }
+    auto operator*() const -> std::uint8_t { return *first_; }
 
     // Prefix
-    byte_source_iterator_n& operator++() {
+    auto operator++() -> byte_source_iterator_n& {
         ++first_;
         num_bits_ -= bits_available();
         return *this;
@@ -155,7 +158,7 @@ public:
     // Making copies does not work if we are using input iterators so forbid
     // copy construction and assigment
     byte_source_iterator_n(byte_source_iterator_n const&) = delete;
-    byte_source_iterator_n& operator=(byte_source_iterator_n const&) = delete;
+    auto operator=(byte_source_iterator_n const&) -> byte_source_iterator_n& = delete;
 
 private:
     I first_;
@@ -165,12 +168,12 @@ private:
 /**************************************************************************************************/
 
 template <typename HashTraits, typename ByteSource>
-std::uint64_t stuff_into_state(typename HashTraits::message_block_type& state,
-                               std::uint16_t& stuff_bit_offset, std::uint64_t num_bits,
-                               ByteSource& byte_source) {
-
-    typedef HashTraits traits_type;
-    typedef typename traits_type::message_block_type::value_type value_type;
+auto stuff_into_state(typename HashTraits::message_block_type& state,
+                      std::uint16_t& stuff_bit_offset,
+                      std::uint64_t num_bits,
+                      ByteSource& byte_source) -> std::uint64_t {
+    using traits_type = HashTraits;
+    using value_type = typename traits_type::message_block_type::value_type;
 
     constexpr std::size_t value_size_k = sizeof(value_type);
     constexpr std::size_t value_bitsize_k = value_size_k * 8;
@@ -231,7 +234,7 @@ std::uint64_t stuff_into_state(typename HashTraits::message_block_type& state,
         implying the message ended on the value_type boundary.
         */
         std::size_t message_end(value_bitsize_k - (stuff_bit_offset % value_bitsize_k));
-        value_type v(*byte_source & 0xff); // our value in the low 8 bits.
+        value_type v(static_cast<value_type>(*byte_source) & 0xffU); // our value in the low 8 bits.
 
         ++byte_source;
 
@@ -263,10 +266,12 @@ the message can be a subset of 8 bytes. If you're going to be busting up a messa
 hash it, then you need to do so at the byte boundary until the last chunk.
 */
 template <typename HashTraits, typename ByteSource>
-void block_and_digest(typename HashTraits::message_block_type& state, std::uint16_t& stuffed_size,
-                      std::uint64_t& message_size, typename HashTraits::state_digest_type& digest,
+void block_and_digest(typename HashTraits::message_block_type& state,
+                      std::uint16_t& stuffed_size, // NOLINT(bugprone-easily-swappable-parameters)
+                      std::uint64_t& message_size,
+                      typename HashTraits::state_digest_type& digest,
                       ByteSource& byte_source) {
-    typedef HashTraits traits_type;
+    using traits_type = HashTraits;
 
     // The size of the message block in bits. Either 512 or 1024.
     constexpr std::size_t message_blocksize_k = traits_type::message_blocksize_k;
@@ -312,13 +317,15 @@ void block_and_digest(typename HashTraits::message_block_type& state, std::uint1
 
 template <bool overshift, typename message_block_type>
 struct shift_down {
-    void operator()(message_block_type&, std::uint64_t,
+    void operator()(message_block_type&,
+                    std::uint64_t,
                     typename message_block_type::value_type) const {}
 };
 
 template <typename message_block_type>
 struct shift_down<false, message_block_type> {
-    void operator()(message_block_type& state, std::uint64_t message_size,
+    void operator()(message_block_type& state,
+                    std::uint64_t message_size,
                     typename message_block_type::value_type value_type_mask) const {
         constexpr std::size_t value_bitsize_k = sizeof(typename message_block_type::value_type) * 8;
 
@@ -331,9 +338,10 @@ struct shift_down<false, message_block_type> {
 /**************************************************************************************************/
 
 template <typename HashTraits>
-typename HashTraits::digest_type finalize(typename HashTraits::message_block_type& state,
-                                          std::uint16_t stuffed_size, std::uint64_t message_size,
-                                          typename HashTraits::state_digest_type& digest) {
+auto finalize(typename HashTraits::message_block_type& state,
+              std::uint16_t stuffed_size, // NOLINT(bugprone-easily-swappable-parameters)
+              std::uint64_t message_size,
+              typename HashTraits::state_digest_type& digest) -> typename HashTraits::digest_type {
     /*
     A couple things we have to do in this routine:
         - add a single 1-bit to the end of the message
@@ -345,9 +353,9 @@ typename HashTraits::digest_type finalize(typename HashTraits::message_block_typ
     boundary, requiring us to digest more than one block as we finalize.
     */
 
-    typedef HashTraits traits_type;
-    typedef typename traits_type::message_block_type message_block_type;
-    typedef typename message_block_type::value_type value_type;
+    using traits_type = HashTraits;
+    using message_block_type = typename traits_type::message_block_type;
+    using value_type = typename message_block_type::value_type;
 
     // Maximum length of message in bits (2^n); this is n. Either 64 or 128.
     constexpr std::size_t max_message_bitsize_k = traits_type::max_message_bitsize_k;
@@ -397,7 +405,7 @@ typename HashTraits::digest_type finalize(typename HashTraits::message_block_typ
     if (stuffed_size > length_offset)
         traits_type::digest_message_block(digest, state, stuffed_size);
 
-    constexpr value_type value_type_mask = static_cast<value_type>(-1);
+    constexpr auto value_type_mask = static_cast<value_type>(-1);
 
     /*
     If the message length is longer than what will fit in the last element of the message block,
@@ -424,7 +432,7 @@ typename HashTraits::digest_type finalize(typename HashTraits::message_block_typ
     here. Note that this could crop the number of bits between the state digest and the resulting
     digest, depending on the requirements of the hash algorithm being used.
     */
-    typedef typename HashTraits::digest_type digest_type;
+    using digest_type = typename HashTraits::digest_type;
 
     digest_type result = {{0}};
 
@@ -445,9 +453,9 @@ void sha_2_digest_message_block(typename HashTraits::state_digest_type& digest,
     implementation.
     */
 
-    typedef HashTraits traits_type;
-    typedef typename traits_type::schedule_type schedule_type;
-    typedef typename traits_type::state_digest_type::value_type digest_value_type;
+    using traits_type = HashTraits;
+    using schedule_type = typename traits_type::schedule_type;
+    using digest_value_type = typename traits_type::state_digest_type::value_type;
 
     schedule_type schedule;
 
@@ -500,15 +508,15 @@ void sha_2_digest_message_block(typename HashTraits::state_digest_type& digest,
 /**************************************************************************************************/
 
 struct sha1_traits_t {
-    typedef std::array<std::uint32_t, 5> state_digest_type;
-    typedef std::array<std::uint32_t, 16> message_block_type;
-    typedef std::array<std::uint32_t, 80> schedule_type;
-    typedef state_digest_type digest_type;
+    using state_digest_type = std::array<std::uint32_t, 5>;
+    using message_block_type = std::array<std::uint32_t, 16>;
+    using schedule_type = std::array<std::uint32_t, 80>;
+    using digest_type = state_digest_type;
 
     static constexpr std::size_t max_message_bitsize_k = 64;
     static constexpr std::size_t message_blocksize_k = 512;
 
-    static constexpr state_digest_type initial_state() {
+    static constexpr auto initial_state() -> state_digest_type {
         return {{0x67452301, 0xefcdab89, 0x98badcfe, 0x10325476, 0xc3d2e1f0}};
     }
 
@@ -516,7 +524,7 @@ struct sha1_traits_t {
                                             message_block_type& message_block,
                                             std::uint16_t& stuffed_size) {
         schedule_type schedule;
-        constexpr std::uint_fast8_t schedule_size = static_cast<std::uint_fast8_t>(schedule.size());
+        constexpr auto schedule_size = static_cast<std::uint_fast8_t>(schedule.size());
 
         std::memcpy(&schedule[0], &message_block[0], sizeof(message_block_type));
 
@@ -534,27 +542,31 @@ struct sha1_traits_t {
         // Manually unrolling the loop in this fasion
         // improves the digest speed by about 20%.
 
-#define A_ROUND(t, F, k)                                                                           \
-    T = implementation::rotl<5>(a) + F(b, c, d) + e + std::uint32_t(k) + schedule[t];              \
-    e = d;                                                                                         \
-    d = c;                                                                                         \
-    c = implementation::rotl<30>(b);                                                               \
-    b = a;                                                                                         \
-    a = T
-
-#define FIVE_ROUNDS(t, F, k)                                                                       \
-    A_ROUND((t + 0), F, k);                                                                        \
-    A_ROUND((t + 1), F, k);                                                                        \
-    A_ROUND((t + 2), F, k);                                                                        \
-    A_ROUND((t + 3), F, k);                                                                        \
-    A_ROUND((t + 4), F, k)
-
-#define TWENTY_ROUNDS(t, F, k)                                                                     \
-    FIVE_ROUNDS((t + 0), F, k);                                                                    \
-    FIVE_ROUNDS((t + 5), F, k);                                                                    \
-    FIVE_ROUNDS((t + 10), F, k);                                                                   \
-    FIVE_ROUNDS((t + 15), F, k)
-
+#define A_ROUND(t, F, k)                                                                    \
+    do {                                                                                    \
+        T = implementation::rotl<5>(a) + (F)(b, c, d) + e + static_cast<std::uint32_t>(k) + \
+            schedule[(t)];                                                                  \
+        e = d;                                                                              \
+        d = c;                                                                              \
+        c = implementation::rotl<30>(b);                                                    \
+        b = a;                                                                              \
+        a = T;                                                                              \
+    } while (false)
+#define FIVE_ROUNDS(t, F, k)        \
+    do {                            \
+        A_ROUND((t) + 0, (F), (k)); \
+        A_ROUND((t) + 1, (F), (k)); \
+        A_ROUND((t) + 2, (F), (k)); \
+        A_ROUND((t) + 3, (F), (k)); \
+        A_ROUND((t) + 4, (F), (k)); \
+    } while (false)
+#define TWENTY_ROUNDS(t, F, k)           \
+    do {                                 \
+        FIVE_ROUNDS((t) + 0, (F), (k));  \
+        FIVE_ROUNDS((t) + 5, (F), (k));  \
+        FIVE_ROUNDS((t) + 10, (F), (k)); \
+        FIVE_ROUNDS((t) + 15, (F), (k)); \
+    } while (false)
         TWENTY_ROUNDS(0, implementation::ch, 0x5a827999);
         TWENTY_ROUNDS(20, implementation::parity, 0x6ed9eba1);
         TWENTY_ROUNDS(40, implementation::maj, 0x8f1bbcdc);
@@ -578,15 +590,15 @@ struct sha1_traits_t {
 /**************************************************************************************************/
 
 struct sha256_traits_t {
-    typedef std::array<std::uint32_t, 8> state_digest_type;
-    typedef std::array<std::uint32_t, 16> message_block_type;
-    typedef std::array<std::uint32_t, 64> schedule_type;
-    typedef state_digest_type digest_type;
+    using state_digest_type = std::array<std::uint32_t, 8>;
+    using message_block_type = std::array<std::uint32_t, 16>;
+    using schedule_type = std::array<std::uint32_t, 64>;
+    using digest_type = state_digest_type;
 
     static constexpr std::size_t max_message_bitsize_k = 64;
     static constexpr std::size_t message_blocksize_k = 512;
 
-    static constexpr state_digest_type initial_state() {
+    static constexpr auto initial_state() -> state_digest_type {
         return {{0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab,
                  0x5be0cd19}};
     }
@@ -597,37 +609,37 @@ struct sha256_traits_t {
         sha_2_digest_message_block<sha256_traits_t>(digest, message_block, stuffed_size);
     }
 
-    static inline std::uint32_t big_sigma_0(std::uint32_t x) {
+    static inline auto big_sigma_0(std::uint32_t x) -> std::uint32_t {
         return implementation::rotr<2>(x) ^ implementation::rotr<13>(x) ^
                implementation::rotr<22>(x);
     }
 
-    static inline std::uint32_t big_sigma_1(std::uint32_t x) {
+    static inline auto big_sigma_1(std::uint32_t x) -> std::uint32_t {
         return implementation::rotr<6>(x) ^ implementation::rotr<11>(x) ^
                implementation::rotr<25>(x);
     }
 
-    static inline std::uint32_t small_sigma_0(std::uint32_t x) {
+    static inline auto small_sigma_0(std::uint32_t x) -> std::uint32_t {
         return implementation::rotr<7>(x) ^ implementation::rotr<18>(x) ^ implementation::shr<3>(x);
     }
 
-    static inline std::uint32_t small_sigma_1(std::uint32_t x) {
+    static inline auto small_sigma_1(std::uint32_t x) -> std::uint32_t {
         return implementation::rotr<17>(x) ^ implementation::rotr<19>(x) ^
                implementation::shr<10>(x);
     }
 
-    static inline std::uint32_t k(std::size_t t) {
-        static const std::uint32_t k_set[] = {
-            0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4,
-            0xab1c5ed5, 0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe,
-            0x9bdc06a7, 0xc19bf174, 0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f,
-            0x4a7484aa, 0x5cb0a9dc, 0x76f988da, 0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7,
-            0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967, 0x27b70a85, 0x2e1b2138, 0x4d2c6dfc,
-            0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85, 0xa2bfe8a1, 0xa81a664b,
-            0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070, 0x19a4c116,
-            0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3,
-            0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7,
-            0xc67178f2};
+    static inline auto k(std::size_t t) -> std::uint32_t {
+        static const auto k_set = std::to_array<std::uint32_t>(
+            {0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4,
+             0xab1c5ed5, 0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe,
+             0x9bdc06a7, 0xc19bf174, 0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f,
+             0x4a7484aa, 0x5cb0a9dc, 0x76f988da, 0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7,
+             0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967, 0x27b70a85, 0x2e1b2138, 0x4d2c6dfc,
+             0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85, 0xa2bfe8a1, 0xa81a664b,
+             0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070, 0x19a4c116,
+             0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3,
+             0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7,
+             0xc67178f2});
 
         assert(t < 64);
 
@@ -638,9 +650,9 @@ struct sha256_traits_t {
 /**************************************************************************************************/
 
 struct sha224_traits_t : public sha256_traits_t {
-    typedef std::array<std::uint32_t, 7> digest_type;
+    using digest_type = std::array<std::uint32_t, 7>;
 
-    static constexpr state_digest_type initial_state() {
+    static constexpr auto initial_state() -> state_digest_type {
         return {{0xc1059ed8, 0x367cd507, 0x3070dd17, 0xf70e5939, 0xffc00b31, 0x68581511, 0x64f98fa7,
                  0xbefa4fa4}};
     }
@@ -649,15 +661,15 @@ struct sha224_traits_t : public sha256_traits_t {
 /**************************************************************************************************/
 
 struct sha512_traits_t {
-    typedef std::array<std::uint64_t, 8> state_digest_type;
-    typedef std::array<std::uint64_t, 16> message_block_type;
-    typedef std::array<std::uint64_t, 80> schedule_type;
-    typedef state_digest_type digest_type;
+    using state_digest_type = std::array<std::uint64_t, 8>;
+    using message_block_type = std::array<std::uint64_t, 16>;
+    using schedule_type = std::array<std::uint64_t, 80>;
+    using digest_type = state_digest_type;
 
     static constexpr std::size_t max_message_bitsize_k = 128;
     static constexpr std::size_t message_blocksize_k = 1024;
 
-    static constexpr state_digest_type initial_state() {
+    static constexpr auto initial_state() -> state_digest_type {
         return {{0x6a09e667f3bcc908ULL, 0xbb67ae8584caa73bULL, 0x3c6ef372fe94f82bULL,
                  0xa54ff53a5f1d36f1ULL, 0x510e527fade682d1ULL, 0x9b05688c2b3e6c1fULL,
                  0x1f83d9abfb41bd6bULL, 0x5be0cd19137e2179ULL}};
@@ -669,54 +681,54 @@ struct sha512_traits_t {
         sha_2_digest_message_block<sha512_traits_t>(digest, message_block, stuffed_size);
     }
 
-    static inline std::uint64_t big_sigma_0(std::uint64_t x) {
+    static inline auto big_sigma_0(std::uint64_t x) -> std::uint64_t {
         return implementation::rotr<28>(x) ^ implementation::rotr<34>(x) ^
                implementation::rotr<39>(x);
     }
 
-    static inline std::uint64_t big_sigma_1(std::uint64_t x) {
+    static inline auto big_sigma_1(std::uint64_t x) -> std::uint64_t {
         return implementation::rotr<14>(x) ^ implementation::rotr<18>(x) ^
                implementation::rotr<41>(x);
     }
 
-    static inline std::uint64_t small_sigma_0(std::uint64_t x) {
+    static inline auto small_sigma_0(std::uint64_t x) -> std::uint64_t {
         return implementation::rotr<1>(x) ^ implementation::rotr<8>(x) ^ implementation::shr<7>(x);
     }
 
-    static inline std::uint64_t small_sigma_1(std::uint64_t x) {
+    static inline auto small_sigma_1(std::uint64_t x) -> std::uint64_t {
         return implementation::rotr<19>(x) ^ implementation::rotr<61>(x) ^
                implementation::shr<6>(x);
     }
 
-    static inline std::uint64_t k(std::size_t t) {
-        static const std::uint64_t k_set[] = {
-            0x428a2f98d728ae22ULL, 0x7137449123ef65cdULL, 0xb5c0fbcfec4d3b2fULL,
-            0xe9b5dba58189dbbcULL, 0x3956c25bf348b538ULL, 0x59f111f1b605d019ULL,
-            0x923f82a4af194f9bULL, 0xab1c5ed5da6d8118ULL, 0xd807aa98a3030242ULL,
-            0x12835b0145706fbeULL, 0x243185be4ee4b28cULL, 0x550c7dc3d5ffb4e2ULL,
-            0x72be5d74f27b896fULL, 0x80deb1fe3b1696b1ULL, 0x9bdc06a725c71235ULL,
-            0xc19bf174cf692694ULL, 0xe49b69c19ef14ad2ULL, 0xefbe4786384f25e3ULL,
-            0x0fc19dc68b8cd5b5ULL, 0x240ca1cc77ac9c65ULL, 0x2de92c6f592b0275ULL,
-            0x4a7484aa6ea6e483ULL, 0x5cb0a9dcbd41fbd4ULL, 0x76f988da831153b5ULL,
-            0x983e5152ee66dfabULL, 0xa831c66d2db43210ULL, 0xb00327c898fb213fULL,
-            0xbf597fc7beef0ee4ULL, 0xc6e00bf33da88fc2ULL, 0xd5a79147930aa725ULL,
-            0x06ca6351e003826fULL, 0x142929670a0e6e70ULL, 0x27b70a8546d22ffcULL,
-            0x2e1b21385c26c926ULL, 0x4d2c6dfc5ac42aedULL, 0x53380d139d95b3dfULL,
-            0x650a73548baf63deULL, 0x766a0abb3c77b2a8ULL, 0x81c2c92e47edaee6ULL,
-            0x92722c851482353bULL, 0xa2bfe8a14cf10364ULL, 0xa81a664bbc423001ULL,
-            0xc24b8b70d0f89791ULL, 0xc76c51a30654be30ULL, 0xd192e819d6ef5218ULL,
-            0xd69906245565a910ULL, 0xf40e35855771202aULL, 0x106aa07032bbd1b8ULL,
-            0x19a4c116b8d2d0c8ULL, 0x1e376c085141ab53ULL, 0x2748774cdf8eeb99ULL,
-            0x34b0bcb5e19b48a8ULL, 0x391c0cb3c5c95a63ULL, 0x4ed8aa4ae3418acbULL,
-            0x5b9cca4f7763e373ULL, 0x682e6ff3d6b2b8a3ULL, 0x748f82ee5defb2fcULL,
-            0x78a5636f43172f60ULL, 0x84c87814a1f0ab72ULL, 0x8cc702081a6439ecULL,
-            0x90befffa23631e28ULL, 0xa4506cebde82bde9ULL, 0xbef9a3f7b2c67915ULL,
-            0xc67178f2e372532bULL, 0xca273eceea26619cULL, 0xd186b8c721c0c207ULL,
-            0xeada7dd6cde0eb1eULL, 0xf57d4f7fee6ed178ULL, 0x06f067aa72176fbaULL,
-            0x0a637dc5a2c898a6ULL, 0x113f9804bef90daeULL, 0x1b710b35131c471bULL,
-            0x28db77f523047d84ULL, 0x32caab7b40c72493ULL, 0x3c9ebe0a15c9bebcULL,
-            0x431d67c49c100d4cULL, 0x4cc5d4becb3e42b6ULL, 0x597f299cfc657e2aULL,
-            0x5fcb6fab3ad6faecULL, 0x6c44198c4a475817ULL};
+    static inline auto k(std::size_t t) -> std::uint64_t {
+        static const auto k_set = std::to_array<std::uint64_t>(
+            {0x428a2f98d728ae22ULL, 0x7137449123ef65cdULL, 0xb5c0fbcfec4d3b2fULL,
+             0xe9b5dba58189dbbcULL, 0x3956c25bf348b538ULL, 0x59f111f1b605d019ULL,
+             0x923f82a4af194f9bULL, 0xab1c5ed5da6d8118ULL, 0xd807aa98a3030242ULL,
+             0x12835b0145706fbeULL, 0x243185be4ee4b28cULL, 0x550c7dc3d5ffb4e2ULL,
+             0x72be5d74f27b896fULL, 0x80deb1fe3b1696b1ULL, 0x9bdc06a725c71235ULL,
+             0xc19bf174cf692694ULL, 0xe49b69c19ef14ad2ULL, 0xefbe4786384f25e3ULL,
+             0x0fc19dc68b8cd5b5ULL, 0x240ca1cc77ac9c65ULL, 0x2de92c6f592b0275ULL,
+             0x4a7484aa6ea6e483ULL, 0x5cb0a9dcbd41fbd4ULL, 0x76f988da831153b5ULL,
+             0x983e5152ee66dfabULL, 0xa831c66d2db43210ULL, 0xb00327c898fb213fULL,
+             0xbf597fc7beef0ee4ULL, 0xc6e00bf33da88fc2ULL, 0xd5a79147930aa725ULL,
+             0x06ca6351e003826fULL, 0x142929670a0e6e70ULL, 0x27b70a8546d22ffcULL,
+             0x2e1b21385c26c926ULL, 0x4d2c6dfc5ac42aedULL, 0x53380d139d95b3dfULL,
+             0x650a73548baf63deULL, 0x766a0abb3c77b2a8ULL, 0x81c2c92e47edaee6ULL,
+             0x92722c851482353bULL, 0xa2bfe8a14cf10364ULL, 0xa81a664bbc423001ULL,
+             0xc24b8b70d0f89791ULL, 0xc76c51a30654be30ULL, 0xd192e819d6ef5218ULL,
+             0xd69906245565a910ULL, 0xf40e35855771202aULL, 0x106aa07032bbd1b8ULL,
+             0x19a4c116b8d2d0c8ULL, 0x1e376c085141ab53ULL, 0x2748774cdf8eeb99ULL,
+             0x34b0bcb5e19b48a8ULL, 0x391c0cb3c5c95a63ULL, 0x4ed8aa4ae3418acbULL,
+             0x5b9cca4f7763e373ULL, 0x682e6ff3d6b2b8a3ULL, 0x748f82ee5defb2fcULL,
+             0x78a5636f43172f60ULL, 0x84c87814a1f0ab72ULL, 0x8cc702081a6439ecULL,
+             0x90befffa23631e28ULL, 0xa4506cebde82bde9ULL, 0xbef9a3f7b2c67915ULL,
+             0xc67178f2e372532bULL, 0xca273eceea26619cULL, 0xd186b8c721c0c207ULL,
+             0xeada7dd6cde0eb1eULL, 0xf57d4f7fee6ed178ULL, 0x06f067aa72176fbaULL,
+             0x0a637dc5a2c898a6ULL, 0x113f9804bef90daeULL, 0x1b710b35131c471bULL,
+             0x28db77f523047d84ULL, 0x32caab7b40c72493ULL, 0x3c9ebe0a15c9bebcULL,
+             0x431d67c49c100d4cULL, 0x4cc5d4becb3e42b6ULL, 0x597f299cfc657e2aULL,
+             0x5fcb6fab3ad6faecULL, 0x6c44198c4a475817ULL});
 
         assert(t < 80);
 
@@ -727,9 +739,9 @@ struct sha512_traits_t {
 /**************************************************************************************************/
 
 struct sha384_traits_t : public sha512_traits_t {
-    typedef std::array<std::uint64_t, 6> digest_type;
+    using digest_type = std::array<std::uint64_t, 6>;
 
-    static constexpr state_digest_type initial_state() {
+    static constexpr auto initial_state() -> state_digest_type {
         return {{0xcbbb9d5dc1059ed8ULL, 0x629a292a367cd507ULL, 0x9159015a3070dd17ULL,
                  0x152fecd8f70e5939ULL, 0x67332667ffc00b31ULL, 0x8eb44a8768581511ULL,
                  0xdb0c2e0d64f98fa7ULL, 0x47b5481dbefa4fa4ULL}};
@@ -764,7 +776,7 @@ template <class Traits>
 class sha {
 public:
 #if !defined(ADOBE_NO_DOCUMENTATION)
-    typedef Traits traits_type;
+    using traits_type = Traits;
 #endif
 
     /**
@@ -775,16 +787,14 @@ public:
     \note the size of this digest will change depending on the SHA
           routine in use.
     */
-    typedef typename traits_type::digest_type digest_type;
+    using digest_type = typename traits_type::digest_type;
 
     /**
     \ingroup sha
 
     Sets the state of the digest machine to its default.
     */
-    sha()
-        : message_size_m(0), state_m({{0}}), state_digest_m(traits_type::initial_state()),
-          stuffed_size_m(0) {}
+    sha() : state_m({{0}}), state_digest_m(traits_type::initial_state()) {}
 
     /**
     \ingroup sha
@@ -805,7 +815,7 @@ public:
           Even then, the total message length is limited to 2^64 bits.
     */
     template <typename I>
-    inline void update(I first, I last) {
+    inline void update(const I& first, const I& last) {
         // We can only update if the current state is byte aligned
         assert(stuffed_size_m % 8 == 0);
 
@@ -833,7 +843,7 @@ public:
           num_bits % 8 == 0
     */
     template <typename I>
-    inline void update(I first, std::uint64_t num_bits) {
+    inline void update(const I& first, std::uint64_t num_bits) {
         // We can only update if the current state is byte aligned
         assert(stuffed_size_m % 8 == 0);
 
@@ -847,7 +857,7 @@ public:
 
     \return The SHA-* digest of the message
     */
-    inline digest_type finalize() {
+    inline auto finalize() -> digest_type {
         std::uint64_t message_size(message_size_m);
         typename traits_type::message_block_type state(state_m);
         typename traits_type::state_digest_type state_digest(state_digest_m);
@@ -873,7 +883,9 @@ public:
     \return The SHA-* digest of the message
     */
     template <typename I>
-    static inline digest_type digest(I first, I last) {
+    // Preserve by-value iterator deduction.
+    // NOLINTNEXTLINE(performance-unnecessary-value-param)
+    static inline auto digest(I first, I last) -> digest_type {
         sha instance;
 
         instance.update(first, last);
@@ -896,7 +908,9 @@ public:
     \return The SHA-* digest of the message
     */
     template <typename I>
-    static inline digest_type digest(I first, std::uint64_t num_bits) {
+    // Preserve by-value iterator deduction.
+    // NOLINTNEXTLINE(performance-unnecessary-value-param)
+    static inline auto digest(I first, std::uint64_t num_bits) -> digest_type {
         sha instance;
 
         instance.update(first, num_bits);
@@ -911,9 +925,9 @@ public:
     optional parameter to add spaces between elements of the digest, defaulting
     to false.
     */
-    static std::string to_string(const typename traits_type::digest_type& digest,
-                                 bool spaces = false) {
-        typedef typename traits_type::digest_type::value_type value_type;
+    static auto to_string(const typename traits_type::digest_type& digest, bool spaces = false)
+        -> std::string {
+        using value_type = typename traits_type::digest_type::value_type;
 
         constexpr const char* lut_k = "0123456789abcdef";
         constexpr std::size_t size_k = sizeof(value_type);
@@ -923,16 +937,15 @@ public:
         std::string result;
 
         for (const auto& element : digest) {
-            if (!first && spaces)
-                result += ' ';
+            if (!first && spaces) result += ' ';
 
             first = false;
 
             for (std::size_t i(0); i < size_k; ++i) {
                 // shifting instead of a char* pointer walk avoids endian issues
-                char c((element >> (bitsize_k - (i + 1) * 8)) & 0xff);
-                char hi(lut_k[(c >> 4) & 0xf]);
-                char lo(lut_k[c & 0xf]);
+                auto c = static_cast<unsigned int>((element >> (bitsize_k - (i + 1) * 8)) & 0xffU);
+                char hi(lut_k[(c >> 4U) & 0xfU]);
+                char lo(lut_k[c & 0xfU]);
 
                 result += hi;
                 result += lo;
@@ -942,16 +955,18 @@ public:
         return result;
     }
 
-    inline std::string to_string(bool spaces = false) { return to_string(finalize(), spaces); }
+    inline auto to_string(bool spaces = false) -> std::string {
+        return to_string(finalize(), spaces);
+    }
 
 #ifndef ADOBE_NO_DOCUMENTATION
 private:
     // ordered to try and maximize fastest cache alignment. This
     // could be improved.
-    std::uint64_t message_size_m;
+    std::uint64_t message_size_m{0};
     typename traits_type::message_block_type state_m;
     typename traits_type::state_digest_type state_digest_m;
-    std::uint16_t stuffed_size_m;
+    std::uint16_t stuffed_size_m{0};
 #endif
 };
 
@@ -963,7 +978,7 @@ private:
 \brief A bit-oriented implementation of the SHA-1 Secure Hash Algorithm
 */
 
-typedef sha<implementation::sha1_traits_t> sha1_t;
+using sha1_t = sha<implementation::sha1_traits_t>;
 
 /*!
 \ingroup sha
@@ -971,7 +986,7 @@ typedef sha<implementation::sha1_traits_t> sha1_t;
 \brief A bit-oriented implementation of the SHA-224 Secure Hash Algorithm
 */
 
-typedef sha<implementation::sha224_traits_t> sha224_t;
+using sha224_t = sha<implementation::sha224_traits_t>;
 
 /*!
 \ingroup sha
@@ -979,7 +994,7 @@ typedef sha<implementation::sha224_traits_t> sha224_t;
 \brief A bit-oriented implementation of the SHA-256 Secure Hash Algorithm
 */
 
-typedef sha<implementation::sha256_traits_t> sha256_t;
+using sha256_t = sha<implementation::sha256_traits_t>;
 
 /*!
 \ingroup sha
@@ -987,7 +1002,7 @@ typedef sha<implementation::sha256_traits_t> sha256_t;
 \brief A bit-oriented implementation of the SHA-384 Secure Hash Algorithm
 */
 
-typedef sha<implementation::sha384_traits_t> sha384_t;
+using sha384_t = sha<implementation::sha384_traits_t>;
 
 /*!
 \ingroup sha
@@ -995,7 +1010,7 @@ typedef sha<implementation::sha384_traits_t> sha384_t;
 \brief A bit-oriented implementation of the SHA-512 Secure Hash Algorithm
 */
 
-typedef sha<implementation::sha512_traits_t> sha512_t;
+using sha512_t = sha<implementation::sha512_traits_t>;
 
 /**************************************************************************************************/
 

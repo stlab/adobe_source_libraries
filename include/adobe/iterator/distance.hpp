@@ -27,7 +27,7 @@ namespace adobe {
 */
 
 template <typename I> // I models InputRange
-inline typename boost::range_difference<I>::type distance(I& range) {
+inline auto distance(I& range) -> typename boost::range_difference<I>::type {
     return std::distance(boost::begin(range), boost::end(range));
 }
 

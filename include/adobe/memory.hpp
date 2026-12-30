@@ -9,6 +9,7 @@
 #define ADOBE_MEMORY_HPP
 
 #include <adobe/config.hpp>
+#include <array>
 
 #include <cassert>
 #include <utility>
@@ -33,13 +34,13 @@ struct empty_ptr;
 
 template <typename T>
 struct empty_ptr<T*> {
-    bool operator()(const T* x) const throw() { return x == NULL; }
+    auto operator()(const T* x) const noexcept -> bool { return x == NULL; }
 };
 
-
+// NOLINTBEGIN(modernize-avoid-c-arrays): Preserve public array-pointer specializations.
 template <typename T>
 struct empty_ptr<T (*)[]> {
-    bool operator()(const T* x) const throw() { return x == NULL; }
+    auto operator()(const T* x) const noexcept -> bool { return x == NULL; }
 };
 
 /*
@@ -74,19 +75,22 @@ struct ptr_traits;
 //!\ingroup memory
 template <typename T>
 struct ptr_traits<T (*)[]> {
-    typedef T element_type;
-    typedef T* pointer_type;
-    typedef const T* const_pointer_type;
+    using element_type = T;
+    using pointer_type = T*;
+    using const_pointer_type = const T*;
 
     template <class U>
     struct rebind {
-        typedef adobe::ptr_traits<U> other;
+        using other = adobe::ptr_traits<U>;
     };
-    enum { is_array = true };
+    static constexpr bool is_array = true;
 
-    static void delete_ptr(pointer_type x) throw() { delete_ptr_trait<T(*)[]>()(x); }
-    static bool empty_ptr(const_pointer_type x) throw() { return adobe::empty_ptr<T(*)[]>()(x); }
+    static void delete_ptr(pointer_type x) noexcept { delete_ptr_trait<T(*)[]>()(x); }
+    static auto empty_ptr(const_pointer_type x) noexcept -> bool {
+        return adobe::empty_ptr<T(*)[]>()(x);
+    }
 };
+// NOLINTEND(modernize-avoid-c-arrays)
 
 /*! \ingroup memory
     \brief The ptr_traits class provide basic information and operations associated with a pointer
@@ -152,18 +156,20 @@ struct ptr_traits<T (*)[]> {
 */
 template <typename T>
 struct ptr_traits<T*> {
-    typedef T element_type;
-    typedef T* pointer_type;
-    typedef const pointer_type const_pointer_type;
+    using element_type = T;
+    using pointer_type = T*;
+    using const_pointer_type = const pointer_type;
 
     template <class U>
     struct rebind {
-        typedef adobe::ptr_traits<U> other;
+        using other = adobe::ptr_traits<U>;
     };
-    enum { is_array = false };
+    static constexpr bool is_array = false;
 
-    static void delete_ptr(pointer_type x) throw() { adobe::delete_ptr_trait<T*>()(x); }
-    static bool empty_ptr(const_pointer_type x) throw() { return adobe::empty_ptr<T*>()(x); }
+    static void delete_ptr(pointer_type x) noexcept { adobe::delete_ptr_trait<T*>()(x); }
+    static auto empty_ptr(const_pointer_type x) noexcept -> bool {
+        return adobe::empty_ptr<T*>()(x);
+    }
 };
 
 /**************************************************************************************************/
@@ -204,35 +210,36 @@ class auto_resource {
     operator int() const;
 
 public:
-    typedef Traits traits_type;
-    typedef typename traits_type::element_type element_type;
-    typedef typename traits_type::pointer_type pointer_type;
+    using traits_type = Traits;
+    using element_type = typename traits_type::element_type;
+    using pointer_type = typename traits_type::pointer_type;
 
     // 20.4.5.1 construct/copy/destroy:
-    explicit auto_resource(pointer_type p = 0) throw();
+    explicit auto_resource(pointer_type p = 0) noexcept;
 
-    auto_resource(auto_resource&) throw();
+    auto_resource(auto_resource&) noexcept;
     template <typename Y>
-    auto_resource(const auto_resource<Y, typename traits_type::template rebind<Y>::other>&) throw();
+    auto_resource(
+        const auto_resource<Y, typename traits_type::template rebind<Y>::other>&) noexcept;
 
-    auto_resource& operator=(auto_resource&) throw();
+    auto operator=(auto_resource&) noexcept -> auto_resource&;
     template <typename Y>
-    auto_resource&
-    operator=(auto_resource<Y, typename traits_type::template rebind<Y>::other>) throw();
+    auto operator=(auto_resource<Y, typename traits_type::template rebind<Y>::other>) noexcept
+        -> auto_resource&;
 
-    ~auto_resource() throw();
+    ~auto_resource() noexcept;
 
     // assignment from NULL
-    auto_resource& operator=(const clear_type*) throw();
+    auto operator=(const clear_type*) noexcept -> auto_resource&;
 
     // 20.4.5.2 members:
-    pointer_type get() const throw();
-    pointer_type release() throw();
-    void reset(pointer_type p = 0) throw();
+    auto get() const noexcept -> pointer_type;
+    auto release() noexcept -> pointer_type;
+    void reset(pointer_type p = 0) noexcept;
 
     // Safe bool conversion (private int conversion prevents unsafe use)
-    operator bool() const throw() { return (pointer_m != NULL); }
-    bool operator!() const throw();
+    operator bool() const noexcept { return (pointer_m != NULL); }
+    auto operator!() const noexcept -> bool;
 
 private:
     /*
@@ -250,41 +257,45 @@ private:
 /**************************************************************************************************/
 
 template <typename X, class Traits>
-inline auto_resource<X, Traits>::auto_resource(pointer_type p) throw() : pointer_m(p) {}
+inline auto_resource<X, Traits>::auto_resource(pointer_type p) noexcept : pointer_m(p) {}
 
 template <typename X, class Traits>
-inline auto_resource<X, Traits>::auto_resource(auto_resource& x) throw() : pointer_m(x.release()) {}
+inline auto_resource<X, Traits>::auto_resource(auto_resource& x) noexcept :
+    pointer_m(x.release()) {}
 
 template <typename X, class Traits>
 template <typename Y>
 inline auto_resource<X, Traits>::auto_resource(
-    auto_resource<Y, typename traits_type::template rebind<Y>::other> const& x) throw()
-    : pointer_m(const_cast<auto_resource<Y, typename traits_type::template rebind<Y>::other>&>(x)
-                    .release()) {}
+    auto_resource<Y, typename traits_type::template rebind<Y>::other> const& x) noexcept :
+    pointer_m(const_cast<auto_resource<Y, typename traits_type::template rebind<Y>::other>&>(x)
+                  .release()) {}
 
 template <typename X, class Traits>
-inline auto_resource<X, Traits>& auto_resource<X, Traits>::operator=(auto_resource& x) throw() {
-    reset(x.release());
+inline auto auto_resource<X, Traits>::operator=(auto_resource& x) noexcept
+    -> auto_resource<X, Traits>& {
+    if (this != &x) reset(x.release());
     return *this;
 }
 
 template <typename X, class Traits>
 template <typename Y>
-inline auto_resource<X, Traits>& auto_resource<X, Traits>::operator=(
-    auto_resource<Y, typename traits_type::template rebind<Y>::other> x) throw() {
+inline auto auto_resource<X, Traits>::operator=(
+    auto_resource<Y, typename traits_type::template rebind<Y>::other> x) noexcept
+    -> auto_resource<X, Traits>& {
     reset(x.release());
     return *this;
 }
 
 template <typename X, class Traits>
-inline auto_resource<X, Traits>::~auto_resource() throw() {
+inline auto_resource<X, Traits>::~auto_resource() noexcept {
     traits_type::delete_ptr(pointer_m);
 }
 
 /**************************************************************************************************/
 
 template <typename X, class Traits>
-inline auto_resource<X, Traits>& auto_resource<X, Traits>::operator=(const clear_type*) throw() {
+inline auto auto_resource<X, Traits>::operator=(const clear_type*) noexcept
+    -> auto_resource<X, Traits>& {
     reset();
     return *this;
 }
@@ -292,20 +303,21 @@ inline auto_resource<X, Traits>& auto_resource<X, Traits>::operator=(const clear
 /**************************************************************************************************/
 
 template <typename X, class Traits>
-inline typename auto_resource<X, Traits>::pointer_type auto_resource<X, Traits>::get() const
-    throw() {
+inline auto auto_resource<X, Traits>::get() const noexcept ->
+    typename auto_resource<X, Traits>::pointer_type {
     return pointer_m;
 }
 
 template <typename X, class Traits>
-inline typename auto_resource<X, Traits>::pointer_type auto_resource<X, Traits>::release() throw() {
+inline auto auto_resource<X, Traits>::release() noexcept ->
+    typename auto_resource<X, Traits>::pointer_type {
     pointer_type result(pointer_m);
     pointer_m = NULL;
     return result;
 }
 
 template <typename X, class Traits>
-inline void auto_resource<X, Traits>::reset(pointer_type p) throw() {
+inline void auto_resource<X, Traits>::reset(pointer_type p) noexcept {
     if (pointer_m != p) {
         traits_type::delete_ptr(pointer_m);
         pointer_m = p;
@@ -315,7 +327,7 @@ inline void auto_resource<X, Traits>::reset(pointer_type p) throw() {
 /**************************************************************************************************/
 
 template <typename X, class Traits>
-inline bool auto_resource<X, Traits>::operator!() const throw() {
+inline auto auto_resource<X, Traits>::operator!() const noexcept -> bool {
     return !pointer_m;
 }
 
@@ -331,7 +343,7 @@ inline void destroy(T* p) {
 */
 
 template <class T, class... Args>
-T* construct_at(T* p, Args&&... args) {
+auto construct_at(T* p, Args&&... args) -> T* {
     return ::new (static_cast<void*>(p)) T(std::forward<Args>(args)...);
 }
 
@@ -351,7 +363,7 @@ inline void destroy(F f, F l) {
 template <typename I, // I models InputIterator
           typename F>
 // F models ForwardIterator
-F uninitialized_move(I f, I l, F r) {
+auto uninitialized_move(I f, I l, F r) -> F {
     while (f != l) {
         adobe::construct_at(&*r, std::move(*f));
         ++f;
@@ -378,18 +390,18 @@ template <>
 class capture_allocator<void> {
 public:
     void* pointer;
-    typedef const void* const_pointer;
-    typedef void value_type;
+    using const_pointer = const void*;
+    using value_type = void;
     template <class U>
     struct rebind {
         using other = capture_allocator<U>;
     };
 
-    friend inline bool operator==(const capture_allocator&, const capture_allocator&) {
+    friend inline auto operator==(const capture_allocator&, const capture_allocator&) -> bool {
         return true;
     }
 
-    friend inline bool operator!=(const capture_allocator&, const capture_allocator&) {
+    friend inline auto operator!=(const capture_allocator&, const capture_allocator&) -> bool {
         return false;
     }
 };
@@ -397,16 +409,16 @@ public:
 template <typename T>
 class capture_allocator {
 public:
-    typedef std::size_t size_type;
-    typedef std::ptrdiff_t difference_type;
-    typedef T* pointer;
-    typedef const T* const_pointer;
-    typedef T& reference;
-    typedef const T& const_reference;
-    typedef T value_type;
+    using size_type = std::size_t;
+    using difference_type = std::ptrdiff_t;
+    using pointer = T*;
+    using const_pointer = const T*;
+    using reference = T&;
+    using const_reference = const T&;
+    using value_type = T;
     template <typename U>
     struct rebind {
-        typedef capture_allocator<U> other;
+        using other = capture_allocator<U>;
     };
 
     capture_allocator() : new_delete_m(&local_new_delete_g) {}
@@ -414,34 +426,34 @@ public:
     capture_allocator(const capture_allocator<U>& x) : new_delete_m(x.new_delete()) {}
 
     capture_allocator(const capture_allocator&) = default;
-    capture_allocator& operator=(const capture_allocator&) = default;
+    auto operator=(const capture_allocator&) -> capture_allocator& = default;
     capture_allocator(capture_allocator&&) noexcept = default;
-    capture_allocator& operator=(capture_allocator&&) noexcept = default;
+    auto operator=(capture_allocator&&) noexcept -> capture_allocator& = default;
 
-    pointer address(reference x) const { return &x; }
-    const_pointer address(const_reference x) const { return &x; }
-    pointer allocate(size_type n, capture_allocator<void>::const_pointer = 0) {
-        if (n > max_size())
-            throw std::bad_alloc();
-        pointer result = static_cast<pointer>(new_delete_m->new_(n * sizeof(T)));
-        if (!result)
-            throw std::bad_alloc();
+    auto address(reference x) const -> pointer { return &x; }
+    [[nodiscard]] auto address(const_reference x) const -> const_pointer { return &x; }
+    auto allocate(size_type n, capture_allocator<void>::const_pointer = nullptr) -> pointer {
+        if (n > max_size()) throw std::bad_alloc();
+        auto result = static_cast<pointer>(new_delete_m->new_(n * sizeof(T)));
+        if (!result) throw std::bad_alloc();
         return result;
     }
     void deallocate(pointer p, size_type) { new_delete_m->delete_(p); }
-    size_type max_size() const { return size_type(-1) / sizeof(T); }
+    [[nodiscard]] auto max_size() const -> size_type {
+        return static_cast<size_type>(-1) / sizeof(T);
+    }
     void construct(pointer p, const T& x) { adobe::construct_at(p, x); }
     void destroy(pointer p) { adobe::destroy(p); }
 
-    friend inline bool operator==(const capture_allocator& x, const capture_allocator& y) {
+    friend inline auto operator==(const capture_allocator& x, const capture_allocator& y) -> bool {
         return x.new_delete_m == y.new_delete_m;
     }
 
-    friend inline bool operator!=(const capture_allocator& x, const capture_allocator& y) {
+    friend inline auto operator!=(const capture_allocator& x, const capture_allocator& y) -> bool {
         return x.new_delete_m != y.new_delete_m;
     }
 
-    const new_delete_t* new_delete() const { return new_delete_m; }
+    [[nodiscard]] auto new_delete() const -> const new_delete_t* { return new_delete_m; }
 
 private:
     const new_delete_t* new_delete_m;
@@ -475,26 +487,32 @@ public:
     ~aligned_storage() { destroy(&get()); }
 
     aligned_storage(const aligned_storage& x) { construct_at(&get(), x.get()); }
-    aligned_storage(aligned_storage&& x) { construct_at(&get(), std::move(x.get())); }
+    aligned_storage(aligned_storage&& x) noexcept(std::is_nothrow_move_constructible_v<T>) {
+        construct_at(&get(), std::move(x.get()));
+    }
 
-    aligned_storage& operator=(aligned_storage x) {
+    auto operator=(aligned_storage x) -> aligned_storage& {
         swap(*this, x);
         return *this;
     }
 
-    T& get() { return *static_cast<T*>(storage()); }
-    const T& get() const { return *static_cast<const T*>(storage()); }
+    auto get() -> T& { return *static_cast<T*>(storage()); }
+    [[nodiscard]] auto get() const -> const T& { return *static_cast<const T*>(storage()); }
 
-    friend inline void swap(aligned_storage& x, aligned_storage& y) { swap(x.get(), y.get()); }
+    friend inline void swap(aligned_storage& x,
+                            aligned_storage& y) noexcept(std::is_nothrow_swappable_v<T>) {
+        swap(x.get(), y.get());
+    }
 
 private:
-    enum { word_size = 16 }; // quad word alignment
+    static constexpr std::size_t word_size = 16; // quad word alignment
 
-    typedef double
-        storage_t[((sizeof(T) + (word_size - 1)) / word_size) * (word_size / sizeof(double))];
+    using storage_t =
+        std::array<double,
+                   ((sizeof(T) + (word_size - 1)) / word_size) * (word_size / sizeof(double))>;
 
-    void* storage() { return &data_m; }
-    const void* storage() const { return &data_m; }
+    auto storage() -> void* { return &data_m; }
+    [[nodiscard]] auto storage() const -> const void* { return &data_m; }
     storage_t data_m;
 
     static_assert(sizeof(T) <= sizeof(storage_t));

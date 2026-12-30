@@ -20,13 +20,14 @@ namespace adobe {
 */
 template <typename T>
 void check_traversable(const T& c) {
-
     // http://www.sgi.com/tech/stl/Container.html
 
     boost::function_requires<boost::ContainerConcept<T>>();
     check_regular(c);
     {
         // some valid expressions
+        // Exercise copy construction.
+        // NOLINTNEXTLINE(performance-unnecessary-copy-initialization)
         const T d1(c);
         T d2(c);
         typename T::const_iterator i1 = d1.begin(), i2 = d1.end(), i3 = d2.begin(), i4 = d2.end();
@@ -38,7 +39,6 @@ void check_traversable(const T& c) {
         (void)j1;
         (void)j2;
     }
-
 
     {
         T d(c);
@@ -55,10 +55,8 @@ void check_traversable(const T& c) {
         d = c;
         CHECK_MESSAGE(c.size() == d.size(), "container assignment copy-ctor size");
 
-
         CHECK_MESSAGE(d == c, "container copy-ctor values");
     }
-
 
     {
         T d;
@@ -68,10 +66,11 @@ void check_traversable(const T& c) {
         CHECK_MESSAGE(d.empty() == (d.size() == 0), "container empty");
     }
 
-
     {
         using std::swap;
         T d1(c);
+        // Exercise copy construction.
+        // NOLINTNEXTLINE(performance-unnecessary-copy-initialization)
         T d2(c);
         T d3;
         T d4;

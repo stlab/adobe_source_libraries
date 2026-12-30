@@ -27,6 +27,7 @@
 #include <functional>
 #include <map>
 #include <sstream>
+#include <utility>
 #include <vector>
 
 /**************************************************************************************************/
@@ -39,7 +40,7 @@ namespace implementation {
 
 /**************************************************************************************************/
 
-inline bool xstring_preorder_predicate(const token_range_t& range) {
+inline auto xstring_preorder_predicate(const token_range_t& range) -> bool {
     // we want to check for both xstr and marker tags because both are
     // handled by the xstring system
 
@@ -50,63 +51,69 @@ inline bool xstring_preorder_predicate(const token_range_t& range) {
 /**************************************************************************************************/
 
 struct null_output_t {
-    typedef std::output_iterator_tag iterator_category;
-    typedef null_output_t value_type;
-    typedef std::ptrdiff_t difference_type;
-    typedef value_type* pointer;
-    typedef value_type& reference;
+    using iterator_category = std::output_iterator_tag;
+    using value_type = null_output_t;
+    using difference_type = std::ptrdiff_t;
+    using pointer = value_type*;
+    using reference = value_type&;
 
-    null_output_t& operator++(int) { return *this; }
-    null_output_t& operator++() { return *this; }
-    reference operator*() { return *this; }
+    auto operator++(int) -> null_output_t& { return *this; }
+    auto operator++() -> null_output_t& { return *this; }
+    auto operator*() -> reference { return *this; }
 
     template <typename T>
-    null_output_t& operator=(const T&) {
+    auto operator=(const T&) -> null_output_t& {
         return *this;
     }
 };
 
 /**************************************************************************************************/
 
-token_range_t xml_xstr_store(const token_range_t& entire_element_range, const token_range_t& name,
-                             const attribute_set_t& attribute_set, const token_range_t& value);
+auto xml_xstr_store(const token_range_t& entire_element_range,
+                    const token_range_t& name,
+                    const attribute_set_t& attribute_set,
+                    const token_range_t& value) -> token_range_t;
 
-token_range_t xml_xstr_lookup(const token_range_t& entire_element_range, const token_range_t& name,
-                              const attribute_set_t& attribute_set, const token_range_t& value);
+auto xml_xstr_lookup(const token_range_t& entire_element_range,
+                     const token_range_t& name,
+                     const attribute_set_t& attribute_set,
+                     const token_range_t& value) -> token_range_t;
 
-token_range_t xml_element_finalize(const token_range_t& entire_element_range,
-                                   const token_range_t& name, const attribute_set_t& attribute_set,
-                                   const token_range_t& value);
+auto xml_element_finalize(const token_range_t& entire_element_range,
+                          const token_range_t& name,
+                          const attribute_set_t& attribute_set,
+                          const token_range_t& value) -> token_range_t;
 
 /**************************************************************************************************/
 
 struct context_frame_t {
     struct comp_t {
-        bool operator()(const token_range_t& x, const token_range_t& y) const {
+        auto operator()(const token_range_t& x, const token_range_t& y) const -> bool {
             return token_range_less(x, y);
         }
     };
 
-    typedef std::pair<attribute_set_t, token_range_t> element_t;
-    typedef std::multimap<token_range_t, element_t, comp_t> store_t;
-    typedef store_t::iterator store_iterator;
-    typedef store_t::value_type store_value_type;
-    typedef std::pair<store_iterator, store_iterator> store_range_pair_t;
+    using element_t = std::pair<attribute_set_t, token_range_t>;
+    using store_t = std::multimap<token_range_t, element_t, comp_t>;
+    using store_iterator = store_t::iterator;
+    using store_value_type = store_t::value_type;
+    using store_range_pair_t = std::pair<store_iterator, store_iterator>;
 
-    typedef xml_parser_t<char*>::callback_proc_t callback_proc_t;
-    typedef xml_parser_t<char*>::preorder_predicate_t preorder_predicate_t;
+    using callback_proc_t = xml_parser_t<char*>::callback_proc_t;
+    using preorder_predicate_t = xml_parser_t<char*>::preorder_predicate_t;
 
-    context_frame_t() : parse_info_m("xstring context_frame_t"), parsed_m(false) {}
+    context_frame_t() : parse_info_m("xstring context_frame_t") {}
 
-    context_frame_t(const context_frame_t& rhs)
-        : parse_info_m(rhs.parse_info_m), parsed_m(rhs.parsed_m),
-          attribute_set_m(rhs.attribute_set_m), glossary_m(rhs.glossary_m),
-          callback_m(rhs.callback_m), predicate_m(rhs.predicate_m)
+    context_frame_t(const context_frame_t& rhs) :
+        parse_info_m(rhs.parse_info_m), parsed_m(rhs.parsed_m),
+        attribute_set_m(rhs.attribute_set_m), glossary_m(rhs.glossary_m),
+        callback_m(rhs.callback_m), predicate_m(rhs.predicate_m)
     // slurp_m(rhs.slurp_m), // not to be transferred from context to context
     // pool_m(rhs.pool_m), // not to be transferred from context to context
     {}
 
-    context_frame_t& operator=(const context_frame_t& rhs) {
+    auto operator=(const context_frame_t& rhs) -> context_frame_t& {
+        if (this == &rhs) return *this;
         parse_info_m = rhs.parse_info_m;
         parsed_m = rhs.parsed_m;
         attribute_set_m = rhs.attribute_set_m;
@@ -119,26 +126,42 @@ struct context_frame_t {
         return *this;
     }
 
-    ~context_frame_t() {
-        if (slurp_m.first)
-            delete[] slurp_m.first;
+    // Restores saved fields without transferring parse storage.
+    // Linear in the discarded context's contents.
+    auto operator=(context_frame_t&& rhs) noexcept -> context_frame_t& {
+        if (this == &rhs) return *this;
+        parse_info_m = std::move(rhs.parse_info_m);
+        parsed_m = rhs.parsed_m;
+        attribute_set_m = std::move(rhs.attribute_set_m);
+        glossary_m = std::move(rhs.glossary_m);
+        callback_m = std::move(rhs.callback_m);
+        predicate_m = std::move(rhs.predicate_m);
+        return *this;
     }
 
-    inline store_range_pair_t range_for_key(const store_t::key_type& key) {
+    ~context_frame_t() {
+        if (slurp_m.first) delete[] slurp_m.first;
+    }
+
+    inline auto range_for_key(const store_t::key_type& key) -> store_range_pair_t {
         return glossary_m.equal_range(key);
     }
 
-    std::pair<bool, store_iterator> exact_match_exists(const attribute_set_t& attribute_set,
-                                                       const token_range_t& value);
+    auto exact_match_exists(const attribute_set_t& attribute_set, const token_range_t& value)
+        -> std::pair<bool, store_iterator>;
 
-    store_t::mapped_type* store(const store_t::key_type& key, const attribute_set_t& attribute_set,
-                                const token_range_t& value, bool copy = false);
+    auto store(const store_t::key_type& key,
+               const attribute_set_t& attribute_set,
+               const token_range_t& value,
+               bool copy = false) -> store_t::mapped_type*;
 
-    store_iterator closest_match(store_range_pair_t range, const attribute_set_t& searching);
+    auto closest_match(const store_range_pair_t& range, const attribute_set_t& searching)
+        -> store_iterator;
 
-    token_range_t element_handler(const token_range_t& entire_element_range,
-                                  const token_range_t& name, const attribute_set_t& attribute_set,
-                                  const token_range_t& value) const {
+    [[nodiscard]] auto element_handler(const token_range_t& entire_element_range,
+                                       const token_range_t& name,
+                                       const attribute_set_t& attribute_set,
+                                       const token_range_t& value) const -> token_range_t {
         if (xstring_preorder_predicate(name))
             // Note that this implicitly handles "marker" elements (by echoing them)
             return xml_xstr_lookup(entire_element_range, name, attribute_set, value);
@@ -148,10 +171,10 @@ struct context_frame_t {
             return xml_element_strip(entire_element_range, name, attribute_set, value);
     }
 
-    token_range_t clone(const token_range_t& token);
+    auto clone(const token_range_t& token) -> token_range_t;
 
     line_position_t parse_info_m;
-    bool parsed_m;
+    bool parsed_m = false;
     attribute_set_t attribute_set_m;
     store_t glossary_m;
     callback_proc_t callback_m;
@@ -162,13 +185,14 @@ struct context_frame_t {
 
 /**************************************************************************************************/
 
-inline bool operator==(const context_frame_t::element_t& x, const context_frame_t::element_t& y) {
+inline auto operator==(const context_frame_t::element_t& x, const context_frame_t::element_t& y)
+    -> bool {
     return x.first == y.first && token_range_equal(x.second, y.second);
 }
 
 /**************************************************************************************************/
 
-implementation::context_frame_t& top_frame();
+auto top_frame() -> implementation::context_frame_t&;
 
 /**************************************************************************************************/
 
@@ -186,15 +210,15 @@ void xstring_clear_glossary();
 
 template <typename O> // O models OutputIterator
 inline void parse_xml_fragment(uchar_ptr_t fragment, std::size_t n, O output) {
-    using namespace std::placeholders;
-
     const implementation::context_frame_t& context(implementation::top_frame());
 
-    make_xml_parser(fragment, fragment + n, line_position_t("parse_xml_fragment"),
-                    always_true<token_range_t>(),
-                    std::bind(&implementation::context_frame_t::element_handler,
-                                std::cref(context), _1, _2, _3, _4),
-                    output)
+    make_xml_parser(
+        fragment, fragment + n, line_position_t("parse_xml_fragment"), always_true<token_range_t>(),
+        [&context](const token_range_t& entire, const token_range_t& name,
+                   const attribute_set_t& attributes, const token_range_t& value) -> token_range_t {
+            return context.element_handler(entire, name, attributes, value);
+        },
+        std::move(output))
         .parse_content(); // REVISIT (fbrereto) : More or less legible than
                           // having it after the above declaration?
 }
@@ -229,7 +253,7 @@ inline void xstring(const char* xstr, O output) {
 
 // xstring lookup; all of these functions return a valid XML fragment
 
-inline std::string xstring(const char* xstr, std::size_t n) {
+inline auto xstring(const char* xstr, std::size_t n) -> std::string {
     std::string result;
 
     xstring(xstr, n, std::back_inserter(result));
@@ -237,31 +261,36 @@ inline std::string xstring(const char* xstr, std::size_t n) {
     return result;
 }
 
-inline std::string xstring(const std::string& xstr) { return xstring(xstr.c_str(), xstr.size()); }
+inline auto xstring(const std::string& xstr) -> std::string {
+    return xstring(xstr.c_str(), xstr.size());
+}
 
 /**************************************************************************************************/
 
 // Context-sensitive marker replacement
 
-std::string xstring_replace(const std::string& xstr, const std::string& marker);
+auto xstring_replace(const std::string& xstr, const std::string& marker) -> std::string;
 
-std::string xstring_replace(const std::string& xstr, const std::string* first,
-                            const std::string* last);
+auto xstring_replace(const std::string& xstr, const std::string* first, const std::string* last)
+    -> std::string;
 
-std::string xstring_replace(const name_t& xstr_id, const std::string& marker);
+auto xstring_replace(const name_t& xstr_id, const std::string& marker) -> std::string;
 
-std::string xstring_replace(const name_t& xstr_id, const std::string* first,
-                            const std::string* last);
+auto xstring_replace(const name_t& xstr_id, const std::string* first, const std::string* last)
+    -> std::string;
 
 /**************************************************************************************************/
 
 struct xstring_context_t : boost::noncopyable {
-    typedef implementation::context_frame_t::callback_proc_t callback_proc_t;
-    typedef implementation::context_frame_t::preorder_predicate_t preorder_predicate_t;
+    using callback_proc_t = implementation::context_frame_t::callback_proc_t;
+    using preorder_predicate_t = implementation::context_frame_t::preorder_predicate_t;
 
-    xstring_context_t(const char* parse_first, const char* parse_last,
-                      const line_position_t& parse_info = line_position_t("xstring_context_t"))
-        : back_frame_m(implementation::top_frame()) // save snapshot of stack
+    // Standard [first, last) ordering.
+    // NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
+    xstring_context_t(const char* parse_first,
+                      const char* parse_last,
+                      const line_position_t& parse_info = line_position_t("xstring_context_t")) :
+        back_frame_m(implementation::top_frame()) // save snapshot of stack
     {
         implementation::context_frame_t& context(implementation::top_frame());
 
@@ -274,17 +303,21 @@ struct xstring_context_t : boost::noncopyable {
     }
 
     template <typename I> // I models InputIterator
-    xstring_context_t(I first_attribute, I last_attribute)
-        : back_frame_m(implementation::top_frame()) // save snapshot of stack
+    xstring_context_t(I first_attribute, I last_attribute) :
+        back_frame_m(implementation::top_frame()) // save snapshot of stack
     {
-        implementation::top_frame().attribute_set_m.insert(first_attribute, last_attribute);
+        implementation::top_frame().attribute_set_m.insert(std::move(first_attribute),
+                                                           std::move(last_attribute));
     }
 
     template <typename I> // I models InputIterator
-    xstring_context_t(I first_attribute, I last_attribute, const unsigned char* parse_first,
-                      const unsigned char* parse_last,
-                      const line_position_t& parse_info = line_position_t("xstring_context_t"))
-        : back_frame_m(implementation::top_frame()) // save snapshot of stack
+    xstring_context_t(
+        I first_attribute,
+        I last_attribute,
+        const unsigned char* parse_first, // NOLINT(bugprone-easily-swappable-parameters)
+        const unsigned char* parse_last,
+        const line_position_t& parse_info = line_position_t("xstring_context_t")) :
+        back_frame_m(implementation::top_frame()) // save snapshot of stack
     {
         implementation::context_frame_t& context(implementation::top_frame());
 
@@ -298,14 +331,16 @@ struct xstring_context_t : boost::noncopyable {
     }
 
     void set_preorder_predicate(preorder_predicate_t proc) {
-        implementation::top_frame().predicate_m = proc;
+        implementation::top_frame().predicate_m = std::move(proc);
     }
 
     void set_element_handler(callback_proc_t proc) {
-        implementation::top_frame().callback_m = proc;
+        implementation::top_frame().callback_m = std::move(proc);
     }
 
-    ~xstring_context_t() { implementation::top_frame() = back_frame_m; } // restore stack as it was
+    // Construction has already initialized the thread-local frame.
+    // NOLINTNEXTLINE(bugprone-exception-escape)
+    ~xstring_context_t() { implementation::top_frame() = std::move(back_frame_m); }
 
 private:
     void glossary_parse() {

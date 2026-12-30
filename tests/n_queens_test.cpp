@@ -6,6 +6,7 @@
 /**************************************************************************************************/
 
 #include <adobe/dancing_links.hpp>
+#include <cstddef>
 #include <doctest/doctest.h>
 
 #include <array>
@@ -17,7 +18,7 @@ namespace {
 
 /**************************************************************************************************/
 
-std::size_t dancing_queens(std::size_t N) {
+auto dancing_queens(std::size_t N) -> std::size_t {
     const std::size_t diag_count = N * 2 - 1;
     const std::size_t cols_k = N * 2 + diag_count * 2;
     const std::size_t rows_k = N * N;

@@ -18,18 +18,15 @@
 
 /**************************************************************************************************/
 
-namespace adobe {
-inline namespace version_1 {
+namespace adobe::inline version_1 {
 
 /**************************************************************************************************/
 
-typedef closed_hash_map<name_t, any_regular_t> dictionary_t;
+using dictionary_t = closed_hash_map<name_t, any_regular_t>;
 
 /**************************************************************************************************/
 
-} // namespace version_1
-
-} // namespace adobe
+} // namespace adobe::inline version_1
 
 /**************************************************************************************************/
 

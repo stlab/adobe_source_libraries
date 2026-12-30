@@ -124,10 +124,10 @@ namespace adobe {
 class timer_t : boost::totally_ordered<timer_t> {
     using value_type = std::chrono::time_point<std::chrono::high_resolution_clock>;
 
-    typedef std::vector<double> accumulator_type;
+    using accumulator_type = std::vector<double>;
 
 public:
-    typedef accumulator_type::size_type size_type;
+    using size_type = accumulator_type::size_type;
 
 #ifndef ADOBE_NO_DOCUMENTATION
 
@@ -136,13 +136,7 @@ public:
     timer_t(const timer_t& rhs) :
         epoch_m(rhs.epoch_m), split_m(rhs.split_m), time_set_m(rhs.time_set_m) {}
 
-    timer_t& operator=(const timer_t& rhs) {
-        epoch_m = rhs.epoch_m;
-        split_m = rhs.split_m;
-        time_set_m = rhs.time_set_m;
-
-        return *this;
-    }
+    auto operator=(const timer_t&) -> timer_t& = default;
 
 #endif
 
@@ -163,7 +157,7 @@ public:
             The difference of time between the epoch and now, in milliseconds
     */
 
-    inline double split() {
+    inline auto split() -> double {
         const std::chrono::duration<double, std::milli> delta{
             std::chrono::high_resolution_clock::now() - epoch_m};
         return delta.count();
@@ -183,7 +177,7 @@ public:
             The smallest of the split times in the accumulator, in milliseconds
     */
 
-    inline double accrued_min() const {
+    inline auto accrued_min() const -> double {
         return *adobe::implementation::algorithm_ranges::min_element(boost::begin(time_set_m),
                                                                      boost::end(time_set_m));
     }
@@ -193,7 +187,7 @@ public:
             The largest of the split times in the accumulator, in milliseconds
     */
 
-    inline double accrued_max() const {
+    inline auto accrued_max() const -> double {
         return *adobe::implementation::algorithm_ranges::max_element(boost::begin(time_set_m),
                                                                      boost::end(time_set_m));
     }
@@ -203,14 +197,16 @@ public:
             The average of the split times in the accumulator, in milliseconds
     */
 
-    inline double accrued_average() const { return empty() ? 0 : accrued_total() / size(); }
+    inline auto accrued_average() const -> double {
+        return empty() ? 0 : accrued_total() / static_cast<double>(size());
+    }
 
     /*!
         \return
             The median of the split times in the accumulator, in milliseconds
     */
 
-    inline double accrued_median() const {
+    inline auto accrued_median() const -> double {
         if (empty()) return 0;
 
         adobe::implementation::algorithm_ranges::sort(boost::begin(time_set_m),
@@ -226,8 +222,8 @@ public:
             The summation of the split times in the accumulator, in milliseconds
     */
 
-    inline double accrued_total() const {
-        return std::accumulate(time_set_m.begin(), time_set_m.end(), double(0));
+    inline auto accrued_total() const -> double {
+        return std::accumulate(time_set_m.begin(), time_set_m.end(), static_cast<double>(0));
     }
 
     /*!
@@ -235,14 +231,14 @@ public:
             The number of split times in the accumulator
     */
 
-    inline size_type size() const { return time_set_m.size(); }
+    inline auto size() const -> size_type { return time_set_m.size(); }
 
     /*!
         \return
             Whether or not there are any split times in the accumulator
     */
 
-    inline bool empty() const { return time_set_m.empty(); }
+    inline auto empty() const -> bool { return time_set_m.empty(); }
 
     /*!
         An archaic utility function that takes a new split time and outputs it to a stream
@@ -255,16 +251,15 @@ public:
     inline void report(const char* decoration, std::ostream& s = std::cout) {
         double time(split());
 
-        s << decoration << " took " << time << " milliseconds (" << time / 1e3 << " sec)"
-          << std::endl;
+        s << decoration << " took " << time << " milliseconds (" << time / 1e3 << " sec)" << '\n';
 
         reset();
     }
 
 private:
 #ifndef ADOBE_NO_DOCUMENTATION
-    friend bool operator==(const timer_t& x, const timer_t& y);
-    friend bool operator<(const timer_t& x, const timer_t& y);
+    friend auto operator==(const timer_t& x, const timer_t& y) -> bool;
+    friend auto operator<(const timer_t& x, const timer_t& y) -> bool;
 #endif
 
     value_type epoch_m;
@@ -276,11 +271,11 @@ private:
 
 #ifndef ADOBE_NO_DOCUMENTATION
 
-inline bool operator==(const timer_t& /*x*/, const timer_t& /*y*/) { return true; }
+inline auto operator==(const timer_t& /*x*/, const timer_t& /*y*/) -> bool { return true; }
 
 /**************************************************************************************************/
 
-inline bool operator<(const timer_t& /*x*/, const timer_t& /*y*/) { return false; }
+inline auto operator<(const timer_t& /*x*/, const timer_t& /*y*/) -> bool { return false; }
 
 #endif
 

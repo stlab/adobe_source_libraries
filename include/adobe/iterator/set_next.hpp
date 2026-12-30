@@ -22,6 +22,8 @@ struct set_next_fn;
 
 } // namespace adobe::unsafe
 
+// The version namespace must remain inside stlab.
+// NOLINTNEXTLINE(modernize-concat-nested-namespaces)
 namespace stlab {
 STLAB_ALGORITHM_VERSION_NAMESPACE_BEGIN()
 namespace unsafe {

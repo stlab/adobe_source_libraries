@@ -8,8 +8,9 @@
 
 // stdc++
 #include <algorithm>
+#include <cstddef>
+#include <functional>
 #include <iostream>
-#include <unordered_map>
 #include <vector>
 
 // boost
@@ -24,7 +25,7 @@ namespace {
 
 /**************************************************************************************************/
 
-inline std::ostream& operator""_dump(const char* str, std::size_t n) {
+inline auto operator""_dump(const char* str, std::size_t n) -> std::ostream& {
     return std::cout << "dump: {\n"
                      << "   str: '" << str << "'\n"
                      << "     n: " << n << '\n'
@@ -34,6 +35,8 @@ inline std::ostream& operator""_dump(const char* str, std::size_t n) {
 }
 
 template <std::size_t N>
+// Deduce the string literal's extent.
+// NOLINTNEXTLINE(modernize-avoid-c-arrays)
 void dumpy(const char (&str)[N]) {
     std::cout << &str << '\n'
               << N << '\n'
@@ -73,18 +76,17 @@ TEST_CASE("name_smoke") {
     CHECK_EQ(static_red_sox.hash(), addr_32 ? 0xedd547d2 : 0xc5746070bacfea32);
     CHECK_EQ(static_null.hash(), addr_32 ? 0x811c9dc5 : 0xcbf29ce484222325);
 
-    CHECK_EQ(std::hash<adobe::name_t>()(static_red_sox),
-                      std::hash<adobe::name_t>()(red_sox));
+    CHECK_EQ(std::hash<adobe::name_t>()(static_red_sox), std::hash<adobe::name_t>()(red_sox));
 
-    CHECK(std::equal_to<adobe::name_t>()(static_red_sox, red_sox));
+    CHECK(std::equal_to<>()(static_red_sox, red_sox));
 
-    CHECK(std::not_equal_to<adobe::name_t>()(static_red_sox, cardinals));
+    CHECK(std::not_equal_to<>()(static_red_sox, cardinals));
 
-    CHECK(std::not_equal_to<adobe::name_t>()(red_sox, cardinals));
+    CHECK(std::not_equal_to<>()(red_sox, cardinals));
 
-    CHECK(std::less<adobe::name_t>()(cardinals, static_red_sox));
+    CHECK(std::less<>()(cardinals, static_red_sox));
 
-    CHECK(std::less<adobe::name_t>()(cardinals, red_sox));
+    CHECK(std::less<>()(cardinals, red_sox));
 
     CHECK(static_cast<bool>(static_red_sox));
 
@@ -99,17 +101,17 @@ TEST_CASE("name_smoke") {
                                            "eggplant"_name, "grape"_name, "horseradish"_name,
                                            "daikon"_name,   "carrot"_name};
 
-    CHECK(!is_sorted(begin(name_set), end(name_set)));
+    CHECK(!std::ranges::is_sorted(name_set));
 
-    std::sort(begin(name_set), end(name_set));
+    std::ranges::sort(name_set);
 
-    CHECK(is_sorted(begin(name_set), end(name_set)));
+    CHECK(std::ranges::is_sorted(name_set));
 
-    CHECK(!is_sorted(begin(name_set), end(name_set), adobe::name_t::fast_compare{}));
+    CHECK(!std::ranges::is_sorted(name_set, adobe::name_t::fast_compare{}));
 
-    std::sort(begin(name_set), end(name_set), adobe::name_t::fast_compare{});
+    std::ranges::sort(name_set, adobe::name_t::fast_compare{});
 
-    CHECK(is_sorted(begin(name_set), end(name_set), adobe::name_t::fast_compare{}));
+    CHECK(std::ranges::is_sorted(name_set, adobe::name_t::fast_compare{}));
 
     dumpy("Hello, world!");
 }

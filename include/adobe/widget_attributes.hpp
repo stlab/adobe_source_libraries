@@ -37,6 +37,8 @@ namespace adobe {
     operations.
 */
 
+// Preserve the public enum's platform-dependent signed values and representation.
+// NOLINTBEGIN(bugprone-signed-bitwise)
 enum theme_t {
     /// No theme
     theme_none_s = 0,
@@ -61,12 +63,13 @@ enum theme_t {
     theme_mask_s = theme_large_s | theme_normal_s | theme_small_s | theme_mini_s,
 
     /// Theme mask to obtain widget adornments
-    theme_adornment_mask_s =
-        theme_adornment_mono_s | theme_adornment_number_s | theme_adornment_label_s,
+    theme_adornment_mask_s = theme_adornment_mono_s | theme_adornment_number_s |
+        theme_adornment_label_s,
 
     /// Default theme
     theme_default_s = theme_normal_s
 };
+// NOLINTEND(bugprone-signed-bitwise)
 
 /**************************************************************************************************/
 
@@ -90,38 +93,43 @@ enum modifiers_t : std::uint32_t {
     modifiers_none_s = 0,
 
     /// Left-shift key (if applicable)
-    modifiers_left_shift_s = 1 << 0,
+    modifiers_left_shift_s = 1U << 0U,
 
     /// Right-shift key (if applicable)
-    modifiers_right_shift_s = 1 << 1,
+    modifiers_right_shift_s = 1U << 1U,
 
     /// Left-option (or alt) key (if applicable)
-    modifiers_left_option_s = 1 << 2,
+    modifiers_left_option_s = 1U << 2U,
 
     /// Right-option (or alt) key (if applicable)
-    modifiers_right_option_s = 1 << 3,
+    modifiers_right_option_s = 1U << 3U,
 
     /// Left-control key (if applicable)
-    modifiers_left_control_s = 1 << 4,
+    modifiers_left_control_s = 1U << 4U,
 
     /// Right-control key (if applicable)
-    modifiers_right_control_s = 1 << 5,
+    modifiers_right_control_s = 1U << 5U,
 
     /// Caps lock key
-    modifiers_caps_lock_s = 1 << 6,
-
+    modifiers_caps_lock_s = 1U << 6U,
 
     /// Any command key
-    modifiers_any_command_s = 1 << 7,
+    modifiers_any_command_s = 1U << 7U,
 
     /// Any shift key
-    modifiers_any_shift_s = static_cast<std::underlying_type_t<modifiers_t>>(modifiers_left_shift_s) | static_cast<std::underlying_type_t<modifiers_t>>(modifiers_right_shift_s),
+    modifiers_any_shift_s =
+            static_cast<std::underlying_type_t<modifiers_t>>(modifiers_left_shift_s) |
+        static_cast<std::underlying_type_t<modifiers_t>>(modifiers_right_shift_s),
 
     /// Any option (or alt) key (if applicable)
-    modifiers_any_option_s = static_cast<std::underlying_type_t<modifiers_t>>(modifiers_left_option_s) | static_cast<std::underlying_type_t<modifiers_t>>(modifiers_right_option_s),
+    modifiers_any_option_s =
+            static_cast<std::underlying_type_t<modifiers_t>>(modifiers_left_option_s) |
+        static_cast<std::underlying_type_t<modifiers_t>>(modifiers_right_option_s),
 
     /// Any control key (if applicable)
-    modifiers_any_control_s = static_cast<std::underlying_type_t<modifiers_t>>(modifiers_left_control_s) | static_cast<std::underlying_type_t<modifiers_t>>(modifiers_right_control_s),
+    modifiers_any_control_s =
+            static_cast<std::underlying_type_t<modifiers_t>>(modifiers_left_control_s) |
+        static_cast<std::underlying_type_t<modifiers_t>>(modifiers_right_control_s),
     modifiers_all_s = UINT_MAX
 };
 

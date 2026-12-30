@@ -542,35 +542,35 @@ template <typename T,                    // models Regular
           typename P = identity<T>>      // models UnaryFunction T -> key_type
 class hash_index {
 public:
-    typedef T value_type;
-    typedef P key_function_type;
+    using value_type = T;
+    using key_function_type = P;
 
     using key_type = std::remove_reference_t<adobe::invoke_result_t<P, T>>;
 
-    typedef H hasher;
-    typedef C key_equal;
-    typedef value_type* pointer;
-    typedef const value_type* const_pointer;
-    typedef value_type& reference;
-    typedef const value_type& const_reference;
-    typedef std::size_t size_type;
-    typedef std::ptrdiff_t difference_type;
+    using hasher = H;
+    using key_equal = C;
+    using pointer = value_type*;
+    using const_pointer = const value_type*;
+    using reference = value_type&;
+    using const_reference = const value_type&;
+    using size_type = std::size_t;
+    using difference_type = std::ptrdiff_t;
 
-    typedef unary_compose<key_function_type, indirect<value_type>> indirect_key_function_type;
+    using indirect_key_function_type = unary_compose<key_function_type, indirect<value_type>>;
 
-    typedef closed_hash_set<pointer, indirect_key_function_type, hasher, key_equal> index_type;
+    using index_type = closed_hash_set<pointer, indirect_key_function_type, hasher, key_equal>;
 
-    typedef boost::indirect_iterator<typename index_type::iterator> iterator;
-    typedef boost::indirect_iterator<typename index_type::const_iterator> const_iterator;
-    typedef std::reverse_iterator<iterator> reverse_iterator;
-    typedef std::reverse_iterator<const_iterator> const_reverse_iterator;
+    using iterator = boost::indirect_iterator<typename index_type::iterator>;
+    using const_iterator = boost::indirect_iterator<typename index_type::const_iterator>;
+    using reverse_iterator = std::reverse_iterator<iterator>;
+    using const_reverse_iterator = std::reverse_iterator<const_iterator>;
 
     /*
         REVISIT (sparent@adobe.com) : This is a very limited set of constructors - need to have a
         general strategy for which constructors to provide.
     */
 
-    hash_index() {}
+    hash_index() = default;
 
     /*
         NOTE: The constructor is templatized so things like mem_fun are not necessary.
@@ -581,27 +581,31 @@ public:
         index_m(0, hf, eq, compose(key_function_type(kf), indirect<value_type>())) {}
 
     // allocator_type get_allocator() const;
-    size_type max_size() const { return index_m.max_size(); }
+    [[nodiscard]] auto max_size() const -> size_type { return index_m.max_size(); }
 
-    size_type size() const { return index_m.size(); }
-    bool empty() const { return index_m.empty(); }
-    size_type capacity() const { return index_m.capacity(); }
+    [[nodiscard]] auto size() const -> size_type { return index_m.size(); }
+    [[nodiscard]] auto empty() const -> bool { return index_m.empty(); }
+    [[nodiscard]] auto capacity() const -> size_type { return index_m.capacity(); }
 
     void reserve(size_type) { index_m.reserve(); }
 
-    iterator begin() { return iterator(index_m.begin()); }
-    iterator end() { return iterator(index_m.end()); }
+    auto begin() -> iterator { return iterator(index_m.begin()); }
+    auto end() -> iterator { return iterator(index_m.end()); }
 
-    const_iterator begin() const { return const_iterator(index_m.begin()); }
-    const_iterator end() const { return const_iterator(index_m.end()); }
+    [[nodiscard]] auto begin() const -> const_iterator { return const_iterator(index_m.begin()); }
+    [[nodiscard]] auto end() const -> const_iterator { return const_iterator(index_m.end()); }
 
-    reverse_iterator rbegin() { return reverse_iterator(index_m.rbegin()); }
-    reverse_iterator rend() { return reverse_iterator(index_m.rend()); }
+    auto rbegin() -> reverse_iterator { return reverse_iterator(index_m.rbegin()); }
+    auto rend() -> reverse_iterator { return reverse_iterator(index_m.rend()); }
 
-    const_reverse_iterator rbegin() const { return const_reverse_iterator(index_m.rbegin()); }
-    const_reverse_iterator rend() const { return const_reverse_iterator(index_m.rend()); }
+    [[nodiscard]] auto rbegin() const -> const_reverse_iterator {
+        return const_reverse_iterator(index_m.rbegin());
+    }
+    [[nodiscard]] auto rend() const -> const_reverse_iterator {
+        return const_reverse_iterator(index_m.rend());
+    }
 
-    std::pair<iterator, bool> insert(value_type& x) {
+    auto insert(value_type& x) -> std::pair<iterator, bool> {
         std::pair<typename index_type::iterator, bool> result = index_m.insert(&x);
         return std::make_pair(iterator(result.first), result.second);
     }
@@ -612,46 +616,53 @@ public:
                        boost::make_transform_iterator(l, pointer_to<value_type>()));
     }
 
-    iterator insert(iterator i, value_type& x) { return iterator(index_m.insert(i, &x)); }
+    auto insert(iterator i, value_type& x) -> iterator { return iterator(index_m.insert(i, &x)); }
 
-    iterator erase(iterator i) { return index_m.erase(i.base()); }
-    size_type erase(const key_type& x) { return index_m.erase(x); }
+    auto erase(iterator i) -> iterator { return index_m.erase(i.base()); }
+    auto erase(const key_type& x) -> size_type { return index_m.erase(x); }
 
     void clear() { index_m.clear(); }
 
-    index_type& index() { return index_m; }
-    const index_type& index() const { return index_m; }
+    auto index() -> index_type& { return index_m; }
+    [[nodiscard]] auto index() const -> const index_type& { return index_m; }
 
-    iterator find(const key_type& x) { return iterator(index_m.find(x)); }
-    const_iterator find(const key_type& x) const { return const_iterator(index_m.find(x)); }
-    size_type count(const key_type& x) const { return index_m.count(x); }
+    auto find(const key_type& x) -> iterator { return iterator(index_m.find(x)); }
+    [[nodiscard]] auto find(const key_type& x) const -> const_iterator {
+        return const_iterator(index_m.find(x));
+    }
+    [[nodiscard]] auto count(const key_type& x) const -> size_type { return index_m.count(x); }
 
-    iterator lower_bound(const key_type&) { return iterator(index_m.lower_bound()); }
-    const_iterator lower_bound(const key_type&) const {
+    auto lower_bound(const key_type&) -> iterator { return iterator(index_m.lower_bound()); }
+    [[nodiscard]] auto lower_bound(const key_type&) const -> const_iterator {
         return const_iterator(index_m.lower_bound());
     }
-    iterator upper_bound(const key_type&) { return iterator(index_m.upper_bound()); }
-    const_iterator upper_bound(const key_type&) const {
+    auto upper_bound(const key_type&) -> iterator { return iterator(index_m.upper_bound()); }
+    [[nodiscard]] auto upper_bound(const key_type&) const -> const_iterator {
         return const_iterator(index_m.upper_bound());
     }
 
-    std::pair<iterator, iterator> equal_range(const key_type& x) {
+    auto equal_range(const key_type& x) -> std::pair<iterator, iterator> {
         std::pair<typename index_type::iterator, typename index_type::iterator> result =
             index_m.equal_range(x);
         return std::make_pair(iterator(result.first), iterator(result.second));
     }
-    std::pair<const_iterator, const_iterator> equal_range(const key_type& x) const {
+    [[nodiscard]] auto equal_range(const key_type& x) const
+        -> std::pair<const_iterator, const_iterator> {
         std::pair<typename index_type::const_iterator, typename index_type::const_iterator> result =
             index_m.equal_range(x);
 
         return std::make_pair(const_iterator(result.first), const_iterator(result.second));
     }
 
-    key_function_type key_function() const { return index_m.key_function(); }
-    hasher hash_function() const { return index_m.hash_function(); }
-    key_equal key_eq() const { return index_m.key_eq(); }
+    [[nodiscard]] auto key_function() const -> key_function_type { return index_m.key_function(); }
+    [[nodiscard]] auto hash_function() const -> hasher { return index_m.hash_function(); }
+    [[nodiscard]] auto key_eq() const -> key_equal { return index_m.key_eq(); }
 
-    friend void swap(hash_index& x, hash_index& y) { swap(x.index_m, y.index_m); }
+    friend void swap(hash_index& x,
+                     hash_index& y) noexcept(std::is_nothrow_swappable_v<index_type>) {
+        using std::swap;
+        swap(x.index_m, y.index_m);
+    }
 
 private:
     index_type index_m;
@@ -666,24 +677,24 @@ template <typename Key,                                  // models Regular
           >
 class table_index {
 public:
-    typedef typename std::vector<T*> index_type;
-    typedef Transform transform_type;
+    using index_type = typename std::vector<T*>;
+    using transform_type = Transform;
 
-    typedef Key key_type;
-    typedef T value_type;
-    typedef Compare key_compare; // Revisit?
+    using key_type = Key;
+    using value_type = T;
+    using key_compare = Compare; // Revisit?
     //  typedef Allocator                               allocator_type;
-    typedef T& reference;
-    typedef const T& const_reference;
-    typedef typename index_type::size_type size_type;
-    typedef typename index_type::difference_type difference_type;
-    typedef T* pointer;
-    typedef const T* const_pointer;
+    using reference = T&;
+    using const_reference = const T&;
+    using size_type = typename index_type::size_type;
+    using difference_type = typename index_type::difference_type;
+    using pointer = T*;
+    using const_pointer = const T*;
 
-    typedef boost::indirect_iterator<typename index_type::iterator> iterator;
-    typedef boost::indirect_iterator<typename index_type::const_iterator> const_iterator;
-    typedef std::reverse_iterator<iterator> reverse_iterator;
-    typedef std::reverse_iterator<const_iterator> const_reverse_iterator;
+    using iterator = boost::indirect_iterator<typename index_type::iterator>;
+    using const_iterator = boost::indirect_iterator<typename index_type::const_iterator>;
+    using reverse_iterator = std::reverse_iterator<iterator>;
+    using const_reverse_iterator = std::reverse_iterator<const_iterator>;
 
     template <class TransformPrimitive>
     explicit table_index(TransformPrimitive transform, const key_compare& compare = key_compare()) :
@@ -704,46 +715,48 @@ public:
                 TransformPrimitive transform,
                 const key_compare& compare = key_compare()) :
         transform_m(transform), compare_m(compare) {
-        insert(begin(), first, last);
+        insert(begin(), std::move(first), std::move(last));
     }
 
     // allocator_type get_allocator() const;
-    size_type max_size() const;
+    [[nodiscard]] auto max_size() const -> size_type;
 
-    size_type size() const;
-    bool empty() const;
+    [[nodiscard]] auto size() const -> size_type;
+    [[nodiscard]] auto empty() const -> bool;
 
-    iterator begin();
-    const_iterator begin() const;
-    iterator end();
-    const_iterator end() const;
+    auto begin() -> iterator;
+    [[nodiscard]] auto begin() const -> const_iterator;
+    auto end() -> iterator;
+    [[nodiscard]] auto end() const -> const_iterator;
 
-    reverse_iterator rbegin();
-    const_reverse_iterator rbegin() const;
-    reverse_iterator rend();
-    const_reverse_iterator rend() const;
+    auto rbegin() -> reverse_iterator;
+    [[nodiscard]] auto rbegin() const -> const_reverse_iterator;
+    auto rend() -> reverse_iterator;
+    [[nodiscard]] auto rend() const -> const_reverse_iterator;
 
-    const_reference at(size_type n) const;
-    reference at(size_type n);
+    [[nodiscard]] auto at(size_type n) const -> const_reference;
+    auto at(size_type n) -> reference;
 
-    reference front();
-    const_reference front() const;
-    reference back();
-    const_reference back() const;
+    auto front() -> reference;
+    [[nodiscard]] auto front() const -> const_reference;
+    auto back() -> reference;
+    [[nodiscard]] auto back() const -> const_reference;
 
     void push_back(value_type&);
     void pop_back();
 
-    iterator insert(iterator, value_type&);
+    auto insert(iterator, value_type&) -> iterator;
     template <class InputIterator>
+    // Preserve by-value iterator deduction.
+    // NOLINTNEXTLINE(performance-unnecessary-value-param)
     void insert(iterator position, InputIterator first, InputIterator last);
 
-    iterator erase(iterator location);
-    iterator erase(iterator first, iterator last);
+    auto erase(iterator location) -> iterator;
+    auto erase(iterator first, iterator last) -> iterator;
     void clear();
 
-    index_type& index();
-    const index_type& index() const;
+    auto index() -> index_type&;
+    [[nodiscard]] auto index() const -> const index_type&;
 
     /*
         REVISIT (sparent) : If we wanted to allow sort() and unique() - and other algoriths to
@@ -757,24 +770,29 @@ public:
 
     void unique();
 
-    reference operator[](const key_type&);
-    const_reference operator[](const key_type&) const;
+    auto operator[](const key_type&) -> reference;
+    auto operator[](const key_type&) const -> const_reference;
 
-    iterator find(const key_type& x);
-    const_iterator find(const key_type& x) const;
-    size_type count(const key_type& x) const;
+    auto find(const key_type& x) -> iterator;
+    [[nodiscard]] auto find(const key_type& x) const -> const_iterator;
+    [[nodiscard]] auto count(const key_type& x) const -> size_type;
 
-    iterator lower_bound(const key_type& x);
-    const_iterator lower_bound(const key_type& x) const;
-    iterator upper_bound(const key_type& x);
-    const_iterator upper_bound(const key_type& x) const;
+    auto lower_bound(const key_type& x) -> iterator;
+    [[nodiscard]] auto lower_bound(const key_type& x) const -> const_iterator;
+    auto upper_bound(const key_type& x) -> iterator;
+    [[nodiscard]] auto upper_bound(const key_type& x) const -> const_iterator;
 
-    std::pair<iterator, iterator> equal_range(const key_type& x);
-    std::pair<const_iterator, const_iterator> equal_range(const key_type& x) const;
+    auto equal_range(const key_type& x) -> std::pair<iterator, iterator>;
+    [[nodiscard]] auto equal_range(const key_type& x) const
+        -> std::pair<const_iterator, const_iterator>;
 
-    transform_type transform() const { return transform_m; }
+    [[nodiscard]] auto transform() const -> transform_type { return transform_m; }
 
-    friend void swap(table_index& x, table_index& y) {
+    friend void swap(table_index& x,
+                     table_index& y) noexcept(std::is_nothrow_swappable_v<transform_type> &&
+                                              std::is_nothrow_swappable_v<Compare> &&
+                                              std::is_nothrow_swappable_v<decltype(x.index_m)>) {
+        using std::swap;
         swap(x.transform_m, y.transform_m);
         swap(x.compare_m, y.compare_m);
         swap(x.index_m, y.index_m);
@@ -783,12 +801,12 @@ public:
 private:
 #ifndef ADOBE_NO_DOCUMENTATION
     struct indirect_compare_t {
-        typedef bool result_type;
+        using result_type = bool;
 
         indirect_compare_t(transform_type& transform, const key_compare& compare) :
             transform_m(transform), compare_m(compare) {}
 
-        bool operator()(pointer x, pointer y) const {
+        auto operator()(pointer x, pointer y) const -> bool {
             return compare_m(transform_m(*x), transform_m(*y));
         }
 
@@ -814,94 +832,87 @@ table_index<Key, T, Compare, Transform>::table_index(const transform_type& trans
 /**************************************************************************************************/
 
 template <class Key, class T, class Compare, class Transform>
-inline typename table_index<Key, T, Compare, Transform>::iterator table_index<Key,
-                                                                              T,
-                                                                              Compare,
-                                                                              Transform>::begin() {
+inline auto table_index<Key, T, Compare, Transform>::begin() ->
+    typename table_index<Key, T, Compare, Transform>::iterator {
     return iterator(index_m.begin());
 }
 
 /**************************************************************************************************/
 
 template <class Key, class T, class Compare, class Transform>
-inline typename table_index<Key, T, Compare, Transform>::const_iterator
-    table_index<Key, T, Compare, Transform>::begin() const {
+inline auto table_index<Key, T, Compare, Transform>::begin() const ->
+    typename table_index<Key, T, Compare, Transform>::const_iterator {
     return const_iterator(index_m.begin());
 }
 
 /**************************************************************************************************/
 
 template <class Key, class T, class Compare, class Transform>
-inline typename table_index<Key, T, Compare, Transform>::iterator table_index<Key,
-                                                                              T,
-                                                                              Compare,
-                                                                              Transform>::end() {
+inline auto table_index<Key, T, Compare, Transform>::end() ->
+    typename table_index<Key, T, Compare, Transform>::iterator {
     return iterator(index_m.end());
 }
 
 /**************************************************************************************************/
 
 template <class Key, class T, class Compare, class Transform>
-inline typename table_index<Key, T, Compare, Transform>::const_iterator
-    table_index<Key, T, Compare, Transform>::end() const {
+inline auto table_index<Key, T, Compare, Transform>::end() const ->
+    typename table_index<Key, T, Compare, Transform>::const_iterator {
     return const_iterator(index_m.end());
 }
 
 /**************************************************************************************************/
 
 template <class Key, class T, class Compare, class Transform>
-inline typename table_index<Key, T, Compare, Transform>::reverse_iterator
-    table_index<Key, T, Compare, Transform>::rbegin() {
+inline auto table_index<Key, T, Compare, Transform>::rbegin() ->
+    typename table_index<Key, T, Compare, Transform>::reverse_iterator {
     return reverse_iterator(index_m.rbegin());
 }
 
 /**************************************************************************************************/
 
 template <class Key, class T, class Compare, class Transform>
-inline typename table_index<Key, T, Compare, Transform>::const_reverse_iterator
-    table_index<Key, T, Compare, Transform>::rbegin() const {
+inline auto table_index<Key, T, Compare, Transform>::rbegin() const ->
+    typename table_index<Key, T, Compare, Transform>::const_reverse_iterator {
     return const_reverse_iterator(index_m.rbegin());
 }
 
 /**************************************************************************************************/
 
 template <class Key, class T, class Compare, class Transform>
-inline typename table_index<Key, T, Compare, Transform>::reverse_iterator
-    table_index<Key, T, Compare, Transform>::rend() {
+inline auto table_index<Key, T, Compare, Transform>::rend() ->
+    typename table_index<Key, T, Compare, Transform>::reverse_iterator {
     return reverse_iterator(index_m.rend());
 }
 
 /**************************************************************************************************/
 
 template <class Key, class T, class Compare, class Transform>
-inline typename table_index<Key, T, Compare, Transform>::const_reverse_iterator
-    table_index<Key, T, Compare, Transform>::rend() const {
+inline auto table_index<Key, T, Compare, Transform>::rend() const ->
+    typename table_index<Key, T, Compare, Transform>::const_reverse_iterator {
     return reverse_iterator(index_m.rend());
 }
 
 /**************************************************************************************************/
 
 template <class Key, class T, class Compare, class Transform>
-inline typename table_index<Key, T, Compare, Transform>::size_type
-    table_index<Key, T, Compare, Transform>::max_size() const {
+inline auto table_index<Key, T, Compare, Transform>::max_size() const ->
+    typename table_index<Key, T, Compare, Transform>::size_type {
     return index_m.max_size();
 }
 
 /**************************************************************************************************/
 
 template <class Key, class T, class Compare, class Transform>
-inline typename table_index<Key, T, Compare, Transform>::size_type table_index<Key,
-                                                                               T,
-                                                                               Compare,
-                                                                               Transform>::size()
-    const {
+inline auto table_index<Key, T, Compare, Transform>::size() const ->
+    typename table_index<Key, T, Compare, Transform>::size_type {
     return index_m.size();
 }
 
 /**************************************************************************************************/
 
 template <class Key, class T, class Compare, class Transform>
-inline bool table_index<Key, T, Compare, Transform>::empty() const {
+inline auto table_index<Key, T, Compare, Transform>::empty() const -> bool {
     return index_m.empty();
 }
 
@@ -922,8 +933,8 @@ inline void table_index<Key, T, Compare, Transform>::pop_back() {
 /**************************************************************************************************/
 
 template <class Key, class T, class Compare, class Transform>
-inline typename table_index<Key, T, Compare, Transform>::iterator
-    table_index<Key, T, Compare, Transform>::insert(iterator position, value_type& x) {
+inline auto table_index<Key, T, Compare, Transform>::insert(iterator position, value_type& x) ->
+    typename table_index<Key, T, Compare, Transform>::iterator {
     return index_m.insert(position, &x);
 }
 
@@ -951,16 +962,16 @@ inline void table_index<Key, T, Compare, Transform>::insert(iterator position,
 /**************************************************************************************************/
 
 template <class Key, class T, class Compare, class Transform>
-inline typename table_index<Key, T, Compare, Transform>::iterator
-    table_index<Key, T, Compare, Transform>::erase(iterator position) {
+inline auto table_index<Key, T, Compare, Transform>::erase(iterator position) ->
+    typename table_index<Key, T, Compare, Transform>::iterator {
     return index_m.erase(position.base());
 }
 
 /**************************************************************************************************/
 
 template <class Key, class T, class Compare, class Transform>
-inline typename table_index<Key, T, Compare, Transform>::iterator
-    table_index<Key, T, Compare, Transform>::erase(iterator first, iterator last) {
+inline auto table_index<Key, T, Compare, Transform>::erase(iterator first, iterator last) ->
+    typename table_index<Key, T, Compare, Transform>::iterator {
     return index_m.erase(first.base(), last.base());
 }
 
@@ -991,24 +1002,24 @@ void table_index<Key, T, Compare, Transform>::unique() {
 /**************************************************************************************************/
 
 template <class Key, class T, class Compare, class Transform>
-inline typename table_index<Key, T, Compare, Transform>::reference
-    table_index<Key, T, Compare, Transform>::at(const size_type n) {
+inline auto table_index<Key, T, Compare, Transform>::at(const size_type n) ->
+    typename table_index<Key, T, Compare, Transform>::reference {
     return *index_m.at(n);
 }
 
 /**************************************************************************************************/
 
 template <class Key, class T, class Compare, class Transform>
-inline typename table_index<Key, T, Compare, Transform>::const_reference
-    table_index<Key, T, Compare, Transform>::at(const size_type n) const {
+inline auto table_index<Key, T, Compare, Transform>::at(const size_type n) const ->
+    typename table_index<Key, T, Compare, Transform>::const_reference {
     return *index_m.at(n);
 }
 
 /**************************************************************************************************/
 
 template <class Key, class T, class Compare, class Transform>
-inline typename table_index<Key, T, Compare, Transform>::reference
-    table_index<Key, T, Compare, Transform>::operator[](const key_type& key) {
+inline auto table_index<Key, T, Compare, Transform>::operator[](const key_type& key) ->
+    typename table_index<Key, T, Compare, Transform>::reference {
     iterator iter(find(key));
 
     if (iter == end()) throw std::range_error("Key not present in table.");
@@ -1019,8 +1030,8 @@ inline typename table_index<Key, T, Compare, Transform>::reference
 /**************************************************************************************************/
 
 template <class Key, class T, class Compare, class Transform>
-inline typename table_index<Key, T, Compare, Transform>::const_reference
-    table_index<Key, T, Compare, Transform>::operator[](const key_type& key) const {
+inline auto table_index<Key, T, Compare, Transform>::operator[](const key_type& key) const ->
+    typename table_index<Key, T, Compare, Transform>::const_reference {
     const_iterator iter(find(key));
 
     if (iter == end()) throw std::range_error("Key not present in table.");
@@ -1031,8 +1042,8 @@ inline typename table_index<Key, T, Compare, Transform>::const_reference
 /**************************************************************************************************/
 
 template <class Key, class T, class Compare, class Transform>
-inline typename table_index<Key, T, Compare, Transform>::iterator
-    table_index<Key, T, Compare, Transform>::find(const key_type& key) {
+inline auto table_index<Key, T, Compare, Transform>::find(const key_type& key) ->
+    typename table_index<Key, T, Compare, Transform>::iterator {
     typename index_type::iterator iter = lower_bound(key).base();
 
     if (iter != index_m.end() && transform_m(**iter) != key) iter = index_m.end();
@@ -1043,8 +1054,8 @@ inline typename table_index<Key, T, Compare, Transform>::iterator
 /**************************************************************************************************/
 
 template <class Key, class T, class Compare, class Transform>
-inline typename table_index<Key, T, Compare, Transform>::const_iterator
-    table_index<Key, T, Compare, Transform>::find(const key_type& key) const {
+inline auto table_index<Key, T, Compare, Transform>::find(const key_type& key) const ->
+    typename table_index<Key, T, Compare, Transform>::const_iterator {
     typename index_type::const_iterator iter = lower_bound(key).base();
 
     if (iter != index_m.end() && transform_m(**iter) != key) iter = index_m.end();
@@ -1055,8 +1066,8 @@ inline typename table_index<Key, T, Compare, Transform>::const_iterator
 /**************************************************************************************************/
 
 template <class Key, class T, class Compare, class Transform>
-inline typename table_index<Key, T, Compare, Transform>::size_type
-    table_index<Key, T, Compare, Transform>::count(const key_type& key) const {
+inline auto table_index<Key, T, Compare, Transform>::count(const key_type& key) const ->
+    typename table_index<Key, T, Compare, Transform>::size_type {
     return adobe::implementation::algorithm_ranges::count_if(
         boost::begin(index_m), boost::end(index_m), bound_predicate_t(key, transform_m, compare_m));
 }
@@ -1064,8 +1075,8 @@ inline typename table_index<Key, T, Compare, Transform>::size_type
 /**************************************************************************************************/
 
 template <class Key, class T, class Compare, class Transform>
-inline typename table_index<Key, T, Compare, Transform>::iterator
-    table_index<Key, T, Compare, Transform>::lower_bound(const key_type& key) {
+inline auto table_index<Key, T, Compare, Transform>::lower_bound(const key_type& key) ->
+    typename table_index<Key, T, Compare, Transform>::iterator {
     return adobe::implementation::algorithm_ranges::lower_bound(
         boost::begin(index_m), boost::end(index_m), key, compare_m,
         std::bind(transform_m, bind(indirect<value_type>(), std::placeholders::_1)));
@@ -1074,8 +1085,8 @@ inline typename table_index<Key, T, Compare, Transform>::iterator
 /**************************************************************************************************/
 
 template <class Key, class T, class Compare, class Transform>
-inline typename table_index<Key, T, Compare, Transform>::const_iterator
-    table_index<Key, T, Compare, Transform>::lower_bound(const key_type& key) const {
+inline auto table_index<Key, T, Compare, Transform>::lower_bound(const key_type& key) const ->
+    typename table_index<Key, T, Compare, Transform>::const_iterator {
     return adobe::implementation::algorithm_ranges::lower_bound(
         boost::begin(index_m), boost::end(index_m), key, compare_m,
         std::bind(transform_m, bind(indirect<value_type>(), std::placeholders::_1)));
@@ -1084,8 +1095,8 @@ inline typename table_index<Key, T, Compare, Transform>::const_iterator
 /**************************************************************************************************/
 
 template <class Key, class T, class Compare, class Transform>
-inline typename table_index<Key, T, Compare, Transform>::iterator
-    table_index<Key, T, Compare, Transform>::upper_bound(const key_type& key) {
+inline auto table_index<Key, T, Compare, Transform>::upper_bound(const key_type& key) ->
+    typename table_index<Key, T, Compare, Transform>::iterator {
     return adobe::implementation::algorithm_ranges::upper_bound(
         boost::begin(index_m), boost::end(index_m), key, compare_m,
         std::bind(transform_m, bind(indirect<value_type>(), std::placeholders::_1)));
@@ -1094,8 +1105,8 @@ inline typename table_index<Key, T, Compare, Transform>::iterator
 /**************************************************************************************************/
 
 template <class Key, class T, class Compare, class Transform>
-inline typename table_index<Key, T, Compare, Transform>::const_iterator
-    table_index<Key, T, Compare, Transform>::upper_bound(const key_type& key) const {
+inline auto table_index<Key, T, Compare, Transform>::upper_bound(const key_type& key) const ->
+    typename table_index<Key, T, Compare, Transform>::const_iterator {
     return adobe::implementation::algorithm_ranges::upper_bound(
         boost::begin(index_m), boost::end(index_m), key, compare_m,
         std::bind(transform_m, bind(indirect<value_type>(), std::placeholders::_1)));
@@ -1104,9 +1115,9 @@ inline typename table_index<Key, T, Compare, Transform>::const_iterator
 /**************************************************************************************************/
 
 template <class Key, class T, class Compare, class Transform>
-inline std::pair<typename table_index<Key, T, Compare, Transform>::iterator,
-                 typename table_index<Key, T, Compare, Transform>::iterator>
-    table_index<Key, T, Compare, Transform>::equal_range(const key_type& key) {
+inline auto table_index<Key, T, Compare, Transform>::equal_range(const key_type& key)
+    -> std::pair<typename table_index<Key, T, Compare, Transform>::iterator,
+                 typename table_index<Key, T, Compare, Transform>::iterator> {
     return adobe::implementation::algorithm_ranges::equal_range(
         boost::begin(index_m), boost::end(index_m), key, compare_m,
         std::bind(transform_m, bind(indirect<value_type>(), std::placeholders::_1)));
@@ -1115,9 +1126,9 @@ inline std::pair<typename table_index<Key, T, Compare, Transform>::iterator,
 /**************************************************************************************************/
 
 template <class Key, class T, class Compare, class Transform>
-inline std::pair<typename table_index<Key, T, Compare, Transform>::const_iterator,
-                 typename table_index<Key, T, Compare, Transform>::const_iterator>
-    table_index<Key, T, Compare, Transform>::equal_range(const key_type& key) const {
+inline auto table_index<Key, T, Compare, Transform>::equal_range(const key_type& key) const
+    -> std::pair<typename table_index<Key, T, Compare, Transform>::const_iterator,
+                 typename table_index<Key, T, Compare, Transform>::const_iterator> {
     return adobe::implementation::algorithm_ranges::equal_range(
         boost::begin(index_m), boost::end(index_m), key, compare_m,
         std::bind(transform_m, bind(indirect<value_type>(), std::placeholders::_1)));
@@ -1126,16 +1137,16 @@ inline std::pair<typename table_index<Key, T, Compare, Transform>::const_iterato
 /**************************************************************************************************/
 
 template <class Key, class T, class Compare, class Transform>
-inline typename table_index<Key, T, Compare, Transform>::index_type&
-    table_index<Key, T, Compare, Transform>::index() {
+inline auto table_index<Key, T, Compare, Transform>::index() ->
+    typename table_index<Key, T, Compare, Transform>::index_type& {
     return index_m;
 }
 
 /**************************************************************************************************/
 
 template <class Key, class T, class Compare, class Transform>
-inline const typename table_index<Key, T, Compare, Transform>::index_type&
-    table_index<Key, T, Compare, Transform>::index() const {
+inline auto table_index<Key, T, Compare, Transform>::index() const -> const
+    typename table_index<Key, T, Compare, Transform>::index_type& {
     return index_m;
 }
 

@@ -28,7 +28,7 @@ namespace adobe {
 
 /**************************************************************************************************/
 
-inline std::string make_string(const char* a, const char* b) {
+inline auto make_string(const char* a, const char* b) -> std::string {
     std::string result;
     result.reserve(std::strlen(a) + std::strlen(b));
     result += a;
@@ -38,7 +38,7 @@ inline std::string make_string(const char* a, const char* b) {
 
 /**************************************************************************************************/
 
-inline std::string make_string(const char* a, const char* b, const char* c) {
+inline auto make_string(const char* a, const char* b, const char* c) -> std::string {
     std::string result;
     result.reserve(std::strlen(a) + std::strlen(b) + std::strlen(b));
     result += a;
@@ -51,7 +51,7 @@ inline std::string make_string(const char* a, const char* b, const char* c) {
 
 //!\ingroup misc_functional
 struct str_less_t {
-    bool operator()(const char* x, const char* y) const { 
+    auto operator()(const char* x, const char* y) const -> bool {
         while (*x && *x == *y) {
             ++x;
             ++y;
@@ -62,7 +62,7 @@ struct str_less_t {
 
 //!\ingroup misc_functional
 struct str_equal_to_t {
-    bool operator()(const char* x, const char* y) const {
+    auto operator()(const char* x, const char* y) const -> bool {
         while (*x && *x == *y) {
             ++x;
             ++y;
@@ -71,13 +71,11 @@ struct str_equal_to_t {
     }
 };
 
-
 /**************************************************************************************************/
 
 } // namespace adobe
 
 /**************************************************************************************************/
-
 
 #endif
 

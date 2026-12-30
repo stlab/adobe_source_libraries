@@ -49,7 +49,7 @@ struct do_nothing_callback_t {
 /**************************************************************************************************/
 
 struct select_right_heuristic_t {
-    inline toroid_header_t* operator()(byte_toroid_t& toroid) const {
+    inline auto operator()(byte_toroid_t& toroid) const -> toroid_header_t* {
         return toroid.right_of(&toroid.header_m);
     }
 };
@@ -57,7 +57,7 @@ struct select_right_heuristic_t {
 /**************************************************************************************************/
 
 struct select_most_constrained_heuristic_t {
-    inline toroid_header_t* operator()(byte_toroid_t& toroid) const {
+    inline auto operator()(byte_toroid_t& toroid) const -> toroid_header_t* {
         toroid_header_t* c(toroid.right_of(&toroid.header_m));
         std::size_t sz(c->size_m);
 
@@ -68,8 +68,7 @@ struct select_most_constrained_heuristic_t {
                 sz = p->size_m;
             }
 
-            if (sz == 1)
-                break;
+            if (sz == 1) break;
         }
 
         return c;
@@ -89,11 +88,11 @@ struct select_most_constrained_heuristic_t {
 class dancing_links_t : boost::noncopyable {
 public:
 #ifndef ADOBE_NO_DOCUMENTATION
-    dancing_links_t(std::size_t row_count, std::size_t column_count)
-        : toroid_m(row_count, column_count), output_m(column_count, 0), solutions_m(0)
+    dancing_links_t(std::size_t row_count, std::size_t column_count) :
+        toroid_m(row_count, column_count), output_m(column_count, 0)
 #if ADOBE_DLX_VERBOSE
-          ,
-          tab_count_m(0)
+        ,
+        tab_count_m(0)
 #endif
     {
     }
@@ -106,8 +105,9 @@ public:
     inline void set_secondary_column(std::size_t col) { toroid_m.set_secondary_column(col); }
 
     template <typename ResultCallback, typename SearchHeuristic>
-    inline std::size_t search(std::size_t max_solutions, ResultCallback callback,
-                              SearchHeuristic heuristic) {
+    inline auto search(std::size_t max_solutions,
+                       ResultCallback callback,
+                       SearchHeuristic heuristic) -> std::size_t {
         max_solutions_m = max_solutions;
 
         toroid_m.finalize();
@@ -117,13 +117,14 @@ public:
         return solutions_m;
     }
 
-    inline std::size_t search(std::size_t max_solutions) {
+    inline auto search(std::size_t max_solutions) -> std::size_t {
         return search(max_solutions, implementation::do_nothing_callback_t(),
                       implementation::select_most_constrained_heuristic_t());
     }
 
 #if ADOBE_STD_SERIALIZATION
-    friend std::ostream& operator<<(std::ostream& s, const dancing_links_t& dancing_links_t) {
+    friend auto operator<<(std::ostream& s, const dancing_links_t& dancing_links_t)
+        -> std::ostream& {
         return s << dancing_links_t.toroid_m;
     }
 #endif
@@ -188,8 +189,7 @@ private:
 
             do_search(next_k, callback, heuristic);
 
-            if (solutions_m >= max_solutions_m)
-                return;
+            if (solutions_m >= max_solutions_m) return;
 
             r = output_m[k];
 
@@ -229,7 +229,7 @@ private:
 
     byte_toroid_t toroid_m;
     std::vector<toroid_node_t*> output_m;
-    std::size_t solutions_m;
+    std::size_t solutions_m{0};
     std::size_t max_solutions_m;
 #if ADOBE_DLX_VERBOSE
     std::size_t tab_count_m;

@@ -10,7 +10,7 @@
 #include <doctest/doctest.h>
 
 struct test_t {
-    bool before(const test_t&) const { return false; }
+    [[nodiscard]] auto before(const test_t&) const -> bool { return false; }
 };
 
 TEST_CASE("clamp_test") {

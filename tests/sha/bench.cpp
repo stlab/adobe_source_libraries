@@ -9,6 +9,7 @@
 // stdc++
 #include <algorithm>
 #include <cstddef>
+#include <cstdio>
 #include <exception>
 #include <iostream>
 #include <string>
@@ -48,7 +49,6 @@
 #include <boost/crypto/sha2.hpp>
 #endif
 
-
 #if USING_OPENSSL || ADOBE_PLATFORM_MAC || USING_BOOSTCRYPTO
 #include <cstdint>
 #include <ios>
@@ -62,8 +62,8 @@ namespace {
 /**************************************************************************************************/
 
 template <typename DigestType>
-std::string digest_binary(const DigestType& digest) {
-    enum { num_bytes = sizeof(typename DigestType::value_type) };
+auto digest_binary(const DigestType& digest) -> std::string {
+    constexpr auto num_bytes = sizeof(typename DigestType::value_type);
 
     std::string digest_str;
 
@@ -71,9 +71,9 @@ std::string digest_binary(const DigestType& digest) {
 
     for (auto& curdigest : digest) {
         for (int i(num_bytes - 1); i >= 0; --i) {
-            std::size_t shift_amt(8 * i);
+            std::size_t shift_amt(8U * static_cast<std::size_t>(i));
 
-            digest_str += char((curdigest >> shift_amt) & 0xff);
+            digest_str += static_cast<char>((curdigest >> shift_amt) & 0xffU);
         }
     }
 
@@ -83,8 +83,8 @@ std::string digest_binary(const DigestType& digest) {
 /**************************************************************************************************/
 
 template <typename Hash>
-std::vector<std::string> bench(const std::vector<std::string>& corpus, const char* timer_header,
-                               Hash hash) {
+auto bench(const std::vector<std::string>& corpus, const char* timer_header, Hash hash)
+    -> std::vector<std::string> {
     std::vector<std::string> result;
 
     result.reserve(corpus.size());
@@ -92,7 +92,7 @@ std::vector<std::string> bench(const std::vector<std::string>& corpus, const cha
     adobe::timer_t timer;
 
     std::for_each(corpus.begin(), corpus.end(),
-                  [&](const std::string& element) { result.emplace_back(hash(element)); });
+                  [&](const std::string& element) -> auto { result.emplace_back(hash(element)); });
 
     timer.report(timer_header);
 
@@ -104,39 +104,39 @@ std::vector<std::string> bench(const std::vector<std::string>& corpus, const cha
 /**************************************************************************************************/
 
 template <typename Hash>
-std::vector<std::string> asl_bench(const std::vector<std::string>& corpus) {
-    return bench(corpus, "    adobe", [&](const std::string& element) {
+auto asl_bench(const std::vector<std::string>& corpus) -> std::vector<std::string> {
+    return bench(corpus, "    adobe", [&](const std::string& element) -> auto {
         return digest_binary(Hash::digest(element.begin(), element.end()));
     });
 }
 
 /**************************************************************************************************/
 
-inline std::vector<std::string> asl_bench_1(const std::vector<std::string>& corpus) {
+inline auto asl_bench_1(const std::vector<std::string>& corpus) -> std::vector<std::string> {
     return asl_bench<adobe::sha1_t>(corpus);
 }
 
 /**************************************************************************************************/
 
-inline std::vector<std::string> asl_bench_224(const std::vector<std::string>& corpus) {
+inline auto asl_bench_224(const std::vector<std::string>& corpus) -> std::vector<std::string> {
     return asl_bench<adobe::sha224_t>(corpus);
 }
 
 /**************************************************************************************************/
 
-inline std::vector<std::string> asl_bench_256(const std::vector<std::string>& corpus) {
+inline auto asl_bench_256(const std::vector<std::string>& corpus) -> std::vector<std::string> {
     return asl_bench<adobe::sha256_t>(corpus);
 }
 
 /**************************************************************************************************/
 
-inline std::vector<std::string> asl_bench_384(const std::vector<std::string>& corpus) {
+inline auto asl_bench_384(const std::vector<std::string>& corpus) -> std::vector<std::string> {
     return asl_bench<adobe::sha384_t>(corpus);
 }
 
 /**************************************************************************************************/
 
-inline std::vector<std::string> asl_bench_512(const std::vector<std::string>& corpus) {
+inline auto asl_bench_512(const std::vector<std::string>& corpus) -> std::vector<std::string> {
     return asl_bench<adobe::sha512_t>(corpus);
 }
 
@@ -367,12 +367,10 @@ void print_binary_message(const std::string& str, std::size_t unit_size = 0) {
 }
 
 void validate(const std::vector<std::string>& x, const std::vector<std::string>& y) {
-    if (x.size() != y.size())
-        throw std::runtime_error("Hash vector size mismatch");
+    if (x.size() != y.size()) throw std::runtime_error("Hash vector size mismatch");
 
     for (std::size_t i(0); i < x.size(); ++i) {
-        if (x[i] == y[i])
-            continue;
+        if (x[i] == y[i]) continue;
 
         std::cout << "    x: ";
         print_binary_message(x[i]);
@@ -396,7 +394,7 @@ void validate(const std::vector<std::string>& x, const std::vector<std::string>&
 
 /**************************************************************************************************/
 
-int main() try {
+auto main() -> int try {
     const std::size_t factor(1000000);
     std::size_t n1(1);
     std::size_t n2(1);
@@ -485,11 +483,11 @@ int main() try {
 
     return 0;
 } catch (const std::exception& error) {
-    std::cerr << "Error: " << error.what() << '\n';
+    (void)std::fprintf(stderr, "Error: %s\n", error.what());
 
     return 1;
 } catch (...) {
-    std::cerr << "Error: unknown\n";
+    (void)std::fputs("Error: unknown\n", stderr);
 
     return 1;
 }

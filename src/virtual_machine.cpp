@@ -5,14 +5,18 @@
 */
 /**************************************************************************************************/
 
-#include <adobe/implementation/algorithm_ranges.hpp>
+#include <adobe/array_fwd.hpp>
 #include <algorithm>
-#include <boost/range/begin.hpp>
-#include <boost/range/end.hpp>
+#include <cstddef>
+#include <cstdint>
 #include <functional>
+#include <iterator>
 #include <map>
 #include <mutex>
+#include <stdexcept>
+#include <string>
 #include <typeinfo>
+#include <utility>
 #include <vector>
 
 #include <adobe/any_regular.hpp>
@@ -46,21 +50,23 @@ struct static_table_traits<const std::type_info*, ValueType> {
     using value_type = ValueType;
     using entry_type = std::pair<key_type, value_type>;
 
-    result_type operator()(const entry_type& x, const entry_type& y) const {
+    auto operator()(const entry_type& x, const entry_type& y) const -> result_type {
         return (*this)(x, y.first);
     }
 
     // revisit: MM. For debugging purposes, VC 8 requires the definition of
     // this (unnecessary overload) in debug versions.
-    result_type operator()(const key_type& x, const entry_type& y) const {
+    auto operator()(const key_type& x, const entry_type& y) const -> result_type {
         return !(operator()(y, x)) && !equal(x, y.first);
     }
 
-    result_type operator()(const entry_type& x, const key_type& y) const {
+    auto operator()(const entry_type& x, const key_type& y) const -> result_type {
         return x.first->before(*y) != 0;
     }
 
-    result_type equal(const key_type& x, const key_type& y) const { return *x == *y; }
+    [[nodiscard]] auto equal(const key_type& x, const key_type& y) const -> result_type {
+        return *x == *y;
+    }
 };
 
 /**************************************************************************************************/
@@ -96,15 +102,15 @@ struct make {
     using result_type = Result;
 
     template <typename T>
-    Result operator()(const T& x) {
+    auto operator()(const T& x) -> Result {
         return Result(x);
     }
 };
 
 /**************************************************************************************************/
 
-name_t known_type_name(const std::type_info& type) {
-    static type_table_t type_table = [] {
+auto known_type_name(const std::type_info& type) -> name_t {
+    static type_table_t type_table = []() -> type_table_t {
         type_table_t result = {
             {type_table_t::entry_type(&typeid(double), "number"_name),
              type_table_t::entry_type(&typeid(bool), "boolean"_name),
@@ -123,7 +129,7 @@ name_t known_type_name(const std::type_info& type) {
     return result;
 }
 
-adobe::name_t type_name(const adobe::any_regular_t& val) {
+auto type_name(const adobe::any_regular_t& val) -> adobe::name_t {
     if (name_t result = known_type_name(val.type_info()); result) return result;
     return name_t{val.type_info().name()};
 }
@@ -134,76 +140,71 @@ adobe::name_t type_name(const adobe::any_regular_t& val) {
 
 /**************************************************************************************************/
 
-adobe::any_regular_t xml_escape_function(const adobe::any_regular_t& arg) {
+auto xml_escape_function(const adobe::any_regular_t& arg) -> adobe::any_regular_t {
     const auto& parameters{cast<adobe::array_t>(arg)};
     if (parameters.size() != 1 || parameters[0].type_info() != typeid(string))
         throw std::runtime_error("xml_escape: parameter error");
 
-    return adobe::any_regular_t(adobe::entity_escape(cast<string>(parameters[0])));
+    return {adobe::entity_escape(cast<string>(parameters[0]))};
 }
 
 /**************************************************************************************************/
 
-adobe::any_regular_t xml_unescape_function(const adobe::any_regular_t& arg) {
+auto xml_unescape_function(const adobe::any_regular_t& arg) -> adobe::any_regular_t {
     const auto& parameters{cast<adobe::array_t>(arg)};
     if (parameters.size() != 1 || parameters[0].type_info() != typeid(string))
         throw std::runtime_error("xml_unescape: parameter error");
 
-    return adobe::any_regular_t(adobe::entity_unescape(cast<string>(parameters[0])));
+    return {adobe::entity_unescape(cast<string>(parameters[0]))};
 }
 
 /**************************************************************************************************/
 
-adobe::any_regular_t localize_function(const adobe::any_regular_t& arg) {
+auto localize_function(const adobe::any_regular_t& arg) -> adobe::any_regular_t {
     const auto& parameters{cast<adobe::array_t>(arg)};
     if (parameters.size() != 1) throw std::runtime_error("localize: parameter error");
 
-    return adobe::any_regular_t(
-        adobe::localization_ready() ?
-            adobe::localization_invoke(cast<std::string>(parameters.front())) :
-            cast<std::string>(parameters.front()));
+    return {adobe::localization_ready() ?
+                adobe::localization_invoke(cast<std::string>(parameters.front())) :
+                cast<std::string>(parameters.front())};
 }
 
 /**************************************************************************************************/
 
-adobe::any_regular_t round_function(const adobe::any_regular_t& arg) {
+auto round_function(const adobe::any_regular_t& arg) -> adobe::any_regular_t {
     const auto& parameters{cast<adobe::array_t>(arg)};
     if (parameters.size() == 0) throw std::runtime_error("round: parameter error");
 
-    return adobe::any_regular_t(adobe::round(cast<double>(parameters.front())));
+    return {adobe::round(cast<double>(parameters.front()))};
 }
 
 /**************************************************************************************************/
 
-adobe::any_regular_t min_function(const adobe::any_regular_t& arg) {
+auto min_function(const adobe::any_regular_t& arg) -> adobe::any_regular_t {
     const auto& parameters{cast<adobe::array_t>(arg)};
     if (parameters.size() == 0) throw std::runtime_error("min: parameter error");
 
-    return *adobe::implementation::algorithm_ranges::min_element(
-        boost::begin(parameters), boost::end(parameters),
-        std::bind(std::less<double>(), std::bind(adobe::any_regular_t::transform<double>(), _1),
-                  std::bind(adobe::any_regular_t::transform<double>(), _2)));
+    return *std::ranges::min_element(parameters, std::less<>{},
+                                     adobe::any_regular_t::transform<double>());
 }
 
 /**************************************************************************************************/
 
-adobe::any_regular_t max_function(const adobe::any_regular_t& arg) {
+auto max_function(const adobe::any_regular_t& arg) -> adobe::any_regular_t {
     const auto& parameters{cast<adobe::array_t>(arg)};
     if (parameters.size() == 0) throw std::runtime_error("max: parameter error");
 
-    return *adobe::implementation::algorithm_ranges::max_element(
-        boost::begin(parameters), boost::end(parameters),
-        std::bind(std::less<double>(), std::bind(adobe::any_regular_t::transform<double>(), _1),
-                  std::bind(adobe::any_regular_t::transform<double>(), _2)));
+    return *std::ranges::max_element(parameters, std::less<>{},
+                                     adobe::any_regular_t::transform<double>());
 }
 
 /**************************************************************************************************/
 
-adobe::any_regular_t typeof_function(const adobe::any_regular_t& arg) {
+auto typeof_function(const adobe::any_regular_t& arg) -> adobe::any_regular_t {
     const auto& parameters{cast<adobe::array_t>(arg)};
     if (parameters.size() == 0) throw std::runtime_error("typeof: parameter error");
 
-    return adobe::any_regular_t(type_name(parameters.front()));
+    return {type_name(parameters.front())};
 }
 
 /**************************************************************************************************/
@@ -212,7 +213,7 @@ adobe::any_regular_t typeof_function(const adobe::any_regular_t& arg) {
 
 /**************************************************************************************************/
 
-adobe::any_regular_t scale_function(const adobe::any_regular_t& arg) {
+auto scale_function(const adobe::any_regular_t& arg) -> adobe::any_regular_t {
     const auto& parameters{cast<adobe::dictionary_t>(arg)};
     double m(1.0);
     double x(0.0);
@@ -222,7 +223,7 @@ adobe::any_regular_t scale_function(const adobe::any_regular_t& arg) {
     get_value(parameters, "x"_name, x);
     get_value(parameters, "b"_name, b);
 
-    return adobe::any_regular_t(m * x + b);
+    return {m * x + b};
 }
 
 /**************************************************************************************************/
@@ -243,7 +244,7 @@ adobe::any_regular_t scale_function(const adobe::any_regular_t& arg) {
 /**************************************************************************************************/
 
 struct bitwise_and_t {
-    inline std::uint32_t operator()(std::uint32_t x, std::uint32_t y) const {
+    inline auto operator()(std::uint32_t x, std::uint32_t y) const -> std::uint32_t {
         return x & y;
     } // namespace
 };
@@ -251,31 +252,39 @@ struct bitwise_and_t {
 /**************************************************************************************************/
 
 struct bitwise_xor_t {
-    inline std::uint32_t operator()(std::uint32_t x, std::uint32_t y) const { return x ^ y; }
+    inline auto operator()(std::uint32_t x, std::uint32_t y) const -> std::uint32_t {
+        return x ^ y;
+    }
 };
 
 /**************************************************************************************************/
 
 struct bitwise_or_t {
-    inline std::uint32_t operator()(std::uint32_t x, std::uint32_t y) const { return x | y; }
+    inline auto operator()(std::uint32_t x, std::uint32_t y) const -> std::uint32_t {
+        return x | y;
+    }
 };
 
 /**************************************************************************************************/
 
 struct bitwise_rshift_t {
-    inline std::uint32_t operator()(std::uint32_t x, std::uint32_t y) const { return x >> y; }
+    inline auto operator()(std::uint32_t x, std::uint32_t y) const -> std::uint32_t {
+        return x >> y;
+    }
 };
 
 /**************************************************************************************************/
 
 struct bitwise_lshift_t {
-    inline std::uint32_t operator()(std::uint32_t x, std::uint32_t y) const { return x << y; }
+    inline auto operator()(std::uint32_t x, std::uint32_t y) const -> std::uint32_t {
+        return x << y;
+    }
 };
 
 /**************************************************************************************************/
 
 struct bitwise_negate_t {
-    inline std::uint32_t operator()(std::uint32_t x) const { return ~x; }
+    inline auto operator()(std::uint32_t x) const -> std::uint32_t { return ~x; }
 };
 
 /**************************************************************************************************/
@@ -288,7 +297,7 @@ namespace adobe {
 
 /**************************************************************************************************/
 
-const char* type_name(const std::type_info& type) {
+auto type_name(const std::type_info& type) -> const char* {
     if (name_t result = known_type_name(type); result) return result.c_str();
     return type.name();
 }
@@ -303,8 +312,8 @@ public:
 
     void evaluate(const array_t& expression);
 
-    const any_regular_t& back() const;
-    any_regular_t& back();
+    [[nodiscard]] auto back() const -> const any_regular_t&;
+    auto back() -> any_regular_t&;
     void pop_back();
 
     template <class T>
@@ -332,7 +341,7 @@ public:
 private:
     stack_type value_stack_m;
 
-    static operator_t find_operator(adobe::name_t oper);
+    static auto find_operator(adobe::name_t oper) -> operator_t;
 
 public:
     // logical and operator function functions
@@ -349,7 +358,7 @@ public:
     template <typename BitwiseOp>
     void bitwise_binary_operator();
 
-    bool operator_override(adobe::name_t name);
+    auto operator_override(adobe::name_t name) -> bool;
 
     void logical_operator(bool do_and);
     void logical_and_operator();
@@ -492,13 +501,13 @@ void virtual_machine_t::implementation_t::evaluate(const array_t& expression) {
 
 /**************************************************************************************************/
 
-const any_regular_t& virtual_machine_t::implementation_t::back() const {
+auto virtual_machine_t::implementation_t::back() const -> const any_regular_t& {
     return value_stack_m.back();
 }
 
 /**************************************************************************************************/
 
-any_regular_t& virtual_machine_t::implementation_t::back() { return value_stack_m.back(); }
+auto virtual_machine_t::implementation_t::back() -> any_regular_t& { return value_stack_m.back(); }
 
 /**************************************************************************************************/
 
@@ -506,7 +515,7 @@ void virtual_machine_t::implementation_t::pop_back() { value_stack_m.pop_back();
 
 /**************************************************************************************************/
 
-operator_t virtual_machine_t::implementation_t::find_operator(adobe::name_t oper) {
+auto virtual_machine_t::implementation_t::find_operator(adobe::name_t oper) -> operator_t {
     virtual_machine_init();
 
     return (*operator_table_g)(oper);
@@ -523,7 +532,7 @@ void virtual_machine_t::implementation_t::binary_operator() {
     using operand_t = OperandType;
     using operator_class = Operator<operand_t>;
 
-    stack_type::iterator iter(value_stack_m.end());
+    auto iter(value_stack_m.end());
 
     adobe::any_regular_t& operand1 = *(iter - 2);
     adobe::any_regular_t& operand2 = *(iter - 1);
@@ -535,12 +544,12 @@ void virtual_machine_t::implementation_t::binary_operator() {
 
 /**************************************************************************************************/
 
-bool virtual_machine_t::implementation_t::operator_override(adobe::name_t name) {
-    binary_op_override_map_t::iterator binary_op_found(binary_op_override_map_m.find(name));
+auto virtual_machine_t::implementation_t::operator_override(adobe::name_t name) -> bool {
+    auto binary_op_found(binary_op_override_map_m.find(name));
     bool overridden(false);
 
     if (binary_op_found != binary_op_override_map_m.end()) {
-        stack_type::iterator iter(value_stack_m.end());
+        auto iter(value_stack_m.end());
 
         adobe::any_regular_t& operand1 = *(iter - 2);
         adobe::any_regular_t& operand2 = *(iter - 1);
@@ -562,7 +571,7 @@ void virtual_machine_t::implementation_t::unary_operator() {
     using operand_t = OperandType;
     using operator_class = Operator<operand_t>;
 
-    stack_type::iterator iter(value_stack_m.end());
+    auto iter(value_stack_m.end());
 
     adobe::any_regular_t& operand1 = *(iter - 1);
 
@@ -572,7 +581,7 @@ void virtual_machine_t::implementation_t::unary_operator() {
 /**************************************************************************************************/
 
 void virtual_machine_t::implementation_t::logical_operator(bool do_and) {
-    array_t operand_exp(pop_as<array_t>());
+    auto operand_exp(pop_as<array_t>());
     bool operand1 = cast<bool>(back());
 
     if (operand1 == do_and) {
@@ -593,7 +602,7 @@ void virtual_machine_t::implementation_t::logical_or_operator() { logical_operat
 /**************************************************************************************************/
 
 void virtual_machine_t::implementation_t::index_operator() {
-    stack_type::iterator iter(value_stack_m.end());
+    auto iter(value_stack_m.end());
 
     any_regular_t& operand1(*(iter - 2));
     any_regular_t& operand2(*(iter - 1));
@@ -661,7 +670,7 @@ void virtual_machine_t::implementation_t::array_operator() {
     move(value_stack_m.end() - count, value_stack_m.end(), back_inserter(result));
 
     value_stack_m.resize(value_stack_m.size() - count);
-    value_stack_m.push_back(std::move(result));
+    value_stack_m.emplace_back(std::move(result));
 }
 
 /**************************************************************************************************/
@@ -681,7 +690,7 @@ void virtual_machine_t::implementation_t::dictionary_operator() {
     }
 
     value_stack_m.resize(value_stack_m.size() - count);
-    value_stack_m.push_back(std::move(result));
+    value_stack_m.emplace_back(std::move(result));
 }
 
 /**************************************************************************************************/
@@ -751,7 +760,8 @@ virtual_machine_t::virtual_machine_t() : object_m(new implementation_t) {}
 virtual_machine_t::virtual_machine_t(const virtual_machine_t& rhs) :
     object_m(new implementation_t(*rhs.object_m)) {}
 
-virtual_machine_t& virtual_machine_t::operator=(const virtual_machine_t& rhs) {
+auto virtual_machine_t::operator=(const virtual_machine_t& rhs) -> virtual_machine_t& {
+    if (this == &rhs) return *this;
     *object_m = *(rhs.object_m);
 
     return *this;
@@ -804,11 +814,11 @@ void virtual_machine_t::evaluate(const expression_t& expression) { object_m->eva
 
 /**************************************************************************************************/
 
-const any_regular_t& virtual_machine_t::back() const { return object_m->back(); }
+auto virtual_machine_t::back() const -> const any_regular_t& { return object_m->back(); }
 
 /**************************************************************************************************/
 
-any_regular_t& virtual_machine_t::back() { return object_m->back(); }
+auto virtual_machine_t::back() -> any_regular_t& { return object_m->back(); }
 
 /**************************************************************************************************/
 

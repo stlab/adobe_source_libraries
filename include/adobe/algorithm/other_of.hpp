@@ -37,7 +37,7 @@ template <typename T, // T models EqualityComparable
           typename P, // P models pair<T, T>
           typename BinaryPredicate>
 [[deprecated("Use stlab::other_of")]]
-inline const T& other_of(const P& pair, const T& x, BinaryPredicate pred) {
+inline auto other_of(const P& pair, const T& x, BinaryPredicate pred) -> const T& {
     return stlab::other_of(pair, x, pred);
 }
 
@@ -50,7 +50,7 @@ template <typename T, // T models EqualityComparable
           typename P>
 // P models pair<T, T>
 [[deprecated("Use stlab::other_of")]]
-inline const T& other_of(const P& pair, const T& x) {
+inline auto other_of(const P& pair, const T& x) -> const T& {
     return stlab::other_of(pair, x, std::equal_to<T>());
 }
 

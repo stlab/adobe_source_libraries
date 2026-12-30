@@ -21,6 +21,7 @@
 
 #include <adobe/implementation/algorithm_ranges.hpp>
 #include <stlab/algorithm/copy.hpp>
+#include <utility>
 
 namespace adobe {
 
@@ -43,7 +44,7 @@ namespace adobe {
 */
 template <class InputRange, class OutputIterator>
 [[deprecated("Use std::ranges::copy; adapt its result to the old return type if needed.")]]
-inline OutputIterator copy(const InputRange& range, OutputIterator result) {
+inline auto copy(const InputRange& range, OutputIterator result) -> OutputIterator {
     return adobe::implementation::algorithm_ranges::copy(boost::begin(range), boost::end(range),
                                                          result);
 }
@@ -55,8 +56,8 @@ inline OutputIterator copy(const InputRange& range, OutputIterator result) {
 */
 template <class BidirectionalRange1, class BidirectionalIterator2>
 [[deprecated("Use std::ranges::copy_backward; adapt its result to the old return type if needed.")]]
-inline BidirectionalIterator2 copy_backward(BidirectionalRange1& range1,
-                                            BidirectionalIterator2 result) {
+inline auto copy_backward(BidirectionalRange1& range1, BidirectionalIterator2 result)
+    -> BidirectionalIterator2 {
     return adobe::implementation::algorithm_ranges::copy_backward(boost::begin(range1),
                                                                   boost::end(range1), result);
 }
@@ -68,8 +69,8 @@ inline BidirectionalIterator2 copy_backward(BidirectionalRange1& range1,
 */
 template <class BidirectionalRange1, class BidirectionalIterator2>
 [[deprecated("Use std::ranges::copy_backward; adapt its result to the old return type if needed.")]]
-inline BidirectionalIterator2 copy_backward(const BidirectionalRange1& range1,
-                                            BidirectionalIterator2 result) {
+inline auto copy_backward(const BidirectionalRange1& range1, BidirectionalIterator2 result)
+    -> BidirectionalIterator2 {
     return adobe::implementation::algorithm_ranges::copy_backward(boost::begin(range1),
                                                                   boost::end(range1), result);
 }
@@ -84,10 +85,8 @@ namespace implementation {
     \brief taken from SGI STL.
 */
 template <class InputIter, class Size, class OutputIter>
-std::pair<InputIter, OutputIter> copy_n(InputIter first,
-                                        Size count,
-                                        OutputIter result,
-                                        std::input_iterator_tag) {
+auto copy_n(InputIter first, Size count, OutputIter result, std::input_iterator_tag)
+    -> std::pair<InputIter, OutputIter> {
     return adobe::implementation::algorithm_ranges::copy_n(first, count, result);
 }
 
@@ -97,10 +96,8 @@ std::pair<InputIter, OutputIter> copy_n(InputIter first,
     \brief copy implementation
 */
 template <class RAIter, class Size, class OutputIter>
-inline std::pair<RAIter, OutputIter> copy_n(RAIter first,
-                                            Size count,
-                                            OutputIter result,
-                                            std::random_access_iterator_tag) {
+inline auto copy_n(RAIter first, Size count, OutputIter result, std::random_access_iterator_tag)
+    -> std::pair<RAIter, OutputIter> {
     return adobe::implementation::algorithm_ranges::copy_n(first, count, result);
 }
 
@@ -117,8 +114,9 @@ inline std::pair<RAIter, OutputIter> copy_n(RAIter first,
 */
 template <class InputIter, class Size, class OutputIter>
 [[deprecated("Use std::ranges::copy_n; its result has .in and .out members.")]]
-inline std::pair<InputIter, OutputIter> copy_n(InputIter first, Size count, OutputIter result) {
-    return adobe::implementation::algorithm_ranges::copy_n(first, count, result);
+inline auto copy_n(InputIter first, Size count, OutputIter result)
+    -> std::pair<InputIter, OutputIter> {
+    return adobe::implementation::algorithm_ranges::copy_n(std::move(first), count, result);
 }
 
 /**************************************************************************************************/
@@ -137,12 +135,12 @@ namespace implementation {
 template <typename I, // I models RandomAccessIterator
           typename F>
 // F models RandomAccessIterator
-inline std::pair<I, F> copy_bounded(I first,
-                                    I last,
-                                    F result_first,
-                                    F result_last,
-                                    std::random_access_iterator_tag,
-                                    std::random_access_iterator_tag) {
+inline auto copy_bounded(I first,
+                         I last,
+                         F result_first,
+                         F result_last,
+                         std::random_access_iterator_tag,
+                         std::random_access_iterator_tag) -> std::pair<I, F> {
     return stlab::copy_bounded(first, last, result_first, result_last);
 }
 
@@ -154,12 +152,12 @@ inline std::pair<I, F> copy_bounded(I first,
 template <typename I, // I models InputIterator
           typename F>
 // F models ForwardIterator
-inline std::pair<I, F> copy_bounded(I first,
-                                    I last,
-                                    F result_first,
-                                    F result_last,
-                                    std::input_iterator_tag,
-                                    std::forward_iterator_tag) {
+inline auto copy_bounded(I first,
+                         I last,
+                         F result_first,
+                         F result_last,
+                         std::input_iterator_tag,
+                         std::forward_iterator_tag) -> std::pair<I, F> {
     return stlab::copy_bounded(first, last, result_first, result_last);
 }
 
@@ -178,7 +176,7 @@ template <typename I, // I models InputIterator
           typename F>
 [[deprecated("Use stlab::copy_bounded from stlab-algorithm.")]]
 // F models ForwardIterator
-inline std::pair<I, F> copy_bounded(I first, I last, F result_first, F result_last) {
+inline auto copy_bounded(I first, I last, F result_first, F result_last) -> std::pair<I, F> {
     return stlab::copy_bounded(first, last, result_first, result_last);
 }
 
@@ -194,7 +192,7 @@ template <typename I, // I models InputIterator
           typename T>
 [[deprecated("Use stlab::copy_sentinel from stlab-algorithm.")]]
 // T == value_type(I)
-inline std::pair<I, O> copy_sentinal(I f, O o, const T& x) {
+inline auto copy_sentinal(I f, O o, const T& x) -> std::pair<I, O> {
     return stlab::copy_sentinel(f, o, x);
 }
 
@@ -209,7 +207,7 @@ template <typename I, // I models InputIterator
           typename O>
 [[deprecated("Use stlab::copy_sentinel from stlab-algorithm.")]]
 // O models OutputIterator
-inline std::pair<I, O> copy_sentinal(I f, O o) {
+inline auto copy_sentinal(I f, O o) -> std::pair<I, O> {
     return stlab::copy_sentinel(f, o);
 }
 

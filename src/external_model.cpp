@@ -5,10 +5,14 @@
 */
 /**************************************************************************************************/
 
+#include <adobe/any_regular_fwd.hpp>
 #include <adobe/external_model.hpp>
+#include <adobe/name.hpp>
 
+#include <cstddef>
 #include <stdexcept>
 #include <string>
+#include <utility>
 
 using namespace std;
 
@@ -19,17 +23,20 @@ namespace adobe {
 /**************************************************************************************************/
 
 void external_model_t::add_cell(name_t name) {
-    cell_set_m.push_back(cell_t());
+    cell_set_m.emplace_back();
     index_m.insert(std::make_pair(name.c_str(), &cell_set_m.back()));
 }
 
 /**************************************************************************************************/
 
-std::size_t external_model_t::count(name_t name) const { return index_m.count(name.c_str()); }
+auto external_model_t::count(name_t name) const -> std::size_t {
+    return index_m.count(name.c_str());
+}
 
 /**************************************************************************************************/
 
-external_model_t::connection_t external_model_t::monitor(name_t name, const monitor_t& monitor) {
+auto external_model_t::monitor(name_t name, const monitor_t& monitor)
+    -> external_model_t::connection_t {
     cell_t* cell = lookup(name);
     return (cell->monitor_m.connect(monitor));
 }
@@ -57,8 +64,8 @@ void external_model_t::model_set(name_t name, const any_regular_t& value) {
 
 /**************************************************************************************************/
 
-external_model_t::cell_t* external_model_t::lookup(name_t name) {
-    index_t::iterator iter(index_m.find(name.c_str()));
+auto external_model_t::lookup(name_t name) -> external_model_t::cell_t* {
+    auto iter(index_m.find(name.c_str()));
 
     if (iter == index_m.end()) {
         throw std::logic_error(string() + "external_model_t cell does not exist: " + name.c_str());

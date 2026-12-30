@@ -186,26 +186,32 @@ A pair comprised of a key_type and a value_type.
 
 template <typename KeyType, typename ValueType>
 struct static_table_traits {
-    typedef bool result_type;
-    typedef KeyType key_type;
-    typedef ValueType value_type;
-    typedef std::pair<key_type, value_type> entry_type;
+    using result_type = bool;
+    using key_type = KeyType;
+    using value_type = ValueType;
+    using entry_type = std::pair<key_type, value_type>;
 
     /*!
     \return <code>true</code> if <code>x</code>'s key &lt; <code>y</code>'s key; <code>false</code>
     otherwise.
     */
-    result_type operator()(const entry_type& x, const entry_type& y) const {
+    auto operator()(const entry_type& x, const entry_type& y) const -> result_type {
         return (*this)(x, y.first);
     }
 
     // revisit: MM. For debugging purposes, VC 8 requires the definition of
     // this (unnecessary overload) in debug versions.
-    result_type operator()(const key_type& x, const entry_type& y) const { return x < y.first; }
+    auto operator()(const key_type& x, const entry_type& y) const -> result_type {
+        return x < y.first;
+    }
 
-    result_type operator()(const entry_type& x, const key_type& y) const { return x.first < y; }
+    auto operator()(const entry_type& x, const key_type& y) const -> result_type {
+        return x.first < y;
+    }
 
-    result_type equal(const key_type& x, const key_type& y) const { return x == y; }
+    [[nodiscard]] auto equal(const key_type& x, const key_type& y) const -> result_type {
+        return x == y;
+    }
 };
 
 /**************************************************************************************************/
@@ -215,12 +221,12 @@ template <typename KeyType,
           std::size_t Size,
           typename Traits = static_table_traits<KeyType, ValueType>>
 struct static_table {
-    typedef Traits traits_type;
-    typedef typename traits_type::key_type key_type;
-    typedef typename traits_type::value_type value_type;
-    typedef typename traits_type::entry_type entry_type;
+    using traits_type = Traits;
+    using key_type = typename traits_type::key_type;
+    using value_type = typename traits_type::value_type;
+    using entry_type = typename traits_type::entry_type;
 
-    const value_type& operator()(const key_type& key) const {
+    auto operator()(const key_type& key) const -> const value_type& {
         const entry_type* iter(adobe::implementation::algorithm_ranges::lower_bound(
             boost::begin(table_m), boost::end(table_m), key, traits_type()));
 
@@ -230,7 +236,7 @@ struct static_table {
         return iter->second;
     }
 
-    bool operator()(const key_type& key, value_type& result) const {
+    auto operator()(const key_type& key, value_type& result) const -> bool {
         const entry_type* iter(adobe::implementation::algorithm_ranges::lower_bound(
             boost::begin(table_m), boost::end(table_m), key, traits_type()));
 
@@ -247,6 +253,8 @@ struct static_table {
     }
 
 public:
+    // Preserve the public aggregate's array interface.
+    // NOLINTNEXTLINE(modernize-avoid-c-arrays)
     entry_type table_m[Size];
 };
 

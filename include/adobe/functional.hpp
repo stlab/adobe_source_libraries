@@ -125,7 +125,6 @@ pointed to by \c member.
     An adobe::mem_data_t function object.
 */
 
-
 /*! \addtogroup misc_functional
 @{
 */
@@ -133,7 +132,7 @@ pointed to by \c member.
 template <typename F, // models UnaryFunction
           typename G> // models UnaryFunction -> argument_type(F)
 struct unary_compose {
-    unary_compose() {}
+    unary_compose() = default;
     unary_compose(F f, G g) : data_m(f, g) {}
 
     template <typename U> // U models Regular
@@ -155,7 +154,7 @@ private:
 template <typename F, // models UnaryFunction
           typename G>
 // models UnaryFunction -> argument_type(F)
-unary_compose<F, G> compose(F f, G g) {
+auto compose(F f, G g) -> unary_compose<F, G> {
     return unary_compose<F, G>(f, g);
 }
 
@@ -165,15 +164,15 @@ template <typename F,     // models BinaryFunction
           typename G,     // models UnaryFunction -> argument_type(F, 0);
           typename H = G> // models UnaryFunction -> argument_type(F, 1);
 struct binary_compose {
-    typedef typename F::result_type result_type;
+    using result_type = typename F::result_type;
 
     template <typename T, typename U> // models Regular
-    result_type operator()(const T& x, const U& y) const {
+    auto operator()(const T& x, const U& y) const -> result_type {
         return f(g(x), h(y));
     }
 
     template <typename T, typename U> // models Regular
-    result_type operator()(T& x, U& y) const {
+    auto operator()(T& x, U& y) const -> result_type {
         return f(g(x), h(y));
     }
 
@@ -186,9 +185,7 @@ struct binary_compose {
 
 template <std::size_t I, class T = void>
 struct get_element {
-    auto operator()(T& x) const -> std::tuple_element_t<I, T>& {
-        return std::get<I>(x);
-    }
+    auto operator()(T& x) const -> std::tuple_element_t<I, T>& { return std::get<I>(x); }
 
     auto operator()(const T& x) const -> const std::tuple_element_t<I, T>& {
         return std::get<I>(x);
@@ -212,18 +209,17 @@ struct get_element<I, void> {
 
 template <typename T>
 struct always_true {
-    bool operator()(const T&) const { return true; }
+    auto operator()(const T&) const -> bool { return true; }
 };
 
 /**************************************************************************************************/
 
 template <class Result>
 struct generator_t {
-    typedef Result result_type;
+    using result_type = Result;
 };
 
 /**************************************************************************************************/
-
 
 template <typename T>
 struct sequence_t
@@ -232,7 +228,7 @@ struct sequence_t
 #endif
 {
     explicit sequence_t(const T& x) : data_m(x) {}
-    T operator()() { return data_m++; }
+    auto operator()() -> T { return data_m++; }
 
 private:
     T data_m;
@@ -244,11 +240,13 @@ template <class T, typename R, class Compare>
 struct compare_members_t {
     compare_members_t(R T::* member, Compare compare) : compare_m(compare), member_m(member) {}
 
-    bool operator()(const T& x, const T& y) const { return compare_m(x.*member_m, y.*member_m); }
+    auto operator()(const T& x, const T& y) const -> bool {
+        return compare_m(x.*member_m, y.*member_m);
+    }
 
-    bool operator()(const T& x, const R& y) const { return compare_m(x.*member_m, y); }
+    auto operator()(const T& x, const R& y) const -> bool { return compare_m(x.*member_m, y); }
 
-    bool operator()(const R& x, const T& y) const { return compare_m(x, y.*member_m); }
+    auto operator()(const R& x, const T& y) const -> bool { return compare_m(x, y.*member_m); }
 
 private:
     /*
@@ -260,12 +258,16 @@ private:
 };
 
 template <class T, typename R>
-compare_members_t<T, R, std::less<R>> compare_members(R T::* member) {
+// Preserve the public comparator type.
+// NOLINTNEXTLINE(modernize-use-transparent-functors)
+auto compare_members(R T::* member) -> compare_members_t<T, R, std::less<R>> {
+    // Preserve the public comparator type.
+    // NOLINTNEXTLINE(modernize-use-transparent-functors)
     return compare_members_t<T, R, std::less<R>>(member, std::less<R>());
 }
 
 template <class T, typename R, class Compare>
-compare_members_t<T, R, Compare> compare_members(R T::* member, Compare compare) {
+auto compare_members(R T::* member, Compare compare) -> compare_members_t<T, R, Compare> {
     return compare_members_t<T, R, Compare>(member, compare);
 }
 
@@ -273,13 +275,13 @@ compare_members_t<T, R, Compare> compare_members(R T::* member, Compare compare)
 
 template <class T, typename R>
 struct mem_data_t {
-    mem_data_t() {}
+    mem_data_t() = default;
 
     explicit mem_data_t(R T::* member) : member_m(member) {}
 
-    R& operator()(T& x) const { return x.*member_m; }
+    auto operator()(T& x) const -> R& { return x.*member_m; }
 
-    const R& operator()(const T& x) const { return x.*member_m; }
+    auto operator()(const T& x) const -> const R& { return x.*member_m; }
 
 private:
     R T::* member_m;
@@ -289,14 +291,14 @@ template <class T, typename R>
 struct mem_data_t<const T, R> {
     explicit mem_data_t(R T::* member) : member_m(member) {}
 
-    const R& operator()(const T& x) const { return x.*member_m; }
+    auto operator()(const T& x) const -> const R& { return x.*member_m; }
 
 private:
     R T::* member_m;
 };
 
 template <class T, typename R>
-mem_data_t<T, R> mem_data(R T::* member) {
+auto mem_data(R T::* member) -> mem_data_t<T, R> {
     return mem_data_t<T, R>(member);
 }
 
@@ -307,8 +309,8 @@ struct equivalent {
 public:
     explicit equivalent(const O& x) : o_m(x) {}
 
-    bool operator()(const typename O::first_argument_type& x,
-                    const typename O::second_argument_type& y) const {
+    auto operator()(const typename O::first_argument_type& x,
+                    const typename O::second_argument_type& y) const -> bool {
         return !o_m(x, y) && !o_m(y, x);
     }
 
@@ -331,8 +333,8 @@ struct transpose {
     transpose(const transpose& x) = default;
     transpose(transpose&& x) noexcept = default;
 
-    transpose& operator=(const transpose& x) = default;
-    transpose& operator=(transpose&& x) noexcept = default;
+    auto operator=(const transpose& x) -> transpose& = default;
+    auto operator=(transpose&& x) noexcept -> transpose& = default;
 
     template <class T1, class T2>
     auto operator()(T1&& x, T2&& y) const& noexcept(std::is_nothrow_invocable_v<const F&, T2, T1>) {

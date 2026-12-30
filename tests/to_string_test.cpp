@@ -8,11 +8,20 @@
 
 // stdc++
 #include <array>
+#include <cerrno>
 #include <cfloat>
 #include <charconv>
 #include <cmath>
+#include <cstddef>
+#include <cstdlib>
+#include <cstring>
 #include <iostream>
+#include <iterator>
 #include <limits>
+#include <sstream>
+#include <string>
+#include <system_error>
+#include <utility>
 
 // boost
 #ifdef __clang__
@@ -38,27 +47,39 @@ TEST_CASE("to_string_smoke") {
     static_assert(DBL_MAX == 1.7976931348623157e+308, "Unexpected DBL_MAX");
 
     {
-        char buf[32] = {0};
-        adobe::to_string(atof("0.1"), &buf[0], false);
+        std::array<char, 32> buf = {0};
+        adobe::to_string(0.1, &buf[0], false);
         CHECK_EQ(strcmp(&buf[0], "0.1"), 0);
     }
 
     {
-        char buf[32] = {0};
+        std::array<char, 32> buf = {0};
         adobe::to_string(DBL_MAX, &buf[0], false);
-        CHECK(atof(&buf[0]) != DBL_MAX);
+        char* end = nullptr;
+        errno = 0;
+        const double parsed = std::strtod(buf.data(), &end);
+        REQUIRE(end != buf.data());
+        CHECK(*end == '\0');
+        CHECK((errno == 0 || errno == ERANGE));
+        CHECK(parsed != DBL_MAX);
     }
 
     {
-        char buf[32] = {0};
-        adobe::to_string(atof("0.1"), &buf[0], true);
+        std::array<char, 32> buf = {0};
+        adobe::to_string(0.1, &buf[0], true);
         CHECK(strcmp(&buf[0], "0.1") != 0);
     }
 
     {
-        char buf[32] = {0};
+        std::array<char, 32> buf = {0};
         adobe::to_string(DBL_MAX, &buf[0], true);
-        CHECK_EQ(atof(&buf[0]), DBL_MAX);
+        char* end = nullptr;
+        errno = 0;
+        const double parsed = std::strtod(buf.data(), &end);
+        REQUIRE(end != buf.data());
+        CHECK(*end == '\0');
+        CHECK(errno == 0);
+        CHECK_EQ(parsed, DBL_MAX);
     }
 }
 
@@ -75,28 +96,28 @@ struct test_t {
     what `EcmaScriptConverter` would output for each value. This way we have some guidance on just
     how far off each serialization option is from the previous known-good implementation.
 */
-test_t suite_g[] = {
-    {std::atof("0.000001e-308"), "1e-314"},
-    {std::atof("0.1"), "0.1"},
-    {1.1, "1.1"},
-    {0.000001, "0.000001"},
-    {0.0000001, "1e-7"},
-    {111111111111111111111.0, "111111111111111110000"},
-    {100000000000000000000.0, "100000000000000000000"},
-    {1111111111111111111111.0, "1.1111111111111111e+21"},
-    {std::numeric_limits<double>::min(), "2.2250738585072014e-308"},
-    {std::numeric_limits<double>::max(), "1.7976931348623157e+308"},
-    {std::numeric_limits<double>::denorm_min(), "5e-324"},
-    {std::numeric_limits<double>::infinity(), "Infinity"},
-    {-std::numeric_limits<double>::infinity(), "-Infinity"},
-    {std::numeric_limits<double>::quiet_NaN(), "NaN"},
-    {std::numeric_limits<double>::signaling_NaN(), "NaN"},
-};
+constexpr auto suite_g = std::to_array<test_t>({
+    {.value_m = 1e-314, .dconv_str_m = "1e-314"},
+    {.value_m = 0.1, .dconv_str_m = "0.1"},
+    {.value_m = 1.1, .dconv_str_m = "1.1"},
+    {.value_m = 0.000001, .dconv_str_m = "0.000001"},
+    {.value_m = 0.0000001, .dconv_str_m = "1e-7"},
+    {.value_m = 111111111111111111111.0, .dconv_str_m = "111111111111111110000"},
+    {.value_m = 100000000000000000000.0, .dconv_str_m = "100000000000000000000"},
+    {.value_m = 1111111111111111111111.0, .dconv_str_m = "1.1111111111111111e+21"},
+    {.value_m = std::numeric_limits<double>::min(), .dconv_str_m = "2.2250738585072014e-308"},
+    {.value_m = std::numeric_limits<double>::max(), .dconv_str_m = "1.7976931348623157e+308"},
+    {.value_m = std::numeric_limits<double>::denorm_min(), .dconv_str_m = "5e-324"},
+    {.value_m = std::numeric_limits<double>::infinity(), .dconv_str_m = "Infinity"},
+    {.value_m = -std::numeric_limits<double>::infinity(), .dconv_str_m = "-Infinity"},
+    {.value_m = std::numeric_limits<double>::quiet_NaN(), .dconv_str_m = "NaN"},
+    {.value_m = std::numeric_limits<double>::signaling_NaN(), .dconv_str_m = "NaN"},
+});
 
 /******************************************************************************/
 
 template <bool Precise>
-std::string asl_to_string_v1(const test_t& test) {
+auto asl_to_string_v1(const test_t& test) -> std::string {
     if (!std::isfinite(test.value_m)) {
         return "<unsupported>";
     }
@@ -106,20 +127,20 @@ std::string asl_to_string_v1(const test_t& test) {
     return result;
 }
 
-std::string asl_to_string(const test_t& test) { return adobe::to_string(test.value_m); }
+auto asl_to_string(const test_t& test) -> std::string { return adobe::to_string(test.value_m); }
 
-std::string std_to_chars(const test_t& test) {
+auto std_to_chars(const test_t& test) -> std::string {
     std::array<char, 64> str;
     if (auto [ptr, ec] = std::to_chars(str.data(), str.data() + str.size(), test.value_m);
         ec == std::errc()) {
-        const auto sz = ptr - str.data();
-        return std::string(str.data(), sz);
+        const auto sz = static_cast<std::size_t>(ptr - str.data());
+        return {str.data(), sz};
     } else {
         return std::make_error_code(ec).message();
     }
 }
 
-std::string any_regular_serialization(const test_t& test) {
+auto any_regular_serialization(const test_t& test) -> std::string {
     std::stringstream ss;
     ss << adobe::any_regular_t(test.value_m);
     return std::move(ss).str();
@@ -127,7 +148,7 @@ std::string any_regular_serialization(const test_t& test) {
 
 /******************************************************************************/
 
-std::size_t test_suite(std::string (*convert)(const test_t& test), const char* label) {
+auto test_suite(std::string (*convert)(const test_t& test), const char* label) -> std::size_t {
     std::size_t match_count = 0;
     std::cout << '\n';
     std::cout << label << ":\n";
@@ -162,7 +183,7 @@ TEST_CASE("serialization_test_suite") {
     CHECK_EQ(test_suite(&std_to_chars, "std::to_chars"), to_chars_match_count_k);
 
     CHECK_EQ(test_suite(&any_regular_serialization, "adobe::any_regular_t"),
-                      to_string_match_count_k);
+             to_string_match_count_k);
 }
 
 /******************************************************************************/

@@ -5,6 +5,7 @@
 */
 /**************************************************************************************************/
 
+#include <functional>
 #include <numbers>
 #include <sstream>
 
@@ -15,6 +16,7 @@
 #include <adobe/empty.hpp>
 #include <adobe/name.hpp>
 #include <adobe/serializable.hpp>
+#include <string>
 
 /**************************************************************************************************/
 

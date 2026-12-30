@@ -13,16 +13,14 @@
 
 namespace {
 
-void* new_s(std::size_t n) { return ::operator new(n, std::nothrow); }
+auto new_s(std::size_t n) -> void* { return ::operator new(n, std::nothrow); }
 
 void delete_s(void* p) { return ::operator delete(p, std::nothrow); }
 
 } // namespace
 
-namespace adobe {
-inline namespace version_1 {
+namespace adobe::inline version_1 {
 
-const new_delete_t local_new_delete_g = {new_s, delete_s};
+const new_delete_t local_new_delete_g = {.new_ = new_s, .delete_ = delete_s};
 
-} // namespace version_1
-} // namespace adobe
+} // namespace adobe::inline version_1

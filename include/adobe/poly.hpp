@@ -9,6 +9,7 @@
 #define ADOBE_POLY_HPP
 
 #include <adobe/config.hpp>
+#include <array>
 
 #include <string>
 #include <type_traits>
@@ -27,7 +28,6 @@
 
 namespace adobe {
 
-
 /*!
 \defgroup runtime_concepts Runtime Concepts
 \ingroup utility
@@ -41,7 +41,6 @@ namespace adobe {
 \brief Support for creating Regular, runtime-polymorphic objects with value semantics
 @{
 */
-
 
 #if !defined(ADOBE_NO_DOCUMENTATION)
 
@@ -62,11 +61,11 @@ this. See \ref adobe::poly_placeable_interface for an example.
 */
 
 struct poly_copyable_interface {
-    virtual poly_copyable_interface* clone(void*) const = 0;
-    virtual poly_copyable_interface* move_clone(void*) = 0;
-    virtual void* cast() = 0;
-    virtual const void* cast() const = 0;
-    virtual const std::type_info& type_info() const = 0;
+    virtual auto clone(void*) const -> poly_copyable_interface* = 0;
+    virtual auto move_clone(void*) -> poly_copyable_interface* = 0;
+    virtual auto cast() -> void* = 0;
+    [[nodiscard]] virtual auto cast() const -> const void* = 0;
+    [[nodiscard]] virtual auto type_info() const -> const std::type_info& = 0;
 
     // Precondition of assignment: this->type_info() == x.type_info()
     virtual void assign(const poly_copyable_interface& x) = 0;
@@ -74,7 +73,7 @@ struct poly_copyable_interface {
     // Precondition of exchange: this->type_info() == x.type_info()
     virtual void exchange(poly_copyable_interface& x) = 0;
 
-    virtual ~poly_copyable_interface() {}
+    virtual ~poly_copyable_interface() = default;
 };
 
 /**************************************************************************************************/
@@ -89,36 +88,38 @@ namespace implementation {
 
 template <typename ConcreteType, typename Interface>
 struct poly_state_remote : Interface {
-    typedef ConcreteType value_type;
-    typedef Interface interface_type;
+    using value_type = ConcreteType;
+    using interface_type = Interface;
 
-    const value_type& get() const { return *value_ptr_m; }
-    value_type& get() { return *value_ptr_m; }
+    [[nodiscard]] auto get() const -> const value_type& { return *value_ptr_m; }
+    auto get() -> value_type& { return *value_ptr_m; }
 
-    poly_state_remote(poly_state_remote&& x) : value_ptr_m(x.value_ptr_m) {
+    poly_state_remote(poly_state_remote&& x) noexcept : value_ptr_m(x.value_ptr_m) {
         x.value_ptr_m = nullptr;
     }
 
     explicit poly_state_remote(value_type x) : value_ptr_m(::new value_type(std::move(x))) {}
 
-    ~poly_state_remote() { delete value_ptr_m; }
+    ~poly_state_remote() override { delete value_ptr_m; }
 
     // Precondition : this->type_info() == x.type_info()
-    void assign(const poly_copyable_interface& x) {
+    void assign(const poly_copyable_interface& x) override {
         *value_ptr_m = *static_cast<const poly_state_remote&>(x).value_ptr_m;
     }
 
-    const std::type_info& type_info() const { return typeid(value_type); }
-    const void* cast() const { return value_ptr_m; }
-    void* cast() { return value_ptr_m; }
+    [[nodiscard]] auto type_info() const -> const std::type_info& override {
+        return typeid(value_type);
+    }
+    [[nodiscard]] auto cast() const -> const void* override { return value_ptr_m; }
+    auto cast() -> void* override { return value_ptr_m; }
 
     // Precondition : this->type_info() == x.type_info()
-    void exchange(poly_copyable_interface& x) {
+    void exchange(poly_copyable_interface& x) override {
         return std::swap(value_ptr_m, static_cast<poly_state_remote&>(x).value_ptr_m);
     }
 
     // Precondition : x.type_info() == y.type_info()
-    friend bool operator==(const poly_state_remote& x, const poly_state_remote& y) {
+    friend auto operator==(const poly_state_remote& x, const poly_state_remote& y) -> bool {
         return *x.value_ptr_m == *y.value_ptr_m;
     }
 
@@ -129,66 +130,67 @@ struct poly_state_remote : Interface {
 
 template <typename ConcreteType, typename Interface>
 struct poly_state_local : Interface {
-    typedef ConcreteType value_type;
-    typedef Interface interface_type;
+    using value_type = ConcreteType;
+    using interface_type = Interface;
 
-    const value_type& get() const { return value_m; }
-    value_type& get() { return value_m; }
+    [[nodiscard]] auto get() const -> const value_type& { return value_m; }
+    auto get() -> value_type& { return value_m; }
 
     poly_state_local(poly_state_local&& x) noexcept : value_m(std::move(x.value_m)) {}
 
     explicit poly_state_local(value_type x) : value_m(std::move(x)) {}
 
     // Precondition : this->type_info() == x.type_info()
-    void assign(const poly_copyable_interface& x) {
+    void assign(const poly_copyable_interface& x) override {
         value_m = static_cast<const poly_state_local&>(x).value_m;
     }
 
-    const std::type_info& type_info() const { return typeid(value_type); }
-    const void* cast() const { return &value_m; }
-    void* cast() { return &value_m; }
+    [[nodiscard]] auto type_info() const -> const std::type_info& override {
+        return typeid(value_type);
+    }
+    [[nodiscard]] auto cast() const -> const void* override { return &value_m; }
+    auto cast() -> void* override { return &value_m; }
 
     // Precondition : this->type_info() == x.type_info()
-    void exchange(poly_copyable_interface& x) {
+    void exchange(poly_copyable_interface& x) override {
         return std::swap(value_m, static_cast<poly_state_local&>(x).value_m);
     }
 
     // Precondition : x.type_info() == y.type_info()
-    friend bool operator==(const poly_state_local& x, const poly_state_local& y) {
+    friend auto operator==(const poly_state_local& x, const poly_state_local& y) -> bool {
         return x.value_m == y.value_m;
     }
 
     value_type value_m;
 };
 
-
 /**************************************************************************************************/
 
-typedef double storage_t[2];
+using storage_t = std::array<double, 2>;
 
 template <typename T, int N = sizeof(storage_t)>
 struct is_small {
-    enum {
-        value = sizeof(T) <= N && (std::is_nothrow_constructible<typename T::value_type>::value ||
-                                   std::is_same<std::string, typename T::value_type>::value)
-    };
+    static constexpr bool value =
+        sizeof(T) <= N && (std::is_nothrow_constructible_v<typename T::value_type> ||
+                           std::is_same_v<std::string, typename T::value_type>);
 };
 
 /**************************************************************************************************/
 
 template <typename F>
 struct poly_instance : F {
-    typedef typename F::value_type value_type;
-    typedef typename F::interface_type interface_type;
+    using value_type = typename F::value_type;
+    using interface_type = typename F::interface_type;
 
     poly_instance(const value_type& x) : F(x) {}
-    poly_instance(poly_instance&& x) : F(std::move(x)) {}
+    poly_instance(poly_instance&& x) noexcept(std::is_nothrow_move_constructible_v<F>) :
+        F(std::move(x)) {}
 
-    poly_copyable_interface* clone(void* storage) const {
+    auto clone(void* storage) const -> poly_copyable_interface* override {
         return ::new (storage) poly_instance(this->get());
     }
 
-    poly_copyable_interface* move_clone(void* storage) {
+    auto move_clone(void* storage) -> poly_copyable_interface* override {
         return ::new (storage) poly_instance(std::move(*this));
     }
 };
@@ -197,20 +199,22 @@ struct poly_instance : F {
 
 template <typename T>
 class has_equals {
-    typedef bool (T::*E)(const T&) const;
-    typedef char (&no_type)[1];
-    typedef char (&yes_type)[2];
+    using E = bool (T::*)(const T&) const;
+    // NOLINTBEGIN(modernize-avoid-c-arrays): SFINAE distinguishes these array extents.
+    using no_type = char (&)[1];
+    using yes_type = char (&)[2];
+    // NOLINTEND(modernize-avoid-c-arrays)
     template <E e>
     struct sfinae {
-        typedef yes_type type;
+        using type = yes_type;
     };
     template <class U>
-    static typename sfinae<&U::equals>::type test(int);
+    static auto test(int) -> typename sfinae<&U::equals>::type;
     template <class U>
-    static no_type test(...);
+    static auto test(...) -> no_type;
 
 public:
-    enum { value = sizeof(test<T>(1)) == sizeof(yes_type) };
+    static constexpr bool value = sizeof(test<T>(1)) == sizeof(yes_type);
 };
 
 /**************************************************************************************************/
@@ -240,7 +244,6 @@ struct optimized_storage_type
           implementation::poly_state_local<ConcreteType, Interface>,
           implementation::poly_state_remote<ConcreteType, Interface>> {};
 
-
 /**************************************************************************************************/
 
 /*!
@@ -256,16 +259,18 @@ the \ref placeable_concept.hpp header file for details.
 
 template <typename I, template <typename> class Instance>
 struct poly_base {
-
     template <typename T, template <typename> class U>
     friend struct poly_base;
 
-    typedef I interface_type;
+    using interface_type = I;
 
     // Construct from value type
 
     template <typename T>
-    explicit poly_base(T x, typename boost::disable_if<std::is_base_of<poly_base, T>>::type* = 0) {
+    // Preserve by-value type deduction.
+    // NOLINTNEXTLINE(performance-unnecessary-value-param)
+    explicit poly_base(T x,
+                       typename boost::disable_if<std::is_base_of<poly_base, T>>::type* = nullptr) {
         ::new (storage()) implementation::poly_instance<Instance<T>>(std::move(x));
     }
 
@@ -273,16 +278,20 @@ struct poly_base {
     template <typename J, template <typename> class K>
     explicit poly_base(const poly_base<J, K>& x,
                        typename boost::enable_if<is_base_derived_or_same<I, J>>::type* = 0) {
-        if (std::is_base_of<J, I>::value)
+        if (std::is_base_of_v<J, I>)
             dynamic_cast<const I&>(static_cast<const poly_copyable_interface&>(x.interface_ref()));
         x.interface_ref().clone(storage());
     }
 
     poly_base(const poly_base& x) { x.interface_ref().clone(storage()); }
 
-    poly_base(poly_base&& x) { x.interface_ref().move_clone(storage()); }
+    // A held value's move can throw.
+    // NOLINTNEXTLINE(bugprone-unsafe-to-allow-exceptions)
+    poly_base(poly_base&& x) noexcept(false) { x.interface_ref().move_clone(storage()); }
 
-    friend inline void swap(poly_base& x, poly_base& y) {
+    // Symmetric swap can invoke a throwing held-value operation.
+    // NOLINTNEXTLINE(bugprone-easily-swappable-parameters,bugprone-unsafe-to-allow-exceptions)
+    friend inline void swap(poly_base& x, poly_base& y) noexcept(false) {
         interface_type& a(x.interface_ref());
         interface_type& b(y.interface_ref());
 
@@ -296,6 +305,8 @@ struct poly_base {
         a.~interface_type();
 
         // y->x
+        // Reuse the moved-from object's storage.
+        // NOLINTNEXTLINE(bugprone-use-after-move)
         b.move_clone(x.storage());
         b.~interface_type();
 
@@ -303,7 +314,7 @@ struct poly_base {
         tmp.interface_ref().move_clone(y.storage());
     }
 
-    poly_base& operator=(poly_base x) {
+    auto operator=(poly_base x) -> poly_base& {
         interface_ref().~interface_type();
         x.interface_ref().move_clone(storage());
         return *this;
@@ -311,43 +322,42 @@ struct poly_base {
     ~poly_base() { interface_ref().~interface_type(); }
 
     template <typename J, template <typename> class K>
-    static bool is_dynamic_convertible_from(const poly_base<J, K>& x) {
+    static auto is_dynamic_convertible_from(const poly_base<J, K>& x) -> bool {
         return dynamic_cast<const I*>(
             static_cast<const poly_copyable_interface*>(&x.interface_ref()));
     }
 
     template <typename J>
-    bool is_dynamic_convertible_to() const {
+    [[nodiscard]] auto is_dynamic_convertible_to() const -> bool {
         return dynamic_cast<const J*>(
-                   static_cast<const poly_copyable_interface*>(&interface_ref())) != NULL;
+                   static_cast<const poly_copyable_interface*>(&interface_ref())) != nullptr;
     }
 
-    const std::type_info& type_info() const { return interface_ref().type_info(); }
+    [[nodiscard]] auto type_info() const -> const std::type_info& {
+        return interface_ref().type_info();
+    }
 
     template <typename T>
-    const T& cast() const {
-        if (type_info() != typeid(T))
-            throw bad_cast(type_info(), typeid(T));
+    [[nodiscard]] [[nodiscard]] auto cast() const -> const T& {
+        if (type_info() != typeid(T)) throw bad_cast(type_info(), typeid(T));
         return *static_cast<const T*>(interface_ref().cast());
     }
 
     template <typename T>
-    T& cast() {
-        if (type_info() != typeid(T))
-            throw bad_cast(type_info(), typeid(T));
+    auto cast() -> T& {
+        if (type_info() != typeid(T)) throw bad_cast(type_info(), typeid(T));
         return *static_cast<T*>(interface_ref().cast());
     }
 
     template <typename T>
-    bool cast(T& x) const {
-        if (type_info() != typeid(T))
-            return false;
+    auto cast(T& x) const -> bool {
+        if (type_info() != typeid(T)) return false;
         x = cast<T>();
         return true;
     }
 
     template <typename T>
-    poly_base& assign(const T& x) {
+    auto assign(const T& x) -> poly_base& {
         if (type_info() == typeid(T))
             cast<T>() = x;
         else {
@@ -359,36 +369,35 @@ struct poly_base {
 
     // Assign from related (may throw if downcastisng)
     template <typename J, template <typename> class K>
-    typename boost::enable_if<is_base_derived_or_same<I, J>>::type
-    assign(const poly_base<J, K>& x) {
-        if (std::is_base_of<J, I>::value)
+    auto assign(const poly_base<J, K>& x) ->
+        typename boost::enable_if<is_base_derived_or_same<I, J>>::type {
+        if (std::is_base_of_v<J, I>)
             dynamic_cast<I&>(static_cast<J&>(*x.interface_ptr())); // make sure type safe
         interface_ref().~interface_type();
         x.interface_ref().clone(storage());
     }
 
-    const interface_type* operator->() const { return &interface_ref(); }
+    auto operator->() const -> const interface_type* { return &interface_ref(); }
 
-    interface_type* operator->() { return &interface_ref(); }
+    auto operator->() -> interface_type* { return &interface_ref(); }
 
-    interface_type& interface_ref() { return *static_cast<interface_type*>(storage()); }
+    auto interface_ref() -> interface_type& { return *static_cast<interface_type*>(storage()); }
 
-    const interface_type& interface_ref() const {
+    [[nodiscard]] auto interface_ref() const -> const interface_type& {
         return *static_cast<const interface_type*>(storage());
     }
 
-    void* storage() { return &data_m; }
-    const void* storage() const { return &data_m; }
+    auto storage() -> void* { return &data_m; }
+    [[nodiscard]] auto storage() const -> const void* { return &data_m; }
 
     implementation::storage_t data_m;
 };
 
 template <class J, template <typename> class K>
-inline typename boost::enable_if<implementation::has_equals<J>, bool>::type
-operator==(const poly_base<J, K>& x, const poly_base<J, K>& y) {
+inline auto operator==(const poly_base<J, K>& x, const poly_base<J, K>& y) ->
+    typename boost::enable_if<implementation::has_equals<J>, bool>::type {
     return x.interface_ref().equals(y.interface_ref());
 }
-
 
 /**************************************************************************************************/
 
@@ -413,10 +422,10 @@ public:
     template <typename T>
     explicit poly(const T& x) : F(x) {}
 
-    poly(poly&& x) : F(std::move(x)) {}
+    poly(poly&& x) noexcept(std::is_nothrow_move_constructible_v<F>) : F(std::move(x)) {}
     poly(const poly&) = default;
 
-    poly& operator=(poly x) {
+    auto operator=(poly x) -> poly& {
         static_cast<F&>(*this) = std::move(static_cast<F&>(x));
         return *this;
     }
@@ -441,9 +450,9 @@ T's Concept requirement. For example,
 
 */
 template <typename T, typename U>
-T poly_cast(poly<U>& x) {
-    typedef typename std::remove_reference<T>::type target_type;
-    typedef typename target_type::interface_type target_interface_type;
+auto poly_cast(poly<U>& x) -> T {
+    using target_type = std::remove_reference_t<T>;
+    using target_interface_type = typename target_type::interface_type;
     if (!x.template is_dynamic_convertible_to<target_interface_type>())
         throw adobe::bad_cast(typeid(poly<U>), typeid(T));
     return reinterpret_cast<T>(x);
@@ -459,9 +468,9 @@ T poly_cast(poly<U>& x) {
 */
 
 template <typename T, typename U>
-T poly_cast(const poly<U>& x) {
-    typedef typename std::remove_reference<T>::type target_type;
-    typedef typename target_type::interface_type target_interface_type;
+auto poly_cast(const poly<U>& x) -> T {
+    using target_type = std::remove_reference_t<T>;
+    using target_interface_type = typename target_type::interface_type;
     if (!x.template is_dynamic_convertible_to<target_interface_type>())
         throw adobe::bad_cast(typeid(poly<U>), typeid(T));
     return reinterpret_cast<T>(x);
@@ -485,11 +494,11 @@ Concept requirement. For example,
 */
 
 template <typename T, typename U>
-T poly_cast(poly<U>* x) {
-    typedef typename std::remove_pointer<T>::type target_type;
-    typedef typename target_type::interface_type target_interface_type;
-    return x->template is_dynamic_convertible_to<target_interface_type>() ? reinterpret_cast<T>(x)
-                                                                          : NULL;
+auto poly_cast(poly<U>* x) -> T {
+    using target_type = std::remove_pointer_t<T>;
+    using target_interface_type = typename target_type::interface_type;
+    return x->template is_dynamic_convertible_to<target_interface_type>() ? reinterpret_cast<T>(x) :
+                                                                            NULL;
 }
 
 /**************************************************************************************************/
@@ -501,13 +510,12 @@ T poly_cast(poly<U>* x) {
 \sa poly_cast(poly <U>* x);
 */
 
-
 template <typename T, typename U>
-T poly_cast(const poly<U>* x) {
-    typedef typename std::remove_pointer<T>::type target_type;
-    typedef typename target_type::interface_type target_interface_type;
-    return x->template is_dynamic_convertible_to<target_interface_type>() ? reinterpret_cast<T>(x)
-                                                                          : NULL;
+auto poly_cast(const poly<U>* x) -> T {
+    using target_type = std::remove_pointer_t<T>;
+    using target_interface_type = typename target_type::interface_type;
+    return x->template is_dynamic_convertible_to<target_interface_type>() ? reinterpret_cast<T>(x) :
+                                                                            NULL;
 }
 
 /**************************************************************************************************/
@@ -520,10 +528,9 @@ T poly_cast(const poly<U>* x) {
 */
 
 template <class T>
-inline bool operator!=(const poly<T>& x, const poly<T>& y) {
+inline auto operator!=(const poly<T>& x, const poly<T>& y) -> bool {
     return !(x == y);
 }
-
 
 //! @}
 
