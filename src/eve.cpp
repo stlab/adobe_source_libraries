@@ -6,7 +6,13 @@
 /**************************************************************************************************/
 
 #include <adobe/eve.hpp>
+#include <adobe/implementation/algorithm_ranges.hpp>
+#include <boost/range/begin.hpp>
+#include <boost/range/end.hpp>
+#include <stlab/algorithm/for_each_position.hpp>
+#include <stlab/algorithm/numeric.hpp>
 
+#include <algorithm>
 #include <array>
 #include <functional>
 #include <iterator>
@@ -15,14 +21,10 @@
 #include <boost/iterator/filter_iterator.hpp>
 #include <boost/iterator/transform_iterator.hpp>
 
-#include <adobe/algorithm/for_each.hpp>
-#include <adobe/algorithm/for_each_position.hpp>
-#include <adobe/algorithm/transform.hpp>
 #include <adobe/cassert.hpp>
 #include <adobe/cmath.hpp>
 #include <adobe/forest.hpp>
 #include <adobe/functional.hpp>
-#include <adobe/numeric.hpp>
 
 #ifndef NDEBUG
 #include <iostream>
@@ -54,7 +56,6 @@ inline child_iterator child_begin(cursor c) {
 inline child_iterator child_end(cursor c) {
     return child_iterator(filter_visible(), adobe::child_end(c), adobe::child_end(c));
 }
-
 
 /**************************************************************************************************/
 
@@ -99,7 +100,9 @@ struct view_proxy_t : adobe::extents_slices_t {
     void solve_up(::child_iterator, ::child_iterator, slice_select_t slice);
     bool solve_down(::child_iterator, ::child_iterator, slice_select_t slice);
     void layout(::child_iterator, ::child_iterator, slice_select_t slice);
-    void flatten(::child_iterator, ::child_iterator, slice_select_t slice,
+    void flatten(::child_iterator,
+                 ::child_iterator,
+                 slice_select_t slice,
                  adobe::eve_t::evaluate_options_t);
 
     void adjust_outsets(::child_iterator, ::child_iterator, slice_select_t);
@@ -156,8 +159,8 @@ private:
 struct apply_flatten_t {
     typedef void result_type;
 
-    explicit apply_flatten_t(slice_select_t select, adobe::eve_t::evaluate_options_t options)
-        : options_m(options), select_m(select) {}
+    explicit apply_flatten_t(slice_select_t select, adobe::eve_t::evaluate_options_t options) :
+        options_m(options), select_m(select) {}
 
     template <typename BeadIterator>
     void operator()(BeadIterator iter) {
@@ -211,8 +214,11 @@ public:
 
     std::pair<int, int> evaluate(evaluate_options_t, int width, int height);
     std::pair<int, int> adjust(evaluate_options_t options, int width, int height);
-    iterator add_placeable(iterator parent, const layout_attributes_t& initial,
-                           bool is_container_type, poly_placeable_t& placeable, bool reverse);
+    iterator add_placeable(iterator parent,
+                           const layout_attributes_t& initial,
+                           bool is_container_type,
+                           poly_placeable_t& placeable,
+                           bool reverse);
     void set_visible(iterator, bool);
     void set_layout_attributes(iterator, const layout_attributes_t&);
 
@@ -221,7 +227,6 @@ public:
 private:
     void solve(slice_select_t select);
     void layout(slice_select_t select, int optional_length);
-
 
     typedef edge_iterator<cursor, adobe::forest_trailing_edge> postorder_iterator;
     typedef edge_iterator<cursor, adobe::forest_leading_edge> preorder_iterator;
@@ -255,7 +260,8 @@ std::pair<int, int> eve_t::adjust(evaluate_options_t options, int width, int hei
 
 void eve_t::print_debug(std::ostream& os) { object_m->print_debug(os); }
 
-eve_t::iterator eve_t::add_placeable(iterator parent, const layout_attributes_t& initial,
+eve_t::iterator eve_t::add_placeable(iterator parent,
+                                     const layout_attributes_t& initial,
                                      bool is_container_type,      // is the element a container?
                                      poly_placeable_t& placeable, // signals to call for the element
                                      bool reverse) {
@@ -267,7 +273,6 @@ void eve_t::set_visible(iterator c, bool visible) { return object_m->set_visible
 void eve_t::set_layout_attributes(iterator c, const layout_attributes_t& geometry) {
     return object_m->set_layout_attributes(c, geometry);
 }
-
 
 /**************************************************************************************************/
 
@@ -291,16 +296,15 @@ eve_t::implementation_t::~implementation_t() {}
 eve_t::iterator eve_t::implementation_t::add_placeable(iterator parent,
                                                        const layout_attributes_t& initial,
                                                        bool is_container_type,
-                                                       poly_placeable_t& placeable, bool reverse) {
-    if (parent == iterator())
-        parent = proxies_m.end();
+                                                       poly_placeable_t& placeable,
+                                                       bool reverse) {
+    if (parent == iterator()) parent = proxies_m.end();
 
-    parent = proxies_m.insert(reverse ? std::next(adobe::leading_of(parent))
-                                      : adobe::trailing_of(parent),
+    parent = proxies_m.insert(reverse ? std::next(adobe::leading_of(parent)) :
+                                        adobe::trailing_of(parent),
                               implementation::view_proxy_t(initial, placeable));
 
-    if (!is_container_type)
-        parent->geometry_m.placement_m = place_leaf;
+    if (!is_container_type) parent->geometry_m.placement_m = place_leaf;
 
     return parent;
 }
@@ -311,14 +315,14 @@ namespace {
 
 constexpr const char* to_string(eve_t::placement_t x) {
     switch (x) {
-    case eve_t::place_leaf:
-        return "leaf";
-    case eve_t::place_column:
-        return "column";
-    case eve_t::place_row:
-        return "row";
-    case eve_t::place_overlay:
-        return "overlay";
+        case eve_t::place_leaf:
+            return "leaf";
+        case eve_t::place_column:
+            return "column";
+        case eve_t::place_row:
+            return "row";
+        case eve_t::place_overlay:
+            return "overlay";
     }
     // If you get here, it means you somehow have a placement_t whose value is invalid.
     ADOBE_ASSERT(false);
@@ -327,20 +331,20 @@ constexpr const char* to_string(eve_t::placement_t x) {
 
 constexpr const char* to_string(layout_attributes_alignment_t::alignment_t x) {
     switch (x) {
-    case layout_attributes_alignment_t::align_forward:
-        return "forward";
-    case layout_attributes_alignment_t::align_reverse:
-        return "reverse";
-    case layout_attributes_alignment_t::align_center:
-        return "center";
-    case layout_attributes_alignment_t::align_proportional:
-        return "proportional";
-    case layout_attributes_alignment_t::align_forward_fill:
-        return "forward_fill";
-    case layout_attributes_alignment_t::align_reverse_fill:
-        return "reverse_fill";
-    case layout_attributes_alignment_t::align_default:
-        return "default";
+        case layout_attributes_alignment_t::align_forward:
+            return "forward";
+        case layout_attributes_alignment_t::align_reverse:
+            return "reverse";
+        case layout_attributes_alignment_t::align_center:
+            return "center";
+        case layout_attributes_alignment_t::align_proportional:
+            return "proportional";
+        case layout_attributes_alignment_t::align_forward_fill:
+            return "forward_fill";
+        case layout_attributes_alignment_t::align_reverse_fill:
+            return "reverse_fill";
+        case layout_attributes_alignment_t::align_default:
+            return "default";
     }
     // If you get here, it means you somehow have an alignment_t whose value is invalid.
     ADOBE_ASSERT(false);
@@ -440,8 +444,8 @@ void eve_t::implementation_t::print_debug(std::ostream& output_stream) {
 /**************************************************************************************************/
 
 void eve_t::implementation_t::solve(slice_select_t select) {
-    adobe::for_each_position(
-        postorder_range(),
+    stlab::for_each_position(
+        boost::begin(postorder_range()), boost::end(postorder_range()),
         apply_to_children<postorder_iterator, &implementation::view_proxy_t::solve_up>(select));
 
     // REVISIT (sparent) : HUGE opportunities to optimize this.
@@ -471,8 +475,8 @@ void eve_t::implementation_t::solve(slice_select_t select) {
                 first->solve_down(::child_begin(first.base()), ::child_end(first.base()), select);
         }
 
-        adobe::for_each_position(
-            postorder_range(),
+        stlab::for_each_position(
+            boost::begin(postorder_range()), boost::end(postorder_range()),
             ::apply_to_children<postorder_iterator, &implementation::view_proxy_t::solve_up>(
                 select));
 
@@ -498,18 +502,21 @@ void eve_t::implementation_t::layout(slice_select_t select, int optional_length)
             optional_length ? optional_length : proxies_m.front().container_length_m[select];
     }
 
-    adobe::for_each_position(
-        preorder_range(),
+    stlab::for_each_position(
+        boost::begin(preorder_range()), boost::end(preorder_range()),
         apply_to_children<preorder_iterator, &implementation::view_proxy_t::layout>(select));
 }
 
 /**************************************************************************************************/
 
-std::pair<int, int> eve_t::implementation_t::evaluate(evaluate_options_t options, int width,
+std::pair<int, int> eve_t::implementation_t::evaluate(evaluate_options_t options,
+                                                      int width,
                                                       int height) {
     // Calculate
 
-    adobe::for_each(postorder_range(), &proxy_tree_t::value_type::calculate);
+    adobe::implementation::algorithm_ranges::for_each(boost::begin(postorder_range()),
+                                                      boost::end(postorder_range()),
+                                                      &proxy_tree_t::value_type::calculate);
 
     // adjust
 
@@ -518,12 +525,13 @@ std::pair<int, int> eve_t::implementation_t::evaluate(evaluate_options_t options
 
 /**************************************************************************************************/
 
-std::pair<int, int> eve_t::implementation_t::adjust(evaluate_options_t options, int width,
+std::pair<int, int> eve_t::implementation_t::adjust(evaluate_options_t options,
+                                                    int width,
                                                     int height) {
     // adjust
 
-    adobe::for_each_position(
-        postorder_range(),
+    stlab::for_each_position(
+        boost::begin(postorder_range()), boost::end(postorder_range()),
         apply_to_children<postorder_iterator, &implementation::view_proxy_t::adjust>(horizontal));
 
     // solve
@@ -533,23 +541,26 @@ std::pair<int, int> eve_t::implementation_t::adjust(evaluate_options_t options, 
 
     // adjust outsets
 
-    adobe::for_each_position(
-        postorder_range(),
+    stlab::for_each_position(
+        boost::begin(postorder_range()), boost::end(postorder_range()),
         apply_to_children<postorder_iterator, &implementation::view_proxy_t::adjust_outsets>(
             horizontal));
 
     // flatten
 
-    adobe::for_each_position(preorder_range(), apply_flatten_t(horizontal, options));
+    stlab::for_each_position(boost::begin(preorder_range()), boost::end(preorder_range()),
+                             apply_flatten_t(horizontal, options));
 
     // give the client a crack at adjusting vertical
 
-    adobe::for_each(postorder_range(), &proxy_tree_t::value_type::calculate_vertical);
+    adobe::implementation::algorithm_ranges::for_each(
+        boost::begin(postorder_range()), boost::end(postorder_range()),
+        &proxy_tree_t::value_type::calculate_vertical);
 
     // adjust
 
-    adobe::for_each_position(
-        postorder_range(),
+    stlab::for_each_position(
+        boost::begin(postorder_range()), boost::end(postorder_range()),
         apply_to_children<postorder_iterator, &implementation::view_proxy_t::adjust>(vertical));
 
     // solve
@@ -559,18 +570,21 @@ std::pair<int, int> eve_t::implementation_t::adjust(evaluate_options_t options, 
 
     // adjust outsets
 
-    adobe::for_each_position(
-        postorder_range(),
+    stlab::for_each_position(
+        boost::begin(postorder_range()), boost::end(postorder_range()),
         apply_to_children<postorder_iterator, &implementation::view_proxy_t::adjust_outsets>(
             vertical));
 
     // flatten
 
-    adobe::for_each_position(preorder_range(), apply_flatten_t(vertical, options));
+    stlab::for_each_position(boost::begin(preorder_range()), boost::end(preorder_range()),
+                             apply_flatten_t(vertical, options));
 
     // place
 
-    adobe::for_each(preorder_range(), &proxy_tree_t::value_type::place);
+    adobe::implementation::algorithm_ranges::for_each(boost::begin(preorder_range()),
+                                                      boost::end(preorder_range()),
+                                                      &proxy_tree_t::value_type::place);
 
     return std::make_pair(proxies_m.front().place_m.horizontal().length_m,
                           proxies_m.front().place_m.vertical().length_m);
@@ -586,8 +600,8 @@ namespace implementation {
 
 /**************************************************************************************************/
 
-view_proxy_t::view_proxy_t(const adobe::layout_attributes_t& d, poly_placeable_t& p)
-    : placeable_m(p), visible_m(true), geometry_m(d) {}
+view_proxy_t::view_proxy_t(const adobe::layout_attributes_t& d, poly_placeable_t& p) :
+    placeable_m(p), visible_m(true), geometry_m(d) {}
 
 /**************************************************************************************************/
 
@@ -662,8 +676,7 @@ void view_proxy_t::place() { placeable_m.place(place_m); }
 /**************************************************************************************************/
 
 void view_proxy_t::adjust(::child_iterator first, ::child_iterator last, slice_select_t select) {
-    if (geometry_m.placement_m == eve_t::place_leaf)
-        return;
+    if (geometry_m.placement_m == eve_t::place_leaf) return;
 
     for (::child_iterator iter(first); iter != last; ++iter) {
         layout_attributes_t::alignment_t& child_alignment(
@@ -682,26 +695,27 @@ void view_proxy_t::adjust(::child_iterator first, ::child_iterator last, slice_s
         */
         if (iter->geometry_m.placement_m == eve_t::place_leaf) {
             switch (child_alignment) {
-            case layout_attributes_t::align_forward:
-            case layout_attributes_t::align_forward_fill: {
-                iter->container_guide_set_m[select][layout_attributes_t::align_forward] =
-                    iter->geometry_m.extents_m.slice_m[select].guide_set_m;
-            } break;
-            case layout_attributes_t::align_reverse:
-            case layout_attributes_t::align_reverse_fill: {
-                guide_set_t& guide_set(
-                    iter->container_guide_set_m[select][layout_attributes_t::align_reverse]);
+                case layout_attributes_t::align_forward:
+                case layout_attributes_t::align_forward_fill: {
+                    iter->container_guide_set_m[select][layout_attributes_t::align_forward] =
+                        iter->geometry_m.extents_m.slice_m[select].guide_set_m;
+                } break;
+                case layout_attributes_t::align_reverse:
+                case layout_attributes_t::align_reverse_fill: {
+                    guide_set_t& guide_set(
+                        iter->container_guide_set_m[select][layout_attributes_t::align_reverse]);
 
-                guide_set = iter->geometry_m.extents_m.slice_m[select].guide_set_m;
+                    guide_set = iter->geometry_m.extents_m.slice_m[select].guide_set_m;
 
-                adobe::transform(guide_set, std::begin(guide_set),
-                                 std::bind(std::minus<int>(),
-                                           iter->geometry_m.extents_m.slice_m[select].length_m,
-                                           _1));
-                adobe::reverse(guide_set);
-            } break;
-            default:
-                break;
+                    adobe::implementation::algorithm_ranges::transform(
+                        boost::begin(guide_set), boost::end(guide_set), std::begin(guide_set),
+                        std::bind(std::minus<int>(),
+                                  iter->geometry_m.extents_m.slice_m[select].length_m, _1));
+                    adobe::implementation::algorithm_ranges::reverse(boost::begin(guide_set),
+                                                                     boost::end(guide_set));
+                } break;
+                default:
+                    break;
             }
         }
     }
@@ -715,8 +729,7 @@ void view_proxy_t::adjust(::child_iterator first, ::child_iterator last, slice_s
 /**************************************************************************************************/
 
 void view_proxy_t::solve_up(::child_iterator first, ::child_iterator last, slice_select_t select) {
-    if (geometry_m.placement_m == adobe::eve_t::place_leaf)
-        return;
+    if (geometry_m.placement_m == adobe::eve_t::place_leaf) return;
 
     if (select == vertical) {
         if (geometry_m.placement_m == adobe::eve_t::place_column)
@@ -733,12 +746,12 @@ void view_proxy_t::solve_up(::child_iterator first, ::child_iterator last, slice
 
 /**************************************************************************************************/
 
-bool view_proxy_t::solve_down(::child_iterator first, ::child_iterator last,
+bool view_proxy_t::solve_down(::child_iterator first,
+                              ::child_iterator last,
                               slice_select_t select) {
     bool result(false);
 
-    if (geometry_m.placement_m == adobe::eve_t::place_leaf)
-        return result;
+    if (geometry_m.placement_m == adobe::eve_t::place_leaf) return result;
 
     if (select == vertical) {
         if (geometry_m.placement_m == adobe::eve_t::place_column)
@@ -758,8 +771,7 @@ bool view_proxy_t::solve_down(::child_iterator first, ::child_iterator last,
 /**************************************************************************************************/
 
 void view_proxy_t::layout(::child_iterator first, ::child_iterator last, slice_select_t select) {
-    if (geometry_m.placement_m == adobe::eve_t::place_leaf)
-        return;
+    if (geometry_m.placement_m == adobe::eve_t::place_leaf) return;
 
     if (select == vertical) {
         if (geometry_m.placement_m == adobe::eve_t::place_column)
@@ -776,32 +788,35 @@ void view_proxy_t::layout(::child_iterator first, ::child_iterator last, slice_s
 
 /**************************************************************************************************/
 
-void view_proxy_t::flatten(::child_iterator first, ::child_iterator last, slice_select_t select,
+void view_proxy_t::flatten(::child_iterator first,
+                           ::child_iterator last,
+                           slice_select_t select,
                            adobe::eve_t::evaluate_options_t options) {
     // Push the guides into the element being placed.
 
     guide_set_t& guide_set(place_m.slice_m[select].guide_set_m);
 
     switch (geometry_m.slice_m[select].alignment_m) {
-    case layout_attributes_t::align_forward:
-    case layout_attributes_t::align_forward_fill: {
-        guide_set = container_guide_set_m[select][layout_attributes_t::align_forward];
-    } break;
-    case layout_attributes_t::align_reverse:
-    case layout_attributes_t::align_reverse_fill: {
-        guide_set = container_guide_set_m[select][layout_attributes_t::align_reverse];
-        adobe::transform(guide_set, std::begin(guide_set),
-                         std::bind(std::minus<int>(), place_m.slice_m[select].length_m, _1));
-        adobe::reverse(guide_set);
-    } break;
-    default:
-        break;
+        case layout_attributes_t::align_forward:
+        case layout_attributes_t::align_forward_fill: {
+            guide_set = container_guide_set_m[select][layout_attributes_t::align_forward];
+        } break;
+        case layout_attributes_t::align_reverse:
+        case layout_attributes_t::align_reverse_fill: {
+            guide_set = container_guide_set_m[select][layout_attributes_t::align_reverse];
+            adobe::implementation::algorithm_ranges::transform(
+                boost::begin(guide_set), boost::end(guide_set), std::begin(guide_set),
+                std::bind(std::minus<int>(), place_m.slice_m[select].length_m, _1));
+            adobe::implementation::algorithm_ranges::reverse(boost::begin(guide_set),
+                                                             boost::end(guide_set));
+        } break;
+        default:
+            break;
     }
 
     // Flatten the coordinate system if needed for the children.
 
-    if (options == adobe::eve_t::evaluate_nested && geometry_m.create_m)
-        return;
+    if (options == adobe::eve_t::evaluate_nested && geometry_m.create_m) return;
 
     int position(place_m.slice_m[select].position_m);
 
@@ -812,7 +827,8 @@ void view_proxy_t::flatten(::child_iterator first, ::child_iterator last, slice_
 
 /**************************************************************************************************/
 
-void view_proxy_t::adjust_outsets(::child_iterator first, ::child_iterator last,
+void view_proxy_t::adjust_outsets(::child_iterator first,
+                                  ::child_iterator last,
                                   slice_select_t select) {
     if (select == vertical) {
         if (geometry_m.placement_m == adobe::eve_t::place_column)
@@ -829,7 +845,8 @@ void view_proxy_t::adjust_outsets(::child_iterator first, ::child_iterator last,
 
 /**************************************************************************************************/
 
-void view_proxy_t::adjust_outsets_with(::child_iterator first, ::child_iterator last,
+void view_proxy_t::adjust_outsets_with(::child_iterator first,
+                                       ::child_iterator last,
                                        slice_select_t select) {
     const extents_t::slice_t& eslice(geometry_m.extents_m.slice_m[select]);
     place_data_t::slice_t& pslice(place_m.slice_m[select]);
@@ -871,7 +888,8 @@ void view_proxy_t::adjust_outsets_with(::child_iterator first, ::child_iterator 
 
 /**************************************************************************************************/
 
-void view_proxy_t::adjust_outsets_cross(::child_iterator first, ::child_iterator last,
+void view_proxy_t::adjust_outsets_cross(::child_iterator first,
+                                        ::child_iterator last,
                                         slice_select_t select) {
     const extents_t::slice_t& eslice(geometry_m.extents_m.slice_m[select]);
     place_data_t::slice_t& pslice(place_m.slice_m[select]);
@@ -918,10 +936,10 @@ void view_proxy_t::adjust_outsets_cross(::child_iterator first, ::child_iterator
 
 /**************************************************************************************************/
 
-void view_proxy_t::layout_with(::child_iterator first, ::child_iterator last,
+void view_proxy_t::layout_with(::child_iterator first,
+                               ::child_iterator last,
                                slice_select_t select) {
-    if (first == last)
-        return;
+    if (first == last) return;
 
     const layout_attributes_t::slice_t& gslice(geometry_m.slice_m[select]);
     const extents_t::slice_t& eslice(geometry_m.extents_m.slice_m[select]);
@@ -942,16 +960,15 @@ void view_proxy_t::layout_with(::child_iterator first, ::child_iterator last,
     int padded_count(0);
 
     for (::child_iterator iter(first); iter != last; ++iter) {
-
         switch (iter->geometry_m.slice_m[select].alignment_m) {
-        case adobe::layout_attributes_t::align_center:
-        case adobe::layout_attributes_t::align_proportional:
-        case adobe::layout_attributes_t::align_forward_fill:
-        case adobe::layout_attributes_t::align_reverse_fill:
-            ++padded_count;
-            break;
-        default:
-            break;
+            case adobe::layout_attributes_t::align_center:
+            case adobe::layout_attributes_t::align_proportional:
+            case adobe::layout_attributes_t::align_forward_fill:
+            case adobe::layout_attributes_t::align_reverse_fill:
+                ++padded_count;
+                break;
+            default:
+                break;
         }
     }
 
@@ -1039,64 +1056,66 @@ void view_proxy_t::layout_with(::child_iterator first, ::child_iterator last,
         int additional_length(0);
 
         switch (iter_gslice.alignment_m) {
-        case adobe::layout_attributes_t::align_forward_fill:
-        case adobe::layout_attributes_t::align_center:
-        case adobe::layout_attributes_t::align_proportional: {
-            ADOBE_ASSERT(padded_count && "item not accounted for in padded_count.");
-            additional_length = remaining_additional_length / padded_count;
-            --padded_count;
-            remaining_additional_length -= additional_length;
-        } break;
-        default:
-            break;
+            case adobe::layout_attributes_t::align_forward_fill:
+            case adobe::layout_attributes_t::align_center:
+            case adobe::layout_attributes_t::align_proportional: {
+                ADOBE_ASSERT(padded_count && "item not accounted for in padded_count.");
+                additional_length = remaining_additional_length / padded_count;
+                --padded_count;
+                remaining_additional_length -= additional_length;
+            } break;
+            default:
+                break;
         }
 
         switch (iter_gslice.alignment_m) {
-        case layout_attributes_t::align_forward:
-        case layout_attributes_t::align_forward_fill: {
-            // These items are offset by their guides
+            case layout_attributes_t::align_forward:
+            case layout_attributes_t::align_forward_fill: {
+                // These items are offset by their guides
 
-            if (!iter_gslice.suppress_m && forward_child_guide_set.size()) {
-                if (iter->geometry_m.placement_m == eve_t::place_leaf) {
-                    length = *guide_iter - forward_child_guide_set.front();
+                if (!iter_gslice.suppress_m && forward_child_guide_set.size()) {
+                    if (iter->geometry_m.placement_m == eve_t::place_leaf) {
+                        length = *guide_iter - forward_child_guide_set.front();
+                    }
+                    std::advance(guide_iter,
+                                 guide_set_t::difference_type(forward_child_guide_set.size()));
                 }
-                std::advance(guide_iter,
-                             guide_set_t::difference_type(forward_child_guide_set.size()));
-            }
 
-            /*
-                REVISIT (sparent) : Filled items fill forward. The space to behind is going to
-                be dead space... It would be good to allow it to be filled.
-            */
+                /*
+                    REVISIT (sparent) : Filled items fill forward. The space to behind is going to
+                    be dead space... It would be good to allow it to be filled.
+                */
 
-            if (iter_gslice.alignment_m == adobe::layout_attributes_t::align_forward_fill) {
-                iter_pslice.length_m = iter->container_length_m[select] + additional_length;
-            }
+                if (iter_gslice.alignment_m == adobe::layout_attributes_t::align_forward_fill) {
+                    iter_pslice.length_m = iter->container_length_m[select] + additional_length;
+                }
 
-            iter_pslice.position_m = length;
-        } break;
-        case adobe::layout_attributes_t::align_center: {
-            int block_length(iter->container_length_m[select] + additional_length);
-            iter_pslice.position_m = length + (block_length - iter->container_length_m[select]) / 2;
-            length += additional_length;
-        } break;
-        case adobe::layout_attributes_t::align_proportional: {
-            int block_length(iter->container_length_m[select] + additional_length);
-            double proportion(double(length - zero_length) /
-                              double(available_length - block_length));
-            iter_pslice.position_m =
-                length + static_cast<int>(adobe::lround_half_up(proportion * additional_length));
-            length += additional_length;
-        } break;
-        case adobe::layout_attributes_t::align_reverse:
-        case adobe::layout_attributes_t::align_reverse_fill:
-            /*
-                REVISIT (sparent) : This is a runtime error and needs to go through the stream
-                error reporting mechanism.
-            */
-            throw std::logic_error("Right align item before other item.");
-        default:
-            break;
+                iter_pslice.position_m = length;
+            } break;
+            case adobe::layout_attributes_t::align_center: {
+                int block_length(iter->container_length_m[select] + additional_length);
+                iter_pslice.position_m =
+                    length + (block_length - iter->container_length_m[select]) / 2;
+                length += additional_length;
+            } break;
+            case adobe::layout_attributes_t::align_proportional: {
+                int block_length(iter->container_length_m[select] + additional_length);
+                double proportion(double(length - zero_length) /
+                                  double(available_length - block_length));
+                iter_pslice.position_m =
+                    length +
+                    static_cast<int>(adobe::lround_half_up(proportion * additional_length));
+                length += additional_length;
+            } break;
+            case adobe::layout_attributes_t::align_reverse:
+            case adobe::layout_attributes_t::align_reverse_fill:
+                /*
+                    REVISIT (sparent) : This is a runtime error and needs to go through the stream
+                    error reporting mechanism.
+                */
+                throw std::logic_error("Right align item before other item.");
+            default:
+                break;
         }
 
         length += iter_pslice.length_m;
@@ -1105,7 +1124,8 @@ void view_proxy_t::layout_with(::child_iterator first, ::child_iterator last,
 
 /**************************************************************************************************/
 
-void view_proxy_t::layout_cross(::child_iterator first, ::child_iterator last,
+void view_proxy_t::layout_cross(::child_iterator first,
+                                ::child_iterator last,
                                 slice_select_t select) {
     const layout_attributes_t::slice_t& gslice(geometry_m.slice_m[select]);
     const extents_t::slice_t& eslice(geometry_m.extents_m.slice_m[select]);
@@ -1133,64 +1153,65 @@ void view_proxy_t::layout_cross(::child_iterator first, ::child_iterator last,
         int iter_rlength(rlength);
 
         switch (iter_gslice.alignment_m) {
-        case layout_attributes_t::align_forward:
-        case layout_attributes_t::align_forward_fill:
-            iter_length += iter->geometry_m.indent_m;
-            break;
-        case layout_attributes_t::align_reverse:
-        case layout_attributes_t::align_reverse_fill:
-            iter_rlength -= iter->geometry_m.indent_m;
-            break;
-        default:
-            break;
+            case layout_attributes_t::align_forward:
+            case layout_attributes_t::align_forward_fill:
+                iter_length += iter->geometry_m.indent_m;
+                break;
+            case layout_attributes_t::align_reverse:
+            case layout_attributes_t::align_reverse_fill:
+                iter_rlength -= iter->geometry_m.indent_m;
+                break;
+            default:
+                break;
         }
 
         switch (iter_gslice.alignment_m) {
-        case layout_attributes_t::align_forward:
-        case layout_attributes_t::align_forward_fill: {
-            if ((iter->geometry_m.placement_m == eve_t::place_leaf) && !iter_gslice.suppress_m &&
-                forward_child_guide_set.size()) {
-                iter_length =
-                    container_guide_set_m[select][layout_attributes_t::align_forward].front() -
-                    forward_child_guide_set.front();
-            }
+            case layout_attributes_t::align_forward:
+            case layout_attributes_t::align_forward_fill: {
+                if ((iter->geometry_m.placement_m == eve_t::place_leaf) &&
+                    !iter_gslice.suppress_m && forward_child_guide_set.size()) {
+                    iter_length =
+                        container_guide_set_m[select][layout_attributes_t::align_forward].front() -
+                        forward_child_guide_set.front();
+                }
 
-            if (iter_gslice.alignment_m == layout_attributes_t::align_forward_fill) {
-                iter_pslice.length_m = iter_rlength - iter_length;
-            }
+                if (iter_gslice.alignment_m == layout_attributes_t::align_forward_fill) {
+                    iter_pslice.length_m = iter_rlength - iter_length;
+                }
 
-            iter_pslice.position_m = iter_length;
-        } break;
-        case layout_attributes_t::align_reverse:
-        case layout_attributes_t::align_reverse_fill: {
-            if ((iter->geometry_m.placement_m == eve_t::place_leaf) && !iter_gslice.suppress_m &&
-                reverse_child_guide_set.size()) {
-                iter_rlength =
-                    pslice.length_m -
-                    (container_guide_set_m[select][layout_attributes_t::align_reverse].front() -
-                     reverse_child_guide_set.front());
-            }
+                iter_pslice.position_m = iter_length;
+            } break;
+            case layout_attributes_t::align_reverse:
+            case layout_attributes_t::align_reverse_fill: {
+                if ((iter->geometry_m.placement_m == eve_t::place_leaf) &&
+                    !iter_gslice.suppress_m && reverse_child_guide_set.size()) {
+                    iter_rlength =
+                        pslice.length_m -
+                        (container_guide_set_m[select][layout_attributes_t::align_reverse].front() -
+                         reverse_child_guide_set.front());
+                }
 
-            if (iter_gslice.alignment_m == layout_attributes_t::align_reverse_fill) {
-                iter_pslice.length_m = iter_rlength - iter_length;
-            }
+                if (iter_gslice.alignment_m == layout_attributes_t::align_reverse_fill) {
+                    iter_pslice.length_m = iter_rlength - iter_length;
+                }
 
-            iter_pslice.position_m = iter_rlength - iter->container_length_m[select];
-        } break;
-        case layout_attributes_t::align_center:
-        case layout_attributes_t::align_proportional:
-            iter_pslice.position_m =
-                (iter_rlength + iter_length - iter->container_length_m[select]) / 2;
-            break;
-        default:
-            break;
+                iter_pslice.position_m = iter_rlength - iter->container_length_m[select];
+            } break;
+            case layout_attributes_t::align_center:
+            case layout_attributes_t::align_proportional:
+                iter_pslice.position_m =
+                    (iter_rlength + iter_length - iter->container_length_m[select]) / 2;
+                break;
+            default:
+                break;
         }
     }
 }
 
 /**************************************************************************************************/
 
-void view_proxy_t::adjust_with(::child_iterator first, ::child_iterator last,
+void view_proxy_t::adjust_with(::child_iterator first,
+                               ::child_iterator last,
                                slice_select_t select) {
     // set the spacing for each of our children.
 
@@ -1256,24 +1277,28 @@ void view_proxy_t::adjust_with(::child_iterator first, ::child_iterator last,
         layout_attributes_t::slice_t& gslice(iter->geometry_m.slice_m[select]);
         if (!gslice.suppress_m) {
             switch (gslice.alignment_m) {
-            case layout_attributes_t::align_forward: {
-                forward_guide_count +=
-                    iter->container_guide_set_m[select][layout_attributes_t::align_forward].size();
-            } break;
-            case layout_attributes_t::align_reverse: {
-                reverse_guide_count +=
-                    iter->container_guide_set_m[select][layout_attributes_t::align_reverse].size();
-            } break;
-            case layout_attributes_t::align_forward_fill:
-            case layout_attributes_t::align_reverse_fill: {
-                forward_guide_count +=
-                    iter->container_guide_set_m[select][layout_attributes_t::align_forward].size();
-                reverse_guide_count +=
-                    iter->container_guide_set_m[select][layout_attributes_t::align_reverse].size();
-            } break;
-            default:
-                gslice.suppress_m = true;
-                break;
+                case layout_attributes_t::align_forward: {
+                    forward_guide_count +=
+                        iter->container_guide_set_m[select][layout_attributes_t::align_forward]
+                            .size();
+                } break;
+                case layout_attributes_t::align_reverse: {
+                    reverse_guide_count +=
+                        iter->container_guide_set_m[select][layout_attributes_t::align_reverse]
+                            .size();
+                } break;
+                case layout_attributes_t::align_forward_fill:
+                case layout_attributes_t::align_reverse_fill: {
+                    forward_guide_count +=
+                        iter->container_guide_set_m[select][layout_attributes_t::align_forward]
+                            .size();
+                    reverse_guide_count +=
+                        iter->container_guide_set_m[select][layout_attributes_t::align_reverse]
+                            .size();
+                } break;
+                default:
+                    gslice.suppress_m = true;
+                    break;
             }
         }
     }
@@ -1284,7 +1309,8 @@ void view_proxy_t::adjust_with(::child_iterator first, ::child_iterator last,
 
 /**************************************************************************************************/
 
-void view_proxy_t::adjust_cross(::child_iterator first, ::child_iterator last,
+void view_proxy_t::adjust_cross(::child_iterator first,
+                                ::child_iterator last,
                                 slice_select_t select) {
     // size the container guide set based on the number of guides our children have.
 
@@ -1309,32 +1335,31 @@ void view_proxy_t::adjust_cross(::child_iterator first, ::child_iterator last,
     for (::child_iterator iter(first); iter != last; ++iter) {
         layout_attributes_t::slice_t& gslice(iter->geometry_m.slice_m[select]);
 
-        if (gslice.suppress_m)
-            continue;
+        if (gslice.suppress_m) continue;
 
         switch (gslice.alignment_m) {
-        case layout_attributes_t::align_forward: {
-            forward_guide_count = std::max(
-                forward_guide_count,
-                iter->container_guide_set_m[select][layout_attributes_t::align_forward].size());
-        } break;
-        case layout_attributes_t::align_reverse: {
-            reverse_guide_count = std::max(
-                reverse_guide_count,
-                iter->container_guide_set_m[select][layout_attributes_t::align_reverse].size());
-        } break;
-        case layout_attributes_t::align_forward_fill:
-        case layout_attributes_t::align_reverse_fill: {
-            forward_guide_count = std::max(
-                forward_guide_count,
-                iter->container_guide_set_m[select][layout_attributes_t::align_forward].size());
-            reverse_guide_count = std::max(
-                reverse_guide_count,
-                iter->container_guide_set_m[select][layout_attributes_t::align_reverse].size());
-        } break;
-        default:
-            gslice.suppress_m = true;
-            break;
+            case layout_attributes_t::align_forward: {
+                forward_guide_count = std::max(
+                    forward_guide_count,
+                    iter->container_guide_set_m[select][layout_attributes_t::align_forward].size());
+            } break;
+            case layout_attributes_t::align_reverse: {
+                reverse_guide_count = std::max(
+                    reverse_guide_count,
+                    iter->container_guide_set_m[select][layout_attributes_t::align_reverse].size());
+            } break;
+            case layout_attributes_t::align_forward_fill:
+            case layout_attributes_t::align_reverse_fill: {
+                forward_guide_count = std::max(
+                    forward_guide_count,
+                    iter->container_guide_set_m[select][layout_attributes_t::align_forward].size());
+                reverse_guide_count = std::max(
+                    reverse_guide_count,
+                    iter->container_guide_set_m[select][layout_attributes_t::align_reverse].size());
+            } break;
+            default:
+                gslice.suppress_m = true;
+                break;
         }
     }
 
@@ -1344,7 +1369,8 @@ void view_proxy_t::adjust_cross(::child_iterator first, ::child_iterator last,
 
 /**************************************************************************************************/
 
-void view_proxy_t::solve_up_with(::child_iterator first, ::child_iterator last,
+void view_proxy_t::solve_up_with(::child_iterator first,
+                                 ::child_iterator last,
                                  slice_select_t select) {
     const layout_attributes_t::slice_t& gslice(geometry_m.slice_m[select]);
     const extents_t::slice_t& eslice(geometry_m.extents_m.slice_m[select]);
@@ -1364,32 +1390,31 @@ void view_proxy_t::solve_up_with(::child_iterator first, ::child_iterator last,
 
     for (::reverse_child_iterator rfirst(last), rlast(first); rfirst != rlast; ++rfirst) {
         switch (rfirst->geometry_m.slice_m[select].alignment_m) {
-        case layout_attributes_t::align_reverse:
-        case layout_attributes_t::align_reverse_fill:
-        case layout_attributes_t::align_forward_fill: {
-            if (rfirst->geometry_m.slice_m[select].suppress_m)
+            case layout_attributes_t::align_reverse:
+            case layout_attributes_t::align_reverse_fill:
+            case layout_attributes_t::align_forward_fill: {
+                if (rfirst->geometry_m.slice_m[select].suppress_m) break;
+
+                guide_set_t::iterator reverse_first_guide(reverse_guide_iter);
+                guide_set_t& reverse_child_guide_set(
+                    rfirst->container_guide_set_m[select][layout_attributes_t::align_reverse]);
+
+                for (guide_set_t::iterator guide(reverse_child_guide_set.begin());
+                     guide != reverse_child_guide_set.end(); ++guide, ++reverse_guide_iter) {
+                    ADOBE_ASSERT(reverse_guide_iter != reverse_guide_set.end());
+                    *reverse_guide_iter = std::max(*reverse_guide_iter, *guide + rlength);
+                }
+
+                if ((rfirst->geometry_m.placement_m == adobe::eve_t::place_leaf) &&
+                    reverse_child_guide_set.size()) {
+                    ADOBE_ASSERT(reverse_first_guide != reverse_guide_set.end());
+                    int current_rlength(rlength);
+                    rlength = *reverse_first_guide - reverse_child_guide_set.front();
+                    additional_rlength += rlength - current_rlength;
+                }
+            } break;
+            default:
                 break;
-
-            guide_set_t::iterator reverse_first_guide(reverse_guide_iter);
-            guide_set_t& reverse_child_guide_set(
-                rfirst->container_guide_set_m[select][layout_attributes_t::align_reverse]);
-
-            for (guide_set_t::iterator guide(reverse_child_guide_set.begin());
-                 guide != reverse_child_guide_set.end(); ++guide, ++reverse_guide_iter) {
-                ADOBE_ASSERT(reverse_guide_iter != reverse_guide_set.end());
-                *reverse_guide_iter = std::max(*reverse_guide_iter, *guide + rlength);
-            }
-
-            if ((rfirst->geometry_m.placement_m == adobe::eve_t::place_leaf) &&
-                reverse_child_guide_set.size()) {
-                ADOBE_ASSERT(reverse_first_guide != reverse_guide_set.end());
-                int current_rlength(rlength);
-                rlength = *reverse_first_guide - reverse_child_guide_set.front();
-                additional_rlength += rlength - current_rlength;
-            }
-        } break;
-        default:
-            break;
         }
 
         rlength += rfirst->container_length_m[select] + rfirst->space_before_m;
@@ -1399,30 +1424,29 @@ void view_proxy_t::solve_up_with(::child_iterator first, ::child_iterator last,
         length += iter->space_before_m;
 
         switch (iter->geometry_m.slice_m[select].alignment_m) {
-        case layout_attributes_t::align_forward:
-        case layout_attributes_t::align_forward_fill:
-        case layout_attributes_t::align_reverse_fill: {
-            if (iter->geometry_m.slice_m[select].suppress_m)
+            case layout_attributes_t::align_forward:
+            case layout_attributes_t::align_forward_fill:
+            case layout_attributes_t::align_reverse_fill: {
+                if (iter->geometry_m.slice_m[select].suppress_m) break;
+
+                guide_set_t::iterator forward_first_guide(forward_guide_iter);
+                guide_set_t& forward_child_guide_set(
+                    iter->container_guide_set_m[select][layout_attributes_t::align_forward]);
+
+                for (guide_set_t::iterator guide(forward_child_guide_set.begin());
+                     guide != forward_child_guide_set.end(); ++guide, ++forward_guide_iter) {
+                    ADOBE_ASSERT(forward_guide_iter != forward_guide_set.end());
+                    *forward_guide_iter = std::max(*forward_guide_iter, *guide + length);
+                }
+
+                if ((iter->geometry_m.placement_m == adobe::eve_t::place_leaf) &&
+                    forward_child_guide_set.size()) {
+                    ADOBE_ASSERT(forward_first_guide != forward_guide_set.end());
+                    length = *forward_first_guide - forward_child_guide_set.front();
+                }
+            } break;
+            default:
                 break;
-
-            guide_set_t::iterator forward_first_guide(forward_guide_iter);
-            guide_set_t& forward_child_guide_set(
-                iter->container_guide_set_m[select][layout_attributes_t::align_forward]);
-
-            for (guide_set_t::iterator guide(forward_child_guide_set.begin());
-                 guide != forward_child_guide_set.end(); ++guide, ++forward_guide_iter) {
-                ADOBE_ASSERT(forward_guide_iter != forward_guide_set.end());
-                *forward_guide_iter = std::max(*forward_guide_iter, *guide + length);
-            }
-
-            if ((iter->geometry_m.placement_m == adobe::eve_t::place_leaf) &&
-                forward_child_guide_set.size()) {
-                ADOBE_ASSERT(forward_first_guide != forward_guide_set.end());
-                length = *forward_first_guide - forward_child_guide_set.front();
-            }
-        } break;
-        default:
-            break;
         }
 
         length += iter->container_length_m[select];
@@ -1431,7 +1455,8 @@ void view_proxy_t::solve_up_with(::child_iterator first, ::child_iterator last,
     // balance the guides
 
     if (gslice.balance_m && forward_guide_set.size() > 2) {
-        guide_set_t::iterator iter{adobe::max_adjacent_difference(forward_guide_set)};
+        guide_set_t::iterator iter{stlab::max_adjacent_difference(boost::begin(forward_guide_set),
+                                                                  boost::end(forward_guide_set))};
 
         guide_set_t::value_type accumulate(forward_guide_set.front());
 
@@ -1450,7 +1475,8 @@ void view_proxy_t::solve_up_with(::child_iterator first, ::child_iterator last,
 
 /**************************************************************************************************/
 
-bool view_proxy_t::solve_down_with(::child_iterator first, ::child_iterator last,
+bool view_proxy_t::solve_down_with(::child_iterator first,
+                                   ::child_iterator last,
                                    slice_select_t select) {
     bool result(false);
     const layout_attributes_t::slice_t& gslice(geometry_m.slice_m[select]);
@@ -1480,86 +1506,84 @@ bool view_proxy_t::solve_down_with(::child_iterator first, ::child_iterator last
     for (::reverse_child_iterator rfirst(last), rlast(first); rfirst != rlast && !result;
          ++rfirst) {
         switch (rfirst->geometry_m.slice_m[select].alignment_m) {
-        case layout_attributes_t::align_reverse:
-        case layout_attributes_t::align_reverse_fill:
-        case layout_attributes_t::align_forward_fill: {
-            if (rfirst->geometry_m.slice_m[select].suppress_m)
-                break;
+            case layout_attributes_t::align_reverse:
+            case layout_attributes_t::align_reverse_fill:
+            case layout_attributes_t::align_forward_fill: {
+                if (rfirst->geometry_m.slice_m[select].suppress_m) break;
 
-            guide_set_t& child_guide_set(
-                rfirst->container_guide_set_m[select][layout_attributes_t::align_reverse]);
+                guide_set_t& child_guide_set(
+                    rfirst->container_guide_set_m[select][layout_attributes_t::align_reverse]);
 
-            guide_set_t::iterator guide(child_guide_set.begin());
-            guide_set_t::iterator guide_last(child_guide_set.end());
+                guide_set_t::iterator guide(child_guide_set.begin());
+                guide_set_t::iterator guide_last(child_guide_set.end());
 
-            if ((rfirst->geometry_m.placement_m == eve_t::place_leaf) && guide != guide_last) {
-                // Snap the current postion to the guide.
-                ADOBE_ASSERT(
-                    reverse_guide_iter !=
-                    container_guide_set_m[select][layout_attributes_t::align_reverse].end());
-                rlength = *reverse_guide_iter++ - *guide++;
-            }
-
-            for (; guide != guide_last; ++guide, ++reverse_guide_iter) {
-                ADOBE_ASSERT(
-                    reverse_guide_iter !=
-                    container_guide_set_m[select][layout_attributes_t::align_reverse].end());
-                int new_guide(*reverse_guide_iter - rlength);
-
-                if (new_guide != *guide) {
-                    result = true;
-                    *guide = new_guide;
+                if ((rfirst->geometry_m.placement_m == eve_t::place_leaf) && guide != guide_last) {
+                    // Snap the current postion to the guide.
+                    ADOBE_ASSERT(
+                        reverse_guide_iter !=
+                        container_guide_set_m[select][layout_attributes_t::align_reverse].end());
+                    rlength = *reverse_guide_iter++ - *guide++;
                 }
-            }
-        } break;
-        default:
-            break;
+
+                for (; guide != guide_last; ++guide, ++reverse_guide_iter) {
+                    ADOBE_ASSERT(
+                        reverse_guide_iter !=
+                        container_guide_set_m[select][layout_attributes_t::align_reverse].end());
+                    int new_guide(*reverse_guide_iter - rlength);
+
+                    if (new_guide != *guide) {
+                        result = true;
+                        *guide = new_guide;
+                    }
+                }
+            } break;
+            default:
+                break;
         }
 
         rlength += rfirst->container_length_m[select] + rfirst->space_before_m;
     }
 
-    if (result)
-        return result;
+    if (result) return result;
 
     for (::child_iterator iter(first); (iter != last) && !result; ++iter) {
         length += iter->space_before_m;
 
         switch (iter->geometry_m.slice_m[select].alignment_m) {
-        case layout_attributes_t::align_forward:
-        case layout_attributes_t::align_forward_fill:
-        case layout_attributes_t::align_reverse_fill: {
-            if (iter->geometry_m.slice_m[select].suppress_m)
-                break;
+            case layout_attributes_t::align_forward:
+            case layout_attributes_t::align_forward_fill:
+            case layout_attributes_t::align_reverse_fill: {
+                if (iter->geometry_m.slice_m[select].suppress_m) break;
 
-            guide_set_t& child_guide_set(
-                iter->container_guide_set_m[select][layout_attributes_t::align_forward]);
+                guide_set_t& child_guide_set(
+                    iter->container_guide_set_m[select][layout_attributes_t::align_forward]);
 
-            guide_set_t::iterator guide(child_guide_set.begin());
-            guide_set_t::iterator guide_last(child_guide_set.end());
+                guide_set_t::iterator guide(child_guide_set.begin());
+                guide_set_t::iterator guide_last(child_guide_set.end());
 
-            if ((iter->geometry_m.placement_m == adobe::eve_t::place_leaf) && guide != guide_last) {
-                // Snap the current postion to the guide.
-                ADOBE_ASSERT(
-                    guide_iter !=
-                    container_guide_set_m[select][layout_attributes_t::align_forward].end());
-                length = *guide_iter++ - *guide++;
-            }
-
-            for (; guide != guide_last; ++guide, ++guide_iter) {
-                ADOBE_ASSERT(
-                    guide_iter !=
-                    container_guide_set_m[select][layout_attributes_t::align_forward].end());
-                int new_guide(*guide_iter - length);
-
-                if (new_guide != *guide) {
-                    result = true;
-                    *guide = new_guide;
+                if ((iter->geometry_m.placement_m == adobe::eve_t::place_leaf) &&
+                    guide != guide_last) {
+                    // Snap the current postion to the guide.
+                    ADOBE_ASSERT(
+                        guide_iter !=
+                        container_guide_set_m[select][layout_attributes_t::align_forward].end());
+                    length = *guide_iter++ - *guide++;
                 }
-            }
-        } break;
-        default:
-            break;
+
+                for (; guide != guide_last; ++guide, ++guide_iter) {
+                    ADOBE_ASSERT(
+                        guide_iter !=
+                        container_guide_set_m[select][layout_attributes_t::align_forward].end());
+                    int new_guide(*guide_iter - length);
+
+                    if (new_guide != *guide) {
+                        result = true;
+                        *guide = new_guide;
+                    }
+                }
+            } break;
+            default:
+                break;
         }
 
         length += iter->container_length_m[select];
@@ -1570,7 +1594,8 @@ bool view_proxy_t::solve_down_with(::child_iterator first, ::child_iterator last
 
 /**************************************************************************************************/
 
-void view_proxy_t::solve_up_cross(::child_iterator first, ::child_iterator last,
+void view_proxy_t::solve_up_cross(::child_iterator first,
+                                  ::child_iterator last,
                                   slice_select_t select) {
     const layout_attributes_t::slice_t& gslice(geometry_m.slice_m[select]);
     const extents_t::slice_t& eslice(geometry_m.extents_m.slice_m[select]);
@@ -1586,59 +1611,60 @@ void view_proxy_t::solve_up_cross(::child_iterator first, ::child_iterator last,
     for (::child_iterator iter(first); iter != last; ++iter) {
         const layout_attributes_t::slice_t& iter_gslice(iter->geometry_m.slice_m[select]);
 
-        if (iter_gslice.suppress_m)
-            continue;
+        if (iter_gslice.suppress_m) continue;
 
         int forward_iter_length(near_additional);
         int reverse_iter_length(far_additional);
 
         switch (iter_gslice.alignment_m) {
-        case layout_attributes_t::align_forward:
-        case layout_attributes_t::align_forward_fill:
-            forward_iter_length += iter->geometry_m.indent_m;
-            break;
-        case layout_attributes_t::align_reverse:
-        case layout_attributes_t::align_reverse_fill:
-            reverse_iter_length += iter->geometry_m.indent_m;
-            break;
-        default:
-            break;
+            case layout_attributes_t::align_forward:
+            case layout_attributes_t::align_forward_fill:
+                forward_iter_length += iter->geometry_m.indent_m;
+                break;
+            case layout_attributes_t::align_reverse:
+            case layout_attributes_t::align_reverse_fill:
+                reverse_iter_length += iter->geometry_m.indent_m;
+                break;
+            default:
+                break;
         }
 
         switch (iter_gslice.alignment_m) {
-        case layout_attributes_t::align_forward:
-        case layout_attributes_t::align_forward_fill:
-        case layout_attributes_t::align_reverse_fill: {
-            guide_set_t& forward_child_guide_set(
-                iter->container_guide_set_m[select][layout_attributes_t::align_forward]);
+            case layout_attributes_t::align_forward:
+            case layout_attributes_t::align_forward_fill:
+            case layout_attributes_t::align_reverse_fill: {
+                guide_set_t& forward_child_guide_set(
+                    iter->container_guide_set_m[select][layout_attributes_t::align_forward]);
 
-            for (guide_set_t::iterator guide_first(forward_child_guide_set.begin()),
-                 guide_last(forward_child_guide_set.end()), base_guide(forward_guide_set.begin());
-                 guide_first != guide_last; ++guide_first, ++base_guide) {
-                ADOBE_ASSERT(base_guide != forward_guide_set.end());
-                *base_guide = std::max(*base_guide, *guide_first + forward_iter_length);
-            }
-        } break;
-        default:
-            break;
+                for (guide_set_t::iterator guide_first(forward_child_guide_set.begin()),
+                     guide_last(forward_child_guide_set.end()),
+                     base_guide(forward_guide_set.begin());
+                     guide_first != guide_last; ++guide_first, ++base_guide) {
+                    ADOBE_ASSERT(base_guide != forward_guide_set.end());
+                    *base_guide = std::max(*base_guide, *guide_first + forward_iter_length);
+                }
+            } break;
+            default:
+                break;
         }
 
         switch (iter_gslice.alignment_m) {
-        case layout_attributes_t::align_reverse:
-        case layout_attributes_t::align_reverse_fill:
-        case layout_attributes_t::align_forward_fill: {
-            guide_set_t& reverse_child_guide_set(
-                iter->container_guide_set_m[select][layout_attributes_t::align_reverse]);
+            case layout_attributes_t::align_reverse:
+            case layout_attributes_t::align_reverse_fill:
+            case layout_attributes_t::align_forward_fill: {
+                guide_set_t& reverse_child_guide_set(
+                    iter->container_guide_set_m[select][layout_attributes_t::align_reverse]);
 
-            for (guide_set_t::iterator guide_first(reverse_child_guide_set.begin()),
-                 guide_last(reverse_child_guide_set.end()), base_guide(reverse_guide_set.begin());
-                 guide_first != guide_last; ++guide_first, ++base_guide) {
-                ADOBE_ASSERT(base_guide != reverse_guide_set.end());
-                *base_guide = std::max(*base_guide, *guide_first + reverse_iter_length);
-            }
-        } break;
-        default:
-            break;
+                for (guide_set_t::iterator guide_first(reverse_child_guide_set.begin()),
+                     guide_last(reverse_child_guide_set.end()),
+                     base_guide(reverse_guide_set.begin());
+                     guide_first != guide_last; ++guide_first, ++base_guide) {
+                    ADOBE_ASSERT(base_guide != reverse_guide_set.end());
+                    *base_guide = std::max(*base_guide, *guide_first + reverse_iter_length);
+                }
+            } break;
+            default:
+                break;
         }
     }
 
@@ -1656,47 +1682,49 @@ void view_proxy_t::solve_up_cross(::child_iterator first, ::child_iterator last,
         int reverse_iter_length(far_additional);
 
         switch (iter_gslice.alignment_m) {
-        case layout_attributes_t::align_fill:
-        case layout_attributes_t::align_forward:
-            forward_iter_length += iter->geometry_m.indent_m;
-            break;
-        case layout_attributes_t::align_reverse:
-        case layout_attributes_t::align_reverse_fill:
-            reverse_iter_length += iter->geometry_m.indent_m;
-            break;
-        default:
-            break;
+            case layout_attributes_t::align_fill:
+            case layout_attributes_t::align_forward:
+                forward_iter_length += iter->geometry_m.indent_m;
+                break;
+            case layout_attributes_t::align_reverse:
+            case layout_attributes_t::align_reverse_fill:
+                reverse_iter_length += iter->geometry_m.indent_m;
+                break;
+            default:
+                break;
         }
 
         if (iter->geometry_m.placement_m == eve_t::place_leaf && !iter_gslice.suppress_m) {
             switch (iter_gslice.alignment_m) {
-            case layout_attributes_t::align_forward:
-            case layout_attributes_t::align_forward_fill:
-            case layout_attributes_t::align_reverse_fill: {
-                guide_set_t& forward_child_guide_set(
-                    iter->container_guide_set_m[select][layout_attributes_t::align_forward]);
+                case layout_attributes_t::align_forward:
+                case layout_attributes_t::align_forward_fill:
+                case layout_attributes_t::align_reverse_fill: {
+                    guide_set_t& forward_child_guide_set(
+                        iter->container_guide_set_m[select][layout_attributes_t::align_forward]);
 
-                if (forward_child_guide_set.size()) {
-                    forward_iter_length += forward_guide_set.front() -
-                                           (forward_child_guide_set.front() + forward_iter_length);
-                }
-            } break;
-            default:
-                break;
+                    if (forward_child_guide_set.size()) {
+                        forward_iter_length +=
+                            forward_guide_set.front() -
+                            (forward_child_guide_set.front() + forward_iter_length);
+                    }
+                } break;
+                default:
+                    break;
             }
             switch (iter_gslice.alignment_m) {
-            case layout_attributes_t::align_reverse:
-            case layout_attributes_t::align_reverse_fill:
-            case layout_attributes_t::align_forward_fill: {
-                guide_set_t& reverse_child_guide_set(
-                    iter->container_guide_set_m[select][layout_attributes_t::align_reverse]);
-                if (reverse_child_guide_set.size()) {
-                    reverse_iter_length += reverse_guide_set.front() -
-                                           (reverse_child_guide_set.front() + reverse_iter_length);
-                }
-            } break;
-            default:
-                break;
+                case layout_attributes_t::align_reverse:
+                case layout_attributes_t::align_reverse_fill:
+                case layout_attributes_t::align_forward_fill: {
+                    guide_set_t& reverse_child_guide_set(
+                        iter->container_guide_set_m[select][layout_attributes_t::align_reverse]);
+                    if (reverse_child_guide_set.size()) {
+                        reverse_iter_length +=
+                            reverse_guide_set.front() -
+                            (reverse_child_guide_set.front() + reverse_iter_length);
+                    }
+                } break;
+                default:
+                    break;
             }
         }
 
@@ -1712,7 +1740,8 @@ void view_proxy_t::solve_up_cross(::child_iterator first, ::child_iterator last,
 
 /**************************************************************************************************/
 
-bool view_proxy_t::solve_down_cross(::child_iterator first, ::child_iterator last,
+bool view_proxy_t::solve_down_cross(::child_iterator first,
+                                    ::child_iterator last,
                                     slice_select_t select) {
     bool result(false);
     const layout_attributes_t::slice_t& gslice(geometry_m.slice_m[select]);
@@ -1725,8 +1754,7 @@ bool view_proxy_t::solve_down_cross(::child_iterator first, ::child_iterator las
     for (::child_iterator iter(first); iter != last; ++iter) {
         const layout_attributes_t::slice_t& iter_gslice(iter->geometry_m.slice_m[select]);
 
-        if (iter_gslice.suppress_m)
-            continue;
+        if (iter_gslice.suppress_m) continue;
 
         guide_set_t::iterator forward_guide_iter(
             container_guide_set_m[select][layout_attributes_t::align_forward].begin());
@@ -1739,71 +1767,71 @@ bool view_proxy_t::solve_down_cross(::child_iterator first, ::child_iterator las
         int rlength(far_additional);
 
         switch (iter_gslice.alignment_m) {
-        case layout_attributes_t::align_fill:
-        case layout_attributes_t::align_forward:
-            length += iter->geometry_m.indent_m;
-            break;
-        case layout_attributes_t::align_reverse:
-        case layout_attributes_t::align_reverse_fill:
-            rlength += iter->geometry_m.indent_m;
-            break;
-        default:
-            break;
+            case layout_attributes_t::align_fill:
+            case layout_attributes_t::align_forward:
+                length += iter->geometry_m.indent_m;
+                break;
+            case layout_attributes_t::align_reverse:
+            case layout_attributes_t::align_reverse_fill:
+                rlength += iter->geometry_m.indent_m;
+                break;
+            default:
+                break;
         }
 
         switch (iter_gslice.alignment_m) {
-        case layout_attributes_t::align_forward:
-        case layout_attributes_t::align_forward_fill:
-        case layout_attributes_t::align_reverse_fill: {
-            guide_set_t& forward_child_guide_set(
-                iter->container_guide_set_m[select][layout_attributes_t::align_forward]);
+            case layout_attributes_t::align_forward:
+            case layout_attributes_t::align_forward_fill:
+            case layout_attributes_t::align_reverse_fill: {
+                guide_set_t& forward_child_guide_set(
+                    iter->container_guide_set_m[select][layout_attributes_t::align_forward]);
 
-            guide_set_t::iterator forward_guide_first(forward_child_guide_set.begin());
-            guide_set_t::iterator forward_guide_last(forward_child_guide_set.end());
+                guide_set_t::iterator forward_guide_first(forward_child_guide_set.begin());
+                guide_set_t::iterator forward_guide_last(forward_child_guide_set.end());
 
-            if (iter->geometry_m.placement_m == adobe::eve_t::place_leaf) {
-                if (forward_guide_first != forward_guide_last)
-                    length = *forward_guide_iter++ - *forward_guide_first++;
-            }
-
-            for (; forward_guide_first != forward_guide_last;
-                 ++forward_guide_first, ++forward_guide_iter) {
-                int new_guide(*forward_guide_iter - length);
-                if (new_guide != *forward_guide_first) {
-                    result = true;
-                    *forward_guide_first = new_guide;
+                if (iter->geometry_m.placement_m == adobe::eve_t::place_leaf) {
+                    if (forward_guide_first != forward_guide_last)
+                        length = *forward_guide_iter++ - *forward_guide_first++;
                 }
-            }
-        } break;
-        default:
-            break;
+
+                for (; forward_guide_first != forward_guide_last;
+                     ++forward_guide_first, ++forward_guide_iter) {
+                    int new_guide(*forward_guide_iter - length);
+                    if (new_guide != *forward_guide_first) {
+                        result = true;
+                        *forward_guide_first = new_guide;
+                    }
+                }
+            } break;
+            default:
+                break;
         }
         switch (iter_gslice.alignment_m) {
-        case layout_attributes_t::align_reverse:
-        case layout_attributes_t::align_reverse_fill:
-        case layout_attributes_t::align_forward_fill: {
-            guide_set_t& reverse_child_guide_set(
-                iter->container_guide_set_m[select][layout_attributes_t::align_reverse]);
+            case layout_attributes_t::align_reverse:
+            case layout_attributes_t::align_reverse_fill:
+            case layout_attributes_t::align_forward_fill: {
+                guide_set_t& reverse_child_guide_set(
+                    iter->container_guide_set_m[select][layout_attributes_t::align_reverse]);
 
-            guide_set_t::iterator reverse_guide_first(reverse_child_guide_set.begin());
-            guide_set_t::iterator reverse_guide_last(reverse_child_guide_set.end());
+                guide_set_t::iterator reverse_guide_first(reverse_child_guide_set.begin());
+                guide_set_t::iterator reverse_guide_last(reverse_child_guide_set.end());
 
-            if (iter->geometry_m.placement_m == adobe::eve_t::place_leaf) {
-                if (reverse_guide_first != reverse_guide_last)
-                    rlength = *reverse_guide_iter++ - *reverse_guide_first++;
-            }
-
-            for (; reverse_guide_first != reverse_guide_last;
-                 ++reverse_guide_first, ++reverse_guide_iter) {
-                int new_guide(*reverse_guide_iter - rlength);
-                if (new_guide != *reverse_guide_first) {
-                    result = true;
-                    *reverse_guide_first = new_guide;
+                if (iter->geometry_m.placement_m == adobe::eve_t::place_leaf) {
+                    if (reverse_guide_first != reverse_guide_last)
+                        rlength = *reverse_guide_iter++ - *reverse_guide_first++;
                 }
-            }
-        } break;
-        default:
-            break;
+
+                for (; reverse_guide_first != reverse_guide_last;
+                     ++reverse_guide_first, ++reverse_guide_iter) {
+                    int new_guide(*reverse_guide_iter - rlength);
+                    if (new_guide != *reverse_guide_first) {
+                        result = true;
+                        *reverse_guide_first = new_guide;
+                    }
+                }
+            } break;
+            default:
+                break;
         }
     }
     return result;

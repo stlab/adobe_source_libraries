@@ -18,6 +18,8 @@
 
 /**************************************************************************************************/
 
+#include <adobe/implementation/algorithm_ranges.hpp>
+
 namespace adobe {
 
 /**************************************************************************************************/
@@ -35,10 +37,12 @@ namespace adobe {
     \brief merge implementation
 */
 template <class InputRange1, class InputRange2, class OutputIterator>
-inline OutputIterator merge(const InputRange1& range1, const InputRange2& range2,
+[[deprecated("Use std::ranges::merge; adapt its result to the old return type if needed.")]]
+inline OutputIterator merge(const InputRange1& range1,
+                            const InputRange2& range2,
                             OutputIterator result) {
-    return std::merge(boost::begin(range1), boost::end(range1), boost::begin(range2),
-                      boost::end(range2), result);
+    return adobe::implementation::algorithm_ranges::merge(
+        boost::begin(range1), boost::end(range1), boost::begin(range2), boost::end(range2), result);
 }
 
 /*!
@@ -47,10 +51,16 @@ inline OutputIterator merge(const InputRange1& range1, const InputRange2& range2
     \brief merge implementation
 */
 template <class InputIterator1, class InputIterator2, class OutputIterator, class Compare>
-inline OutputIterator merge(InputIterator1 first1, InputIterator1 last1, InputIterator2 first2,
-                            InputIterator2 last2, OutputIterator result, Compare comp) {
-    return std::merge(first1, last1, first2, last2, result,
-                      std::bind(comp, std::placeholders::_1, std::placeholders::_2));
+[[deprecated("Use std::ranges::merge; adapt its result to the old return type if needed.")]]
+inline OutputIterator merge(InputIterator1 first1,
+                            InputIterator1 last1,
+                            InputIterator2 first2,
+                            InputIterator2 last2,
+                            OutputIterator result,
+                            Compare comp) {
+    return adobe::implementation::algorithm_ranges::merge(
+        first1, last1, first2, last2, result,
+        std::bind(comp, std::placeholders::_1, std::placeholders::_2));
 }
 
 /*!
@@ -59,10 +69,14 @@ inline OutputIterator merge(InputIterator1 first1, InputIterator1 last1, InputIt
     \brief merge implementation
 */
 template <class InputRange1, class InputRange2, class OutputIterator, class Compare>
-inline OutputIterator merge(const InputRange1& range1, const InputRange2& range2,
-                            OutputIterator result, Compare comp) {
-    return adobe::merge(boost::begin(range1), boost::end(range1), boost::begin(range2),
-                        boost::end(range2), result, comp);
+[[deprecated("Use std::ranges::merge; adapt its result to the old return type if needed.")]]
+inline OutputIterator merge(const InputRange1& range1,
+                            const InputRange2& range2,
+                            OutputIterator result,
+                            Compare comp) {
+    return adobe::implementation::algorithm_ranges::merge(boost::begin(range1), boost::end(range1),
+                                                          boost::begin(range2), boost::end(range2),
+                                                          result, comp);
 }
 
 /**************************************************************************************************/

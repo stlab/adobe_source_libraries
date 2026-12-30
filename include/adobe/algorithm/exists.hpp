@@ -10,6 +10,8 @@
 
 /**************************************************************************************************/
 
+#include <adobe/implementation/algorithm_ranges.hpp>
+
 namespace adobe {
 
 /**************************************************************************************************/
@@ -25,7 +27,9 @@ namespace adobe {
     to sorted vectors. This would then consume <code>std::binary_search()</code>.
 */
 
-template <typename C> // C models AssociativeContainer
+template <typename C>
+// C models AssociativeContainer
+[[deprecated("Use the container's contains member, or compare find with end.")]]
 bool exists(const C& c, const typename C::key_type& k) {
     return c.find(k) != c.end();
 }

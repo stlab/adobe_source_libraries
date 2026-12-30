@@ -6,10 +6,11 @@
 /**************************************************************************************************/
 
 #include <adobe/implementation/token.hpp>
+#include <stlab/algorithm/binary_search.hpp>
+#include <stlab/algorithm/sorted.hpp>
 
-#include <adobe/algorithm/binary_search.hpp>
-#include <adobe/algorithm/sorted.hpp>
 #include <adobe/cassert.hpp>
+#include <adobe/functional/operator.hpp>
 #include <adobe/name.hpp>
 
 /**************************************************************************************************/
@@ -76,13 +77,13 @@ auto token_to_string(name_t token) -> const char* {
 
 #ifndef NDEBUG
     [[maybe_unused]] static int x = [&] {
-        ADOBE_ASSERT(is_sorted(token_table, less{}, &table_t::first) &&
+        ADOBE_ASSERT(stlab::is_strictly_sorted(token_table, less{}, &table_t::first) &&
                      "token_table must be sorted");
         return 0;
     }();
 #endif
 
-    auto p = binary_search(token_table, token, less{}, &table_t::first);
+    auto p = stlab::binary_find(token_table, token, less{}, &table_t::first);
     ADOBE_ASSERT(p != std::end(token_table));
     return p->second;
 }

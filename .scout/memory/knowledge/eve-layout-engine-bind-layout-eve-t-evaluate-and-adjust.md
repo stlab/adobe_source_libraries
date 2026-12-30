@@ -16,7 +16,7 @@ relationships:
   - type: relates_to
     target: "Adam property model pipeline: parse, bind_to_sheet, sheet_t"
   - type: relates_to
-    target: "forest edge enum order is load-bearing"
+    target: "Forest compatibility uses scoped edge values"
 tags: ["eve", "layout", "eve-t", "bind-layout", "eve-callback-suite-t", "placeable"]
 tier: knowledge
 source: inferred

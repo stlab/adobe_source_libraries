@@ -10,6 +10,7 @@
 
 #include <boost/range/begin.hpp>
 #include <boost/range/end.hpp>
+#include <stlab/algorithm/filter.hpp>
 
 #include <functional>
 
@@ -45,27 +46,6 @@ Result of last invocation of \c op or \c result if <code>[first, last)</code> is
 Linear. Exactly <code>distance(first, last)</code> calls to \c op.
 */
 /**************************************************************************************************/
-#ifndef ADOBE_NO_DOCUMENTATION
-namespace implementation {
-
-/**************************************************************************************************/
-
-template <typename I, // I models InputIterator
-          typename O, // O models OutputIterator
-          typename F>
-// F is a function type of the form O F()(value_type(I), O)
-O filter(I first, I last, O result, F op) {
-    while (first != last) {
-        result = op(*first, result);
-        ++first;
-    }
-    return result;
-}
-
-/**************************************************************************************************/
-
-} // namespace implementation
-#endif
 /**************************************************************************************************/
 /*!
     \ingroup filter
@@ -76,9 +56,9 @@ template <typename I, // I models InputIterator
           typename O, // O models OutputIterator
           typename F>
 // F is a function type of the form O F()(value_type(I), O)
+[[deprecated("Use stlab::filter")]]
 inline O filter(I first, I last, O result, F op) {
-    return implementation::filter(first, last, result,
-                                  std::bind<O>(op, std::placeholders::_1, std::placeholders::_2));
+    return stlab::filter(first, last, result, op);
 }
 
 /*!
@@ -90,8 +70,9 @@ template <typename I, // I models InputRange
           typename O, // O models OutputIterator
           typename F>
 // F is a function type of the form O F()(value_type(I), O)
+[[deprecated("Use stlab::filter")]]
 O filter(I& source, O result, F op) {
-    return adobe::filter(boost::begin(source), boost::end(source), result, op);
+    return stlab::filter(boost::begin(source), boost::end(source), result, op);
 }
 
 /*!
@@ -103,8 +84,9 @@ template <typename I, // I models InputRange
           typename O, // O models OutputIterator
           typename F>
 // F is a function type of the form O F()(value_type(I), O)
+[[deprecated("Use stlab::filter")]]
 O filter(const I& source, O result, F op) {
-    return adobe::filter(boost::begin(source), boost::end(source), result, op);
+    return stlab::filter(boost::begin(source), boost::end(source), result, op);
 }
 
 /**************************************************************************************************/

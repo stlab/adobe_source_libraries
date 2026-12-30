@@ -17,6 +17,8 @@
 
 /**************************************************************************************************/
 
+#include <adobe/implementation/algorithm_ranges.hpp>
+
 namespace adobe {
 
 /**************************************************************************************************/
@@ -34,8 +36,10 @@ namespace adobe {
     \brief swap_ranges implementation
 */
 template <class ForwardRange1, class ForwardIterator2>
+[[deprecated("Use std::ranges::swap_ranges; adapt its result to the old return type if needed.")]]
 inline ForwardIterator2 swap_ranges(ForwardRange1& range1, ForwardIterator2 first2) {
-    return std::swap_ranges(boost::begin(range1), boost::end(range1), first2);
+    return adobe::implementation::algorithm_ranges::swap_ranges(boost::begin(range1),
+                                                                boost::end(range1), first2);
 }
 
 /**************************************************************************************************/

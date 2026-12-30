@@ -12,6 +12,7 @@
 
 #include <algorithm>
 #include <cassert>
+#include <cstddef>
 #include <iterator>
 #include <utility>
 
@@ -44,6 +45,7 @@ namespace adobe {
 class counting_output_iterator {
 public:
     typedef std::output_iterator_tag iterator_category;
+    typedef std::ptrdiff_t difference_type;
     typedef counting_output_iterator value_type;
     typedef counting_output_iterator& reference;
     typedef std::size_t size_type;
@@ -136,12 +138,11 @@ public:
         while (bucket_m != end_m && boost::empty(*bucket_m)) {
             ++bucket_m;
         }
-        if (bucket_m != end_m)
-            current_m = boost::begin(*bucket_m);
+        if (bucket_m != end_m) current_m = boost::begin(*bucket_m);
     }
 
-    segmented_iterator(const segmented_iterator& x)
-        : bucket_m(x.bucket_m), end_m(x.end_m), current_m(x.current_m) {}
+    segmented_iterator(const segmented_iterator& x) :
+        bucket_m(x.bucket_m), end_m(x.end_m), current_m(x.current_m) {}
 
     segmented_iterator& operator=(segmented_iterator x) {
         swap(*this, x);
@@ -187,8 +188,7 @@ private:
 
         while (current_m == boost::end(*bucket_m)) {
             ++bucket_m;
-            if (bucket_m == end_m)
-                break;
+            if (bucket_m == end_m) break;
             current_m = boost::begin(*bucket_m);
         }
     }
@@ -202,16 +202,14 @@ private:
     }
 };
 
-
 template <typename R> // R models ConvertibleToRange
-inline boost::iterator_range<segmented_iterator<typename boost::range_iterator<R>::type>>
-make_segmented_range(R& r) {
+inline boost::iterator_range<
+    segmented_iterator<typename boost::range_iterator<R>::type>> make_segmented_range(R& r) {
     typedef segmented_iterator<typename boost::range_iterator<R>::type> iterator;
 
     return boost::make_iterator_range(iterator(boost::begin(r), boost::end(r)),
                                       iterator(boost::end(r), boost::end(r)));
 }
-
 
 template <typename R> // R models ConvertibleToRange
 inline segmented_iterator<typename boost::range_iterator<R>::type> make_segmented_iterator(R& r) {
@@ -227,7 +225,6 @@ inline segmented_iterator<typename boost::range_iterator<R>::type> make_segmente
     object be equality comparable.
 */
 
-
 template <typename F,                 // F models Unary Function object
           typename T,                 // T models Regular Type
           typename R = T&,            // R models Reference Type of T
@@ -237,8 +234,9 @@ template <typename F,                 // F models Unary Function object
 // I is convertible to argument[1] of F
 // result of F is R
 // D is the difference type of I (must be signed)
-class index_iterator : public boost::iterator_facade<index_iterator<F, T, R, I, D>, T,
-                                                     std::random_access_iterator_tag, R, D> {
+class index_iterator
+    : public boost::
+          iterator_facade<index_iterator<F, T, R, I, D>, T, std::random_access_iterator_tag, R, D> {
 public:
     index_iterator() : index_m(0) {}
     index_iterator(F f, I i) : dereference_m(f), index_m(i) {}
@@ -306,26 +304,32 @@ private:
 ///
 ////////////////////////////////////////////////////////////////////////////////////////
 
-
 template <typename DERIVED, // type of the derived class
           typename IT,      // Models Iterator
           typename S_FN>
 // A policy object that can compute the distance between two iterators of type IT
 // and can advance an iterator of type IT a given number of IT's units
-class step_iterator_adaptor
-    : public boost::iterator_adaptor<DERIVED, IT, boost::use_default, boost::use_default,
-                                     boost::use_default, typename S_FN::difference_type> {
+class step_iterator_adaptor : public boost::iterator_adaptor<DERIVED,
+                                                             IT,
+                                                             boost::use_default,
+                                                             boost::use_default,
+                                                             boost::use_default,
+                                                             typename S_FN::difference_type> {
 public:
-    typedef boost::iterator_adaptor<DERIVED, IT, boost::use_default, boost::use_default,
-                                    boost::use_default, typename S_FN::difference_type>
+    typedef boost::iterator_adaptor<DERIVED,
+                                    IT,
+                                    boost::use_default,
+                                    boost::use_default,
+                                    boost::use_default,
+                                    typename S_FN::difference_type>
         parent_type;
     typedef typename std::iterator_traits<IT>::difference_type base_difference_type;
     typedef typename S_FN::difference_type difference_type;
     typedef typename std::iterator_traits<IT>::reference reference;
 
     step_iterator_adaptor() {}
-    step_iterator_adaptor(const IT& it, S_FN step_fn = S_FN())
-        : parent_type(it), _step_fn(step_fn) {}
+    step_iterator_adaptor(const IT& it, S_FN step_fn = S_FN()) :
+        parent_type(it), _step_fn(step_fn) {}
 
     difference_type step() const { return _step_fn.step(); }
 
@@ -355,7 +359,6 @@ inline bool operator>(const step_iterator_adaptor<D, IT, S_FN>& p1,
     return p1.step() > 0 ? p1.base() > p2.base() : p1.base() < p2.base();
 }
 
-
 template <typename D, typename IT, typename S_FN>
 inline bool operator<(const step_iterator_adaptor<D, IT, S_FN>& p1,
                       const step_iterator_adaptor<D, IT, S_FN>& p2) {
@@ -368,20 +371,17 @@ inline bool operator>=(const step_iterator_adaptor<D, IT, S_FN>& p1,
     return p1.step() > 0 ? p1.base() >= p2.base() : p1.base() <= p2.base();
 }
 
-
 template <typename D, typename IT, typename S_FN>
 inline bool operator<=(const step_iterator_adaptor<D, IT, S_FN>& p1,
                        const step_iterator_adaptor<D, IT, S_FN>& p2) {
     return p1.step() > 0 ? p1.base() <= p2.base() : p1.base() >= p2.base();
 }
 
-
 template <typename D, typename IT, typename S_FN>
 inline bool operator==(const step_iterator_adaptor<D, IT, S_FN>& p1,
                        const step_iterator_adaptor<D, IT, S_FN>& p2) {
     return p1.base() == p2.base();
 }
-
 
 template <typename D, typename IT, typename S_FN>
 inline bool operator!=(const step_iterator_adaptor<D, IT, S_FN>& p1,

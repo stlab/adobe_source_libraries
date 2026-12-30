@@ -18,6 +18,9 @@
 
 /**************************************************************************************************/
 
+#include <adobe/implementation/algorithm_ranges.hpp>
+#include <stlab/algorithm/sort.hpp>
+
 namespace adobe {
 
 /**************************************************************************************************/
@@ -36,8 +39,9 @@ namespace adobe {
     \brief unique implementation
 */
 template <class ForwardRange>
+[[deprecated("Use std::ranges::unique; adapt its result to the old return type if needed.")]]
 inline auto unique(ForwardRange& range) {
-    return std::unique(std::begin(range), std::end(range));
+    return adobe::implementation::algorithm_ranges::unique(std::begin(range), std::end(range));
 }
 
 /*!
@@ -46,8 +50,10 @@ inline auto unique(ForwardRange& range) {
     \brief unique implementation
 */
 template <class ForwardIterator, class BinaryPredicate>
+[[deprecated("Use std::ranges::unique; adapt its result to the old return type if needed.")]]
 inline ForwardIterator unique(ForwardIterator first, ForwardIterator last, BinaryPredicate pred) {
-    return std::unique(first, last, std::bind(pred, std::placeholders::_1, std::placeholders::_2));
+    return adobe::implementation::algorithm_ranges::unique(
+        first, last, std::bind(pred, std::placeholders::_1, std::placeholders::_2));
 }
 
 /*!
@@ -56,9 +62,10 @@ inline ForwardIterator unique(ForwardIterator first, ForwardIterator last, Binar
     \brief unique implementation
 */
 template <class ForwardRange, class BinaryPredicate>
-inline auto unique(ForwardRange& range,
-                                                                 BinaryPredicate pred) {
-    return adobe::unique(std::begin(range), std::end(range), pred);
+[[deprecated("Use std::ranges::unique; adapt its result to the old return type if needed.")]]
+inline auto unique(ForwardRange& range, BinaryPredicate pred) {
+    return adobe::implementation::algorithm_ranges::unique(std::begin(range), std::end(range),
+                                                           pred);
 }
 
 /*!
@@ -67,8 +74,10 @@ inline auto unique(ForwardRange& range,
     \brief unique implementation
 */
 template <class InputRange, class OutputIterator>
+[[deprecated("Use std::ranges::unique_copy; adapt its result to the old return type if needed.")]]
 inline OutputIterator unique_copy(InputRange& range, OutputIterator result) {
-    return std::unique_copy(std::begin(range), std::end(range), result);
+    return adobe::implementation::algorithm_ranges::unique_copy(std::begin(range), std::end(range),
+                                                                result);
 }
 
 /*!
@@ -77,8 +86,10 @@ inline OutputIterator unique_copy(InputRange& range, OutputIterator result) {
     \brief unique implementation
 */
 template <class InputRange, class OutputIterator>
+[[deprecated("Use std::ranges::unique_copy; adapt its result to the old return type if needed.")]]
 inline OutputIterator unique_copy(const InputRange& range, OutputIterator result) {
-    return std::unique_copy(std::begin(range), std::end(range), result);
+    return adobe::implementation::algorithm_ranges::unique_copy(std::begin(range), std::end(range),
+                                                                result);
 }
 
 /*!
@@ -87,10 +98,13 @@ inline OutputIterator unique_copy(const InputRange& range, OutputIterator result
     \brief unique implementation
 */
 template <class InputIterator, class OutputIterator, class BinaryPredicate>
-inline OutputIterator unique_copy(InputIterator first, InputIterator last, OutputIterator result,
+[[deprecated("Use std::ranges::unique_copy; adapt its result to the old return type if needed.")]]
+inline OutputIterator unique_copy(InputIterator first,
+                                  InputIterator last,
+                                  OutputIterator result,
                                   BinaryPredicate pred) {
-    return std::unique_copy(first, last, result,
-                            std::bind(pred, std::placeholders::_1, std::placeholders::_2));
+    return adobe::implementation::algorithm_ranges::unique_copy(
+        first, last, result, std::bind(pred, std::placeholders::_1, std::placeholders::_2));
 }
 
 /*!
@@ -99,8 +113,10 @@ inline OutputIterator unique_copy(InputIterator first, InputIterator last, Outpu
     \brief unique implementation
 */
 template <class InputRange, class OutputIterator, class BinaryPredicate>
+[[deprecated("Use std::ranges::unique_copy; adapt its result to the old return type if needed.")]]
 inline OutputIterator unique_copy(InputRange& range, OutputIterator result, BinaryPredicate pred) {
-    return adobe::unique_copy(std::begin(range), std::end(range), result, pred);
+    return adobe::implementation::algorithm_ranges::unique_copy(std::begin(range), std::end(range),
+                                                                result, pred);
 }
 
 /*!
@@ -109,16 +125,19 @@ inline OutputIterator unique_copy(InputRange& range, OutputIterator result, Bina
     \brief unique implementation
 */
 template <class InputRange, class OutputIterator, class BinaryPredicate>
-inline OutputIterator unique_copy(const InputRange& range, OutputIterator result,
+[[deprecated("Use std::ranges::unique_copy; adapt its result to the old return type if needed.")]]
+inline OutputIterator unique_copy(const InputRange& range,
+                                  OutputIterator result,
                                   BinaryPredicate pred) {
-    return adobe::unique_copy(std::begin(range), std::end(range), result, pred);
+    return adobe::implementation::algorithm_ranges::unique_copy(std::begin(range), std::end(range),
+                                                                result, pred);
 }
 
 /// Sorts the _sequence container_ `c` and erases all but one matching element.
 template <class T>
+[[deprecated("Use stlab::sort_unique from stlab-algorithm.")]]
 inline void sort_unique(T& c) {
-    sort(c);
-    c.erase(unique(c), std::end(c));
+    stlab::sort_unique(c);
 }
 
 /**************************************************************************************************/

@@ -30,6 +30,7 @@ file(GLOB SOURCES CONFIGURE_DEPENDS
 
 set(ASL_TESTS
     adam_smoke/adam_smoke_test.cpp
+    algorithm_compatibility_test.cpp
     algorithm_clamp_test.cpp
     algorithm_iterator_operations_test.cpp
     algorithm_median_test.cpp
@@ -63,6 +64,7 @@ set(ASL_TESTS
     property_model_eval/property_model_test.cpp
     reduction_test.cpp
     selection_test.cpp
+    selection_compatibility_test.cpp
     serialization_test.cpp
     serializable/serializable_test.cpp
     sha_smoke_test.cpp
@@ -81,6 +83,7 @@ cpp_library_setup(
     HEADERS ${HEADERS}
     SOURCES ${SOURCES}
     TESTS ${ASL_TESTS}
+    SHARED_TEST_MAIN ON
     INSTALL_OPTION ASL_INSTALL
     DOCS_INPUTS
     docs/asl
@@ -103,6 +106,16 @@ cpp_library_setup(
 ################################################################################
 # Dependencies
 
+# Keep the generated namespace independent of the release tag's availability.
+set(ASL_STLAB_ALGORITHM_VERSION 4.0.1)
+CPMAddPackage(
+    NAME stlab-algorithm
+    GITHUB_REPOSITORY stlab/stlab-algorithm
+    VERSION ${ASL_STLAB_ALGORITHM_VERSION}
+    GIT_TAG 04501237fd5bdc87b4fb14524dcc1163e0276eea
+    OPTIONS "CPP_LIBRARY_VERSION_stlab-algorithm ${ASL_STLAB_ALGORITHM_VERSION}"
+)
+
 # Pin the release commit and set the version independently of Git tags.
 set(ASL_FOREST_VERSION 4.0.1)
 CPMAddPackage(
@@ -112,7 +125,6 @@ CPMAddPackage(
     GIT_TAG be2b03e5bc176f6abdaa4f6d71854dc710110cb1
     OPTIONS "CPP_LIBRARY_VERSION_stlab-forest ${ASL_FOREST_VERSION}"
 )
-cpp_library_map_dependency("$<INSTALL_INTERFACE:stlab::$<1:forest>>" "stlab-forest ${ASL_FOREST_VERSION}")
 
 set(ASL_BOOST_COMPONENTS
     system signals2 range multiprecision date_time
@@ -142,8 +154,14 @@ function(target_link_boost target)
         target_link_libraries(${target} PUBLIC
             "$<BUILD_INTERFACE:Boost::${component}>" "${install_link}")
     endforeach()
+    cpp_library_map_dependency("$<INSTALL_INTERFACE:stlab::$<1:algorithm>>"
+        "stlab-algorithm ${ASL_STLAB_ALGORITHM_VERSION}")
+    cpp_library_map_dependency("$<INSTALL_INTERFACE:stlab::$<1:forest>>"
+        "stlab-forest ${ASL_FOREST_VERSION}")
     target_link_libraries(${target} PUBLIC
         stlab::copy-on-write stlab::enum-ops
+        $<BUILD_INTERFACE:stlab::algorithm>
+        $<INSTALL_INTERFACE:stlab::$<1:algorithm>>
         $<BUILD_INTERFACE:stlab::forest>
         $<INSTALL_INTERFACE:stlab::$<1:forest>>)
 endfunction(target_link_boost)
@@ -193,8 +211,11 @@ if(PROJECT_IS_TOP_LEVEL AND BUILD_TESTING)
     foreach(test_source IN LISTS ASL_TESTS)
         get_filename_component(test_target "${test_source}" NAME_WE)
         if(TARGET "${test_target}")
+            # Existing ASL tests intentionally exercise the deprecated migration adapters.
+            target_compile_options("${test_target}" PRIVATE
+                $<$<CXX_COMPILER_ID:MSVC>:/wd4996>
+                $<$<NOT:$<CXX_COMPILER_ID:MSVC>>:-Wno-deprecated-declarations>)
             target_include_directories("${test_target}" PRIVATE "${PROJECT_SOURCE_DIR}/tests/support")
-            target_link_libraries("${test_target}" PRIVATE asl_doctest_main)
         endif()
     endforeach()
     if(MSVC)

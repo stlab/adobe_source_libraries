@@ -26,7 +26,6 @@ namespace adobe {
 //! \addtogroup adobe_iterator
 //! @{
 
-
 template <typename I,               // I models Incrementable
           typename F = identity<I>> // F models UnaryFunction
 class value_iterator {
@@ -38,8 +37,8 @@ public:
     typedef std::forward_iterator_tag iterator_category;
 
 private:
-    I i;
-    F f;
+    I i{};
+    F f{};
 
 public:
     value_iterator() {}
@@ -59,7 +58,7 @@ public:
         return tmp;
     }
 
-    const value_type& operator*() const { return f(i); }
+    value_type operator*() const { return f(i); }
 
     value_type operator*() { return f(i); }
 

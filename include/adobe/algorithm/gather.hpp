@@ -16,11 +16,11 @@
 
 #include <algorithm> // for std::table_partition
 #include <functional>
+#include <stlab/algorithm/gather.hpp>
 #include <utility>
 
 #include <boost/range/begin.hpp> // for boost::begin(range)
 #include <boost/range/end.hpp>   // for boost::end(range)
-
 
 /**************************************************************************************************/
 /*!
@@ -76,16 +76,9 @@ namespace adobe {
 template <typename Iter, // Iter models BidirectionalIterator
           typename Pred>
 // Pred models UnaryPredicate
+[[deprecated("Use stlab::gather")]]
 std::pair<Iter, Iter> gather(Iter first, Iter last, Iter pivot, Pred pred) {
-    //	The first call partitions everything up to (but not including) the pivot element,
-    //	while the second call partitions the rest of the sequence.
-    return std::make_pair(
-        std::stable_partition(
-            first, pivot,
-            [&](const auto& v) -> bool { return !std::invoke(pred, v); }),
-        std::stable_partition(pivot, last, [&](const auto& v) -> bool {
-            return std::invoke(pred, v);
-        }));
+    return stlab::gather(first, last, pivot, pred);
 }
 
 /**************************************************************************************************/
@@ -97,11 +90,13 @@ std::pair<Iter, Iter> gather(Iter first, Iter last, Iter pivot, Pred pred) {
 
 template <typename BidirectionalRange, //
           typename Pred>               // Pred models UnaryPredicate
+[[deprecated("Use stlab::gather")]]
 std::pair<typename boost::range_iterator<BidirectionalRange>::type,
-          typename boost::range_iterator<BidirectionalRange>::type>
-gather(BidirectionalRange& range, typename boost::range_iterator<BidirectionalRange>::type pivot,
-       Pred pred) {
-    return adobe::gather(boost::begin(range), boost::end(range), pivot, pred);
+          typename boost::range_iterator<BidirectionalRange>::
+              type> gather(BidirectionalRange& range,
+                           typename boost::range_iterator<BidirectionalRange>::type pivot,
+                           Pred pred) {
+    return stlab::gather(boost::begin(range), boost::end(range), pivot, pred);
 }
 
 /**************************************************************************************************/

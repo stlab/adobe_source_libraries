@@ -10,7 +10,9 @@
 
 #include <adobe/algorithm/select.hpp>
 #include <adobe/functional.hpp>
+#include <stlab/algorithm/clamp.hpp>
 
+#include <algorithm>
 #include <functional>
 
 namespace adobe {
@@ -43,8 +45,9 @@ equivalent to <code>median(min, x, max)</code>.
 */
 
 template <typename T, typename R>
+[[deprecated("Use std::ranges::clamp")]]
 inline const T& clamp(const T& x, const T& min, const T& max, R r) {
-    return select_1_3_ac(min, x, max, std::bind(r, std::placeholders::_1, std::placeholders::_2));
+    return std::ranges::clamp(x, min, max, r);
 }
 
 /*!
@@ -54,8 +57,9 @@ inline const T& clamp(const T& x, const T& min, const T& max, R r) {
 */
 
 template <typename T, typename R>
+[[deprecated("Use stlab::clamp")]]
 inline T& clamp(T& x, T& min, T& max, R r) {
-    return select_1_3_ac(min, x, max, std::bind(r, std::placeholders::_1, std::placeholders::_2));
+    return stlab::clamp(x, min, max, r);
 }
 
 /*!
@@ -65,8 +69,9 @@ inline T& clamp(T& x, T& min, T& max, R r) {
 */
 
 template <typename T>
+[[deprecated("Use std::ranges::clamp")]]
 inline const T& clamp(const T& x, const T& min, const T& max) {
-    return select_1_3_ac(min, x, max, less());
+    return std::ranges::clamp(x, min, max, less());
 }
 
 /*!
@@ -76,8 +81,9 @@ inline const T& clamp(const T& x, const T& min, const T& max) {
 */
 
 template <typename T>
+[[deprecated("Use stlab::clamp")]]
 inline T& clamp(T& x, T& min, T& max) {
-    return select_1_3_ac(min, x, max, less());
+    return stlab::clamp(x, min, max, less());
 }
 
 /*!
@@ -86,8 +92,9 @@ inline T& clamp(T& x, T& min, T& max) {
 */
 
 template <typename T, typename R>
+[[deprecated("Use stlab::clamp_unordered")]]
 inline const T& clamp_unordered(const T& x, const T& min, const T& max, R r) {
-    return select_1_3(min, x, max, std::bind(r, std::placeholders::_1, std::placeholders::_2));
+    return stlab::clamp_unordered(x, min, max, r);
 }
 
 /*!
@@ -96,8 +103,9 @@ inline const T& clamp_unordered(const T& x, const T& min, const T& max, R r) {
 */
 
 template <typename T, typename R>
+[[deprecated("Use stlab::clamp_unordered")]]
 inline T& clamp_unordered(T& x, T& min, T& max, R r) {
-    return select_1_3(min, x, max, std::bind(r, std::placeholders::_1, std::placeholders::_2));
+    return stlab::clamp_unordered(x, min, max, r);
 }
 
 /*!
@@ -106,8 +114,9 @@ inline T& clamp_unordered(T& x, T& min, T& max, R r) {
 */
 
 template <typename T>
+[[deprecated("Use stlab::clamp_unordered")]]
 inline const T& clamp_unordered(const T& x, const T& min, const T& max) {
-    return select_1_3(min, x, max, less());
+    return stlab::clamp_unordered(x, min, max, less());
 }
 
 /*!
@@ -116,8 +125,9 @@ inline const T& clamp_unordered(const T& x, const T& min, const T& max) {
 */
 
 template <typename T>
+[[deprecated("Use stlab::clamp_unordered")]]
 inline T& clamp_unordered(T& x, T& min, T& max) {
-    return select_1_3(min, x, max, less());
+    return stlab::clamp_unordered(x, min, max, less());
 }
 
 /**************************************************************************************************/

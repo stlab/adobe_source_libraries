@@ -22,6 +22,9 @@
 
 /**************************************************************************************************/
 
+#include <adobe/implementation/algorithm_ranges.hpp>
+#include <stlab/algorithm/minmax.hpp>
+
 namespace adobe {
 
 /**************************************************************************************************/
@@ -66,8 +69,9 @@ assert(a == 10);
 */
 
 template <class T, class R>
+[[deprecated("Use stlab::min from stlab-algorithm.")]]
 inline const T&(min)(const T& a, const T& b, R r) {
-    return select_0_2(a, b, std::bind(r, std::placeholders::_1, std::placeholders::_2));
+    return stlab::min(a, b, r);
 }
 
 /*!
@@ -77,8 +81,9 @@ inline const T&(min)(const T& a, const T& b, R r) {
 */
 
 template <class T, class R>
-inline T&(min)(T& a, T& b, R r) {
-    return select_0_2(a, b, std::bind(r, std::placeholders::_1, std::placeholders::_2));
+[[deprecated("Use stlab::min from stlab-algorithm.")]]
+inline T&(min)(T & a, T& b, R r) {
+    return stlab::min(a, b, r);
 }
 
 /*!
@@ -88,8 +93,9 @@ inline T&(min)(T& a, T& b, R r) {
 */
 
 template <class T>
+[[deprecated("Use stlab::min from stlab-algorithm.")]]
 inline const T&(min)(const T& a, const T& b) {
-    return select_0_2(a, b, less());
+    return stlab::min(a, b);
 }
 
 /*!
@@ -99,8 +105,9 @@ inline const T&(min)(const T& a, const T& b) {
 */
 
 template <class T>
-inline T&(min)(T& a, T& b) {
-    return select_0_2(a, b, less());
+[[deprecated("Use stlab::min from stlab-algorithm.")]]
+inline T&(min)(T & a, T& b) {
+    return stlab::min(a, b);
 }
 
 /*!
@@ -110,8 +117,9 @@ inline T&(min)(T& a, T& b) {
 */
 
 template <class T, class R>
+[[deprecated("Use stlab::max from stlab-algorithm.")]]
 inline const T&(max)(const T& a, const T& b, R r) {
-    return select_1_2(a, b, std::bind(r, std::placeholders::_1, std::placeholders::_2));
+    return stlab::max(a, b, r);
 }
 
 /*!
@@ -121,8 +129,9 @@ inline const T&(max)(const T& a, const T& b, R r) {
 */
 
 template <class T, class R>
-inline T&(max)(T& a, T& b, R r) {
-    return select_1_2(a, b, std::bind(r, std::placeholders::_1, std::placeholders::_2));
+[[deprecated("Use stlab::max from stlab-algorithm.")]]
+inline T&(max)(T & a, T& b, R r) {
+    return stlab::max(a, b, r);
 }
 
 /*!
@@ -131,10 +140,10 @@ inline T&(max)(T& a, T& b, R r) {
     \brief minmax implementation
 */
 
-
 template <class T>
+[[deprecated("Use stlab::max from stlab-algorithm.")]]
 inline const T&(max)(const T& a, const T& b) {
-    return select_1_2(a, b, less());
+    return stlab::max(a, b);
 }
 
 /*!
@@ -144,8 +153,9 @@ inline const T&(max)(const T& a, const T& b) {
 */
 
 template <class T>
-inline T&(max)(T& a, T& b) {
-    return select_1_2(a, b, less());
+[[deprecated("Use stlab::max from stlab-algorithm.")]]
+inline T&(max)(T & a, T& b) {
+    return stlab::max(a, b);
 }
 
 /*!
@@ -154,8 +164,10 @@ inline T&(max)(T& a, T& b) {
     \brief minmax implementation
 */
 template <class ForwardRange>
+[[deprecated("Use std::ranges::min_element; adapt its result to the old return type if needed.")]]
 inline typename boost::range_iterator<ForwardRange>::type min_element(ForwardRange& range) {
-    return std::min_element(boost::begin(range), boost::end(range));
+    return adobe::implementation::algorithm_ranges::min_element(boost::begin(range),
+                                                                boost::end(range));
 }
 
 /*!
@@ -164,9 +176,11 @@ inline typename boost::range_iterator<ForwardRange>::type min_element(ForwardRan
     \brief minmax implementation
 */
 template <class ForwardRange>
-inline typename boost::range_const_iterator<ForwardRange>::type
-min_element(const ForwardRange& range) {
-    return std::min_element(boost::begin(range), boost::end(range));
+[[deprecated("Use std::ranges::min_element; adapt its result to the old return type if needed.")]]
+inline typename boost::range_const_iterator<ForwardRange>::type min_element(
+    const ForwardRange& range) {
+    return adobe::implementation::algorithm_ranges::min_element(boost::begin(range),
+                                                                boost::end(range));
 }
 
 /*!
@@ -175,9 +189,10 @@ min_element(const ForwardRange& range) {
     \brief minmax implementation
 */
 template <class ForwardIterator, class R>
+[[deprecated("Use std::ranges::min_element; adapt its result to the old return type if needed.")]]
 inline ForwardIterator min_element(ForwardIterator first, ForwardIterator last, R r) {
-    return std::min_element(first, last,
-                            std::bind(r, std::placeholders::_1, std::placeholders::_2));
+    return adobe::implementation::algorithm_ranges::min_element(
+        first, last, std::bind(r, std::placeholders::_1, std::placeholders::_2));
 }
 
 /*!
@@ -186,8 +201,10 @@ inline ForwardIterator min_element(ForwardIterator first, ForwardIterator last, 
     \brief minmax implementation
 */
 template <class ForwardRange, class R>
+[[deprecated("Use std::ranges::min_element; adapt its result to the old return type if needed.")]]
 inline typename boost::range_iterator<ForwardRange>::type min_element(ForwardRange& range, R r) {
-    return adobe::min_element(boost::begin(range), boost::end(range), r);
+    return adobe::implementation::algorithm_ranges::min_element(boost::begin(range),
+                                                                boost::end(range), r);
 }
 
 /*!
@@ -196,9 +213,12 @@ inline typename boost::range_iterator<ForwardRange>::type min_element(ForwardRan
     \brief minmax implementation
 */
 template <class ForwardRange, class R>
-inline typename boost::range_const_iterator<ForwardRange>::type
-min_element(const ForwardRange& range, R r) {
-    return adobe::min_element(boost::begin(range), boost::end(range), r);
+[[deprecated("Use std::ranges::min_element; adapt its result to the old return type if needed.")]]
+inline
+    typename boost::range_const_iterator<ForwardRange>::type min_element(const ForwardRange& range,
+                                                                         R r) {
+    return adobe::implementation::algorithm_ranges::min_element(boost::begin(range),
+                                                                boost::end(range), r);
 }
 
 /*!
@@ -207,8 +227,10 @@ min_element(const ForwardRange& range, R r) {
     \brief minmax implementation
 */
 template <class ForwardRange>
+[[deprecated("Use std::ranges::max_element; adapt its result to the old return type if needed.")]]
 inline typename boost::range_iterator<ForwardRange>::type max_element(ForwardRange& range) {
-    return std::max_element(boost::begin(range), boost::end(range));
+    return adobe::implementation::algorithm_ranges::max_element(boost::begin(range),
+                                                                boost::end(range));
 }
 
 /*!
@@ -217,9 +239,11 @@ inline typename boost::range_iterator<ForwardRange>::type max_element(ForwardRan
     \brief minmax implementation
 */
 template <class ForwardRange>
-inline typename boost::range_const_iterator<ForwardRange>::type
-max_element(const ForwardRange& range) {
-    return std::max_element(boost::begin(range), boost::end(range));
+[[deprecated("Use std::ranges::max_element; adapt its result to the old return type if needed.")]]
+inline typename boost::range_const_iterator<ForwardRange>::type max_element(
+    const ForwardRange& range) {
+    return adobe::implementation::algorithm_ranges::max_element(boost::begin(range),
+                                                                boost::end(range));
 }
 
 /*!
@@ -228,9 +252,10 @@ max_element(const ForwardRange& range) {
     \brief minmax implementation
 */
 template <class ForwardIterator, class R>
+[[deprecated("Use std::ranges::max_element; adapt its result to the old return type if needed.")]]
 inline ForwardIterator max_element(ForwardIterator first, ForwardIterator last, R r) {
-    return std::max_element(first, last,
-                            std::bind(r, std::placeholders::_1, std::placeholders::_2));
+    return adobe::implementation::algorithm_ranges::max_element(
+        first, last, std::bind(r, std::placeholders::_1, std::placeholders::_2));
 }
 
 /*!
@@ -239,8 +264,10 @@ inline ForwardIterator max_element(ForwardIterator first, ForwardIterator last, 
     \brief minmax implementation
 */
 template <class ForwardRange, class R>
+[[deprecated("Use std::ranges::max_element; adapt its result to the old return type if needed.")]]
 inline typename boost::range_iterator<ForwardRange>::type max_element(ForwardRange& range, R r) {
-    return adobe::max_element(boost::begin(range), boost::end(range), r);
+    return adobe::implementation::algorithm_ranges::max_element(boost::begin(range),
+                                                                boost::end(range), r);
 }
 
 /*!
@@ -249,9 +276,12 @@ inline typename boost::range_iterator<ForwardRange>::type max_element(ForwardRan
     \brief minmax implementation
 */
 template <class ForwardRange, class R>
-inline typename boost::range_const_iterator<ForwardRange>::type
-max_element(const ForwardRange& range, R r) {
-    return adobe::max_element(boost::begin(range), boost::end(range), r);
+[[deprecated("Use std::ranges::max_element; adapt its result to the old return type if needed.")]]
+inline
+    typename boost::range_const_iterator<ForwardRange>::type max_element(const ForwardRange& range,
+                                                                         R r) {
+    return adobe::implementation::algorithm_ranges::max_element(boost::begin(range),
+                                                                boost::end(range), r);
 }
 
 /**************************************************************************************************/

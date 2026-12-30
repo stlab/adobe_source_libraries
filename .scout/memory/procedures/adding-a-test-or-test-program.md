@@ -8,7 +8,8 @@ last_reinforced: 2026-12-17T17:53:32Z
 access_count: 1
 sources:
   - "CMakeLists.txt:31-76"
-  - "CMakeLists.txt:187-195"
+  - "CMakeLists.txt:78-86"
+  - "CMakeLists.txt:180-186"
   - "tests/CMakeLists.txt:1-22"
   - "tests/CMakeLists.txt:24-47"
   - "tests/algorithm_clamp_test.cpp:10-12"
@@ -23,9 +24,9 @@ source: inferred
 
 # Adding a test or test program
 
-How tests are wired (HEAD c7d253d):
+How tests are wired:
 
-1. CTest tests are doctest executables, one per source file; each file defines `DOCTEST_CONFIG_IMPLEMENT_WITH_MAIN` before `#include <doctest/doctest.h>`.
+1. CTest tests are doctest executables, one per registered source file. Include `<doctest/doctest.h>` without defining `DOCTEST_CONFIG_IMPLEMENT_WITH_MAIN`; the toolkit supplies the shared runner.
 2. Register the file in the `ASL_TESTS` list in the ROOT CMakeLists.txt (paths relative to tests/); `cpp_library_setup(TESTS ...)` creates them. The target name is the file stem (`NAME_WE`), so stems must be unique across subdirectories (e.g. json/json_test.cpp -> `json_test`).
 3. Extra translation units for a test go in tests/CMakeLists.txt via `target_sources(<stem> PRIVATE ...)` (see json_test, property_model_test).
 4. Shared check helpers live in tests/support/adobe/test/*.hpp (`check_regular`, `check_container`, ...); the root CMakeLists adds tests/support to every ASL_TESTS target.

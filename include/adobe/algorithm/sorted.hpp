@@ -11,6 +11,7 @@
 #include <algorithm>
 #include <functional>
 #include <iterator>
+#include <stlab/algorithm/sorted.hpp>
 
 #include <boost/range/begin.hpp>
 #include <boost/range/end.hpp>
@@ -30,17 +31,15 @@ namespace adobe {
 /*!
 \ingroup sorted
 */
-template <typename I, // I models InputIterator
+/// Returns the second position of the first nonincreasing pair, or l, in O(n) comparisons.
+///
+/// O is a strict weak ordering. Example: [1, 1, 2] returns the second 1.
+template <typename I, // I models ForwardIterator
           typename O>
 // O models StrictWeakOrdering on value_type(I)
+[[deprecated("Use stlab::strictly_sorted_until")]]
 I sorted(I f, I l, O o) {
-
-    f = std::adjacent_find(
-        f, l, [&o](const auto& first, const auto& next) { return !std::invoke(o, first, next); });
-
-    if (f != l)
-        ++f;
-    return f;
+    return stlab::strictly_sorted_until(f, l, o);
 }
 
 /**************************************************************************************************/
@@ -48,9 +47,13 @@ I sorted(I f, I l, O o) {
 /*!
 \ingroup sorted
 */
-template <typename I> // I models InputIterator, value_type(I) models LessThanComparable
+/// Uses sorted's strict-order contract with the default ordering.
+///
+/// Example: [1, 1, 2] returns the second 1; the result borrows the input.
+template <typename I> // I models ForwardIterator, value_type(I) models LessThanComparable
+[[deprecated("Use stlab::strictly_sorted_until")]]
 I sorted(I f, I l) {
-    return sorted(f, l, less());
+    return stlab::strictly_sorted_until(f, l, less());
 }
 
 /**************************************************************************************************/
@@ -58,13 +61,15 @@ I sorted(I f, I l) {
 /*!
 \ingroup sorted
 */
-template <typename I, // I models InputIterator
+/// Tests strict increase under strict weak ordering o in O(n) comparisons.
+///
+/// Example: [1, 1, 2] is not strictly increasing.
+template <typename I, // I models ForwardIterator
           typename O>
 // O models StrictWeakOrdering on value_type(I)
+[[deprecated("Use stlab::is_strictly_sorted")]]
 inline bool is_sorted(I f, I l, O o) {
-    return std::adjacent_find(f, l, [&o](const auto& first, const auto& next) {
-               return !std::invoke(o, first, next);
-           }) == l;
+    return stlab::is_strictly_sorted(f, l, o);
 }
 
 /**************************************************************************************************/
@@ -72,9 +77,13 @@ inline bool is_sorted(I f, I l, O o) {
 /*!
 \ingroup sorted
 */
-template <typename I> // I models InputIterator, value_type(I) models LessThanComparable
+/// Tests strict increase with the default ordering in O(n) comparisons.
+///
+/// Example: [1, 1, 2] returns false, unlike the no-argument range overload.
+template <typename I> // I models ForwardIterator, value_type(I) models LessThanComparable
+[[deprecated("Use stlab::is_strictly_sorted")]]
 inline bool is_sorted(I f, I l) {
-    return is_sorted(f, l, less());
+    return stlab::is_strictly_sorted(f, l, less());
 }
 
 /**************************************************************************************************/
@@ -82,14 +91,16 @@ inline bool is_sorted(I f, I l) {
 /*!
 \ingroup sorted
 */
+/// Tests strict increase after projection p under strict weak ordering c.
+///
+/// Uses O(n) comparisons. Example: project records onto their keys.
 template <typename I, // I models ForwardIterator
           typename C, // C models StrictWeakOrdering(T, T)
           typename P>
 // P models UnaryFunction(value_type(I)) -> T
+[[deprecated("Use stlab::is_strictly_sorted")]]
 inline bool is_sorted(I f, I l, C c, P p) {
-    return std::adjacent_find(f, l, [&c, &p](const auto& first, const auto& next) {
-               return !std::invoke(c, std::invoke(p, first), std::invoke(p, next));
-           }) == l;
+    return stlab::is_strictly_sorted(f, l, c, p);
 }
 
 /**************************************************************************************************/
@@ -97,12 +108,17 @@ inline bool is_sorted(I f, I l, C c, P p) {
 /*!
 \ingroup sorted
 */
+/// Tests a Boost range's projected strict order in O(n) comparisons.
+///
+/// Uses the iterator overload's ordering contract; iterator-pair ranges remain supported.
+/// Example: is_sorted(records, std::less<>{}, &record::key).
 template <typename I, // I models ForwardRange
           typename C, // C models StrictWeakOrdering(T, T)
           typename P>
 // P models UnaryFunction(value_type(I)) -> T
+[[deprecated("Use stlab::is_strictly_sorted")]]
 inline bool is_sorted(const I& r, C c, P p) {
-    return is_sorted(boost::begin(r), boost::end(r), c, p);
+    return stlab::is_strictly_sorted(boost::begin(r), boost::end(r), c, p);
 }
 
 /**************************************************************************************************/
@@ -110,12 +126,15 @@ inline bool is_sorted(const I& r, C c, P p) {
 /*!
 \ingroup sorted
 */
+/// Tests a Boost range's strict order under strict weak ordering c in O(n) comparisons.
+///
+/// Example: is_sorted(values, std::less<>{}) rejects adjacent equivalents.
 template <typename I, // I models ForwardRange
           typename C>
 // C models StrictWeakOrdering(T, T)
+[[deprecated("Use stlab::is_strictly_sorted")]]
 inline bool is_sorted(const I& r, C c) {
-    return is_sorted(boost::begin(r), boost::end(r), c,
-                     identity<typename std::iterator_traits<I>::value_type>());
+    return stlab::is_strictly_sorted(boost::begin(r), boost::end(r), c);
 }
 
 /**************************************************************************************************/
@@ -123,9 +142,13 @@ inline bool is_sorted(const I& r, C c) {
 /*!
 \ingroup sorted
 */
+/// Tests nondecreasing order in O(n) comparisons, unlike the strict comparator overloads.
+///
+/// Example: [1, 1, 2] returns true. Boost iterator-pair ranges remain supported.
 template <typename I> // I models ForwardRange
+[[deprecated("Use std::ranges::is_sorted")]]
 inline bool is_sorted(const I& r) {
-    return std::is_sorted(boost::begin(r), boost::end(r), less());
+    return std::ranges::is_sorted(boost::begin(r), boost::end(r), less());
 }
 
 /**************************************************************************************************/

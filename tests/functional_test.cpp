@@ -53,6 +53,13 @@ struct test_binary_function {
 
 } // namespace
 
+TEST_CASE("logical_xor compares the truth values of its arguments") {
+    const adobe::logical_xor<int, long> exclusive_or;
+    CHECK_FALSE(exclusive_or(0, 0));
+    CHECK(exclusive_or(0, 2));
+    CHECK(exclusive_or(1, 0));
+    CHECK_FALSE(exclusive_or(1, 2));
+}
 
 TEST_CASE("functional_transpose") {
 
