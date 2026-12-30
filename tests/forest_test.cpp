@@ -113,9 +113,10 @@ TEST_CASE("Adobe node linking reorders fullorder siblings in both directions") {
     const auto before = f.root();
     const auto after = f.end();
 
-    adobe::unsafe::set_next(before, second);
-    adobe::unsafe::set_next(second_tail, first);
-    adobe::unsafe::set_next(first_tail, after);
+    const adobe::unsafe::set_next_fn<forest<int>::iterator> link;
+    link(before, second);
+    link(second_tail, first);
+    link(first_tail, after);
 
     CHECK(f.begin() == second);
     CHECK(std::next(second_tail) == first);
@@ -124,7 +125,7 @@ TEST_CASE("Adobe node linking reorders fullorder siblings in both directions") {
     CHECK(std::prev(first) == second_tail);
     CHECK(std::prev(after) == first_tail);
 
-    // Restore with STLab links so a broken Adobe bridge doesn't affect destruction.
+    // Restore with STLab links so destruction doesn't depend on the hook under test.
     stlab::unsafe::set_next(before, first);
     stlab::unsafe::set_next(first_tail, second);
     stlab::unsafe::set_next(second_tail, after);
@@ -142,7 +143,7 @@ TEST_CASE("Adobe child linking reorders siblings without detaching descendants")
     const forest<int>::child_iterator first(first_node), second(second_node);
 
     stlab::unsafe::set_next(parent, second_node);
-    adobe::unsafe::set_next(second, first);
+    adobe::unsafe::set_next_fn<forest<int>::child_iterator>{}(second, first);
     stlab::unsafe::set_next(first_tail, parent_tail);
 
     CHECK(adobe::child_begin(parent) == second);

@@ -3,7 +3,8 @@
 \ingroup container
 
 The \c <adobe/forest.hpp> compatibility header exposes \c stlab::forest and its
-traversal helpers under deprecated \c adobe names. For new code, use the
+traversal helpers under compatibility names in namespace \c adobe.
+For new code, use the
 <a href="https://github.com/stlab/stlab-forest/blob/v4.0.1/include/stlab/forest.hpp">STLab Forest container and iterator API</a>
 and the
 <a href="https://github.com/stlab/stlab-forest/blob/v4.0.1/include/stlab/forest_algorithms.hpp">STLab Forest algorithms</a>.

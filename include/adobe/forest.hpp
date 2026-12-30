@@ -18,7 +18,7 @@
 
 namespace adobe {
 
-/// Forest names in namespace `adobe` are deprecated; use their `stlab` equivalents.
+/// Forest names in namespace `adobe` are compatibility names. Use `stlab` names in new code.
 /// The edge type is `stlab::forest_edge`, rather than the former integer edge type.
 using stlab::child_adaptor;
 using stlab::child_begin;
@@ -45,6 +45,8 @@ using stlab::trailing_of;
 using stlab::transform_forest;
 
 namespace unsafe {
+// Preserve direct calls to the Adobe specializations. For native Forest
+// iterators, set_next dispatches to STLab's own hooks.
 template <typename T>
 struct set_next_fn<stlab::STLAB_FOREST_VERSION_NAMESPACE()::forest_detail::forest_iterator<T>> {
     void operator()(
@@ -57,7 +59,7 @@ template <stlab::full_order_iterator I>
 struct set_next_fn<stlab::STLAB_FOREST_VERSION_NAMESPACE()::child_iterator<I>> {
     void operator()(stlab::STLAB_FOREST_VERSION_NAMESPACE()::child_iterator<I> x,
                     stlab::STLAB_FOREST_VERSION_NAMESPACE()::child_iterator<I> y) const {
-        adobe::unsafe::set_next(adobe::pivot_of(x.base()), y.base());
+        stlab::unsafe::set_next(adobe::pivot_of(x.base()), y.base());
     }
 };
 } // namespace unsafe
