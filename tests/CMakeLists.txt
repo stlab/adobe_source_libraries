@@ -1,12 +1,3 @@
-# Keep doctest's implementation separate from assertions to avoid false leak reports:
-# https://github.com/doctest/doctest/issues/484
-add_library(asl_doctest_main STATIC doctest_main.cpp)
-target_link_libraries(asl_doctest_main PUBLIC doctest::doctest)
-get_target_property(clang_tidy asl CXX_CLANG_TIDY)
-if(clang_tidy)
-    set_property(TARGET asl_doctest_main PROPERTY CXX_CLANG_TIDY "${clang_tidy}")
-endif()
-
 function(asl_add_test_program target)
     add_executable(${target} ${ARGN})
     target_include_directories(${target} PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/support")

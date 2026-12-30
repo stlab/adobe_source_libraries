@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.29)
 include(cmake/CPM.cmake)
 
-CPMAddPackage("gh:stlab/cpp-library@7.2.0")
+CPMAddPackage("gh:stlab/cpp-library@7.4.1")
 include("${cpp-library_SOURCE_DIR}/cpp-library.cmake")
 cpp_library_enable_dependency_tracking()
 
@@ -81,6 +81,7 @@ cpp_library_setup(
     HEADERS ${HEADERS}
     SOURCES ${SOURCES}
     TESTS ${ASL_TESTS}
+    SHARED_TEST_MAIN ON
     INSTALL_OPTION ASL_INSTALL
     DOCS_INPUTS
     docs/asl
@@ -181,7 +182,6 @@ if(PROJECT_IS_TOP_LEVEL AND BUILD_TESTING)
         get_filename_component(test_target "${test_source}" NAME_WE)
         if(TARGET "${test_target}")
             target_include_directories("${test_target}" PRIVATE "${PROJECT_SOURCE_DIR}/tests/support")
-            target_link_libraries("${test_target}" PRIVATE asl_doctest_main)
         endif()
     endforeach()
     if(MSVC)
