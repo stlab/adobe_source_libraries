@@ -57,10 +57,7 @@ class eve_t
 public:
 #if !defined(ADOBE_NO_DOCUMENTATION)
     typedef forest<implementation::view_proxy_t> proxy_tree_t;
-    // Naming proxy_tree_t::iterator instantiates the forest before its element is complete.
-    // Restore the alias after https://github.com/stlab/stlab-forest/issues/12 is fixed and the
-    // Eve smoke test compiles with it.
-    typedef stlab::forest_detail::forest_iterator<implementation::view_proxy_t> iterator;
+    typedef proxy_tree_t::iterator iterator;
 #endif
 
 

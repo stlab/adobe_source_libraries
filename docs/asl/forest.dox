@@ -4,9 +4,9 @@
 
 The \c <adobe/forest.hpp> compatibility header exposes \c stlab::forest and its
 traversal helpers under deprecated \c adobe names. For new code, use the
-<a href="https://github.com/stlab/stlab-forest/blob/v4.0.0/include/stlab/forest.hpp">STLab Forest container and iterator API</a>
+<a href="https://github.com/stlab/stlab-forest/blob/v4.0.1/include/stlab/forest.hpp">STLab Forest container and iterator API</a>
 and the
-<a href="https://github.com/stlab/stlab-forest/blob/v4.0.0/include/stlab/forest_algorithms.hpp">STLab Forest algorithms</a>.
+<a href="https://github.com/stlab/stlab-forest/blob/v4.0.1/include/stlab/forest_algorithms.hpp">STLab Forest algorithms</a>.
 See \ref asl_tutorials_forest for an introduction to fullorder traversal.
 
 \par Migration from Adobe Forest
@@ -18,7 +18,7 @@ See \ref asl_tutorials_forest for an introduction to fullorder traversal.
   `range.begin() == range.end()` instead of `range.empty()`. This also works
   for filtered ranges whose predicate captures values.
 - Traversal adapters and positioning helpers require
-  <a href="https://github.com/stlab/stlab-forest/blob/v4.0.0/include/stlab/forest.hpp#L77-L93">`stlab::full_order_iterator`</a>.
+  <a href="https://github.com/stlab/stlab-forest/blob/v4.0.1/include/stlab/forest.hpp#L92">`stlab::full_order_iterator`</a>.
   Both mutable and const native fullorder iterators model the concept. To pass
   a filtered range to an adapter such as \c depth_range, use a default-constructible,
   copy-assignable predicate object instead of a capturing lambda. Capturing
