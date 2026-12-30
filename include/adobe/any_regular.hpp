@@ -506,6 +506,20 @@ public:
     const std::type_info& type_info() const { return object().type_info(); }
 
     /*!
+        Returns whether the stored type matches \c T, without applying \c promote<T>.
+
+        \code
+        any_regular_t x(10.0);
+        if (x.holds<double>())
+            x.cast<double>() = 11.0;
+        \endcode
+    */
+    template <typename T>
+    bool holds() const noexcept {
+        return type_info() == typeid(T);
+    }
+
+    /*!
     \brief Function object used in binding for instance value access.
     */
 
