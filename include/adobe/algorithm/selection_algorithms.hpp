@@ -34,11 +34,6 @@ namespace adobe {
 /// Boundaries are strictly ordered toggles. The stlab counterparts document
 /// preconditions, complexity, and shared examples; these adapters preserve those
 /// contracts and legacy return types. Boost iterator-pair data ranges remain supported.
-///
-/// For partition and gather, promoting character offsets by value preserves the C++20
-/// random-access concept but not the legacy iterator category. On standard libraries where
-/// `std::next` dispatches on that category, stlab-algorithm 4.0.1 can take O(B log(B+2))
-/// boundary increments for B character offsets instead of O(B) random-access operations.
 namespace selection_algorithm_detail {
 
 /// Converts a legacy Boolean initial state to the canonical state type.
@@ -65,19 +60,6 @@ template <class Range>
 auto boundary_view(const Range& range, bool initial) {
     return boundary_selection{std::ranges::subrange(boost::begin(range), boost::end(range)),
                               initial};
-}
-
-/// Borrows offsets, promoting legacy integral types outside stlab's index domain.
-/// The source must outlive the view.
-template <class I>
-auto offset_view(I first, I last) {
-    auto offsets = std::ranges::subrange(first, last);
-    using offset_type = std::iter_value_t<I>;
-    if constexpr (std::integral<offset_type> && !stlab::selection_index<offset_type>) {
-        return offsets | std::views::transform([](offset_type offset) { return +offset; });
-    } else {
-        return offsets;
-    }
 }
 
 /// Borrows the first boundary not less than p (or end) and returns its preceding count.
@@ -391,70 +373,67 @@ inline std::pair<typename boost::range_const_iterator<Selection>::type,
 }
 
 /// Stable-partitions a subrange; stlab::selection_stable_partition's iterator contract applies.
-/// Also accepts legacy character offsets.
 ///
-/// To migrate character offsets, promote them with unary `+` and pass the original
-/// prior boundary count:
+/// To migrate, pass the original prior boundary count:
 /// \code{.cpp}
-/// auto offsets = std::ranges::subrange(selection_first, selection_last) |
-///                std::views::transform([](auto offset) { return +offset; });
 /// auto split = stlab::selection_stable_partition(
-///     offsets.begin(), offsets.end(), first, range_first, range_last, boundary_count);
+///     selection_first, selection_last, first, range_first, range_last, boundary_count);
 /// \endcode
 template <typename SelectionIterator, typename RangeIterator>
-[[deprecated("Use stlab::selection_stable_partition; promote character offsets and preserve the "
-             "prior boundary count")]]
+requires stlab::selection_index<std::iter_value_t<SelectionIterator>> [[deprecated(
+    "Use stlab::selection_stable_partition; preserve the prior boundary count")]]
 RangeIterator selection_stable_partition(SelectionIterator selection_first,
                                          SelectionIterator selection_last,
                                          RangeIterator first,
                                          RangeIterator range_first,
                                          RangeIterator range_last,
                                          std::size_t boundary_count = 0) {
-    auto offsets = selection_algorithm_detail::offset_view(selection_first, selection_last);
-    return stlab::selection_stable_partition(offsets.begin(), offsets.end(), first, range_first,
+    return stlab::selection_stable_partition(selection_first, selection_last, first, range_first,
                                              range_last, boundary_count);
 }
 
 /// Stable-partitions unselected-first; stlab::selection_stable_partition's contract applies.
-/// Also accepts legacy character offsets.
 ///
-/// After promoting character offsets as in the iterator overload, pass the initial
-/// state explicitly because the promoted range has no `start_selected()`. Use a
-/// `std::ranges::subrange` for the data if `range` is a Boost iterator pair:
+/// Pass the initial state explicitly when borrowing boundaries as an iterator subrange.
+/// Wrap Boost iterator-pair data in a `std::ranges::subrange`:
 /// \code{.cpp}
+/// auto offsets = std::ranges::subrange(boost::begin(selection), boost::end(selection));
 /// auto initial = selection.start_selected() ? stlab::selection_state::selected
 ///                                           : stlab::selection_state::unselected;
-/// auto split = stlab::selection_stable_partition(offsets, range, initial);
+/// auto data = std::ranges::subrange(boost::begin(range), boost::end(range));
+/// auto split = stlab::selection_stable_partition(offsets, data, initial);
 /// \endcode
 template <typename Selection, typename ForwardRange>
-[[deprecated("Use stlab::selection_stable_partition; promote character offsets and pass the "
-             "initial state explicitly for the promoted range")]]
+requires stlab::selection_index<
+    std::iter_value_t<typename boost::range_const_iterator<Selection>::type>> [[deprecated(
+    "Use stlab::selection_stable_partition; preserve the initial state")]]
 inline typename boost::range_iterator<ForwardRange>::type selection_stable_partition(
     const Selection& selection, ForwardRange& range) {
-    auto offsets =
-        selection_algorithm_detail::offset_view(boost::begin(selection), boost::end(selection));
+    auto offsets = std::ranges::subrange(boost::begin(selection), boost::end(selection));
     return stlab::selection_stable_partition(
         offsets, std::ranges::subrange(boost::begin(range), boost::end(range)),
         selection_algorithm_detail::state(selection.start_selected()));
 }
 
 /// Moves selected elements to p; stlab::selection_gather's contract applies.
-/// Also accepts legacy character offsets. An odd prior_boundary_count inverts the initial state.
+/// An odd prior_boundary_count inverts the initial state.
 ///
-/// Promote character offsets as for `selection_stable_partition`. For numeric offsets
-/// that need no promotion, use an iterator subrange so `start_selected()` does not
-/// override the explicit state. Wrap Boost iterator-pair data in `std::ranges::subrange`.
+/// Use an iterator subrange so `start_selected()` does not override the explicit state.
+/// Wrap Boost iterator-pair data in `std::ranges::subrange`.
 /// Pass the original pivot and set the initial state to the original state XOR the prior
 /// boundary count's parity:
 /// \code{.cpp}
+/// auto offsets = std::ranges::subrange(boost::begin(selection), boost::end(selection));
 /// bool inside = bool(selection.start_selected()) != (prior_boundary_count % 2 != 0);
 /// auto initial = inside ? stlab::selection_state::selected : stlab::selection_state::unselected;
 /// auto data = std::ranges::subrange(boost::begin(range), boost::end(range));
 /// auto interval = stlab::selection_gather(offsets, data, p, initial);
 /// \endcode
 template <typename Selection, typename ForwardRange>
-[[deprecated("Use stlab::selection_gather; promote character offsets and preserve the pivot and "
-             "parity-adjusted initial state")]]
+requires stlab::selection_index<
+    std::iter_value_t<typename boost::range_const_iterator<Selection>::type>> [[deprecated(
+    "Use stlab::selection_gather; preserve the pivot and "
+    "parity-adjusted initial state")]]
 std::pair<typename boost::range_iterator<ForwardRange>::type,
           typename boost::range_iterator<ForwardRange>::
               type> selection_stable_partition_about(const Selection& selection,
@@ -462,8 +441,7 @@ std::pair<typename boost::range_iterator<ForwardRange>::type,
                                                      std::size_t p,
                                                      typename boost::range_size<Selection>::type
                                                          prior_boundary_count = 0) {
-    auto offsets =
-        selection_algorithm_detail::offset_view(boost::begin(selection), boost::end(selection));
+    auto offsets = std::ranges::subrange(boost::begin(selection), boost::end(selection));
     return stlab::selection_gather(
         offsets, std::ranges::subrange(boost::begin(range), boost::end(range)), p,
         selection_algorithm_detail::state(bool(selection.start_selected()) !=

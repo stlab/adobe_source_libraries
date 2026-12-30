@@ -14,6 +14,7 @@
 #include <forward_list>
 #include <functional>
 #include <iterator>
+#include <string>
 #include <type_traits>
 #include <utility>
 #include <vector>
@@ -71,9 +72,9 @@ struct counted_boundaries {
     const_iterator end() const { return last; }
 };
 
-/// An initially unselected fixture with two character offsets.
+/// An initially unselected fixture with two boundary offsets.
 template <class Offset>
-struct character_selection : std::array<Offset, 2> {
+struct boundary_selection : std::array<Offset, 2> {
     /// Returns the state before the first boundary.
     bool start_selected() const { return false; }
 };
@@ -217,11 +218,50 @@ TEST_CASE("selection compatibility partitions Boost pairs with initial state int
     CHECK(middle == values.begin() + 3);
 }
 
-TEST_CASE_TEMPLATE("selection compatibility partitions with character offsets",
+TEST_CASE_TEMPLATE("selection compatibility constrains partition and gather offsets",
                    Offset,
+                   signed char,
+                   unsigned char,
+                   short,
+                   unsigned short,
+                   int,
+                   unsigned int,
+                   long,
+                   unsigned long,
+                   long long,
+                   unsigned long long,
+                   bool,
                    char,
-                   wchar_t) {
-    const character_selection<Offset> selected{{1, 3}};
+                   wchar_t,
+                   char8_t,
+                   char16_t,
+                   char32_t,
+                   float,
+                   double,
+                   std::string) {
+    constexpr bool iterator_partition = requires(Offset * boundaries, int* values) {
+        adobe::selection_stable_partition(boundaries, boundaries, values, values, values);
+    };
+    constexpr bool range_partition =
+        requires(const boundary_selection<Offset>& selected, std::array<int, 4>& values) {
+        adobe::selection_stable_partition(selected, values);
+    };
+    constexpr bool range_gather =
+        requires(const boundary_selection<Offset>& selected, std::array<int, 4>& values) {
+        adobe::selection_stable_partition_about(selected, values, 2);
+    };
+    CHECK(iterator_partition == stlab::selection_index<Offset>);
+    CHECK(range_partition == stlab::selection_index<Offset>);
+    CHECK(range_gather == stlab::selection_index<Offset>);
+}
+
+TEST_CASE_TEMPLATE("selection compatibility partitions with integer offsets",
+                   Offset,
+                   unsigned char,
+                   unsigned short,
+                   unsigned int,
+                   std::size_t) {
+    const boundary_selection<Offset> selected{{1, 3}};
     std::array values{0, 1, 2, 3};
     auto middle = adobe::selection_stable_partition(
         selected.begin(), selected.end(), values.begin(), values.begin() + 1, values.end(), 1);
@@ -232,11 +272,13 @@ TEST_CASE_TEMPLATE("selection compatibility partitions with character offsets",
     CHECK(middle == values.begin() + 2);
 }
 
-TEST_CASE_TEMPLATE("selection compatibility gathers at the pivot with character offsets",
+TEST_CASE_TEMPLATE("selection compatibility gathers at the pivot with integer offsets",
                    Offset,
-                   char,
-                   wchar_t) {
-    const character_selection<Offset> selected{{1, 3}};
+                   unsigned char,
+                   unsigned short,
+                   unsigned int,
+                   std::size_t) {
+    const boundary_selection<Offset> selected{{1, 3}};
     std::array values{0, 1, 2, 3};
     auto [first, last] = adobe::selection_stable_partition_about(selected, values, 2, 1);
     CHECK(values == std::array{1, 0, 3, 2});
