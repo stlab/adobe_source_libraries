@@ -9,6 +9,7 @@
 #include <algorithm>
 #include <iomanip>
 #include <ios>
+#include <iosfwd>
 #include <ostream>
 #include <sstream>
 

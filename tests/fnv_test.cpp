@@ -8,7 +8,9 @@
 
 // stdc++
 #include <boost/multiprecision/cpp_int.hpp> // IWYU pragma: keep
+#ifndef ADOBE_FNV_NO_BIGINTS
 #include <boost/multiprecision/cpp_int/literals.hpp>
+#endif
 #include <cstddef>
 #include <cstdint>
 #include <iostream>

@@ -51,6 +51,7 @@
 #endif
 
 #if ADOBE_HAS_UNISTD_H()
+#include <array>
 #include <unistd.h>
 #endif
 
@@ -143,10 +144,10 @@ auto get_generic_random_info() -> adobe::md5_t::digest_t {
         {
             time_m = std::chrono::high_resolution_clock::now();
 #if ADOBE_HAS_UNISTD_H()
-            gethostname(hostname_m, 256);
+            gethostname(hostname_m.data(), hostname_m.size() - 1);
 #endif
 #if defined(BOOST_HAS_GETTIMEOFDAY)
-            gettimeofday(&timeval_m, static_cast<struct timezone*>(0));
+            gettimeofday(&timeval_m, nullptr);
 #endif
         }
 
@@ -156,10 +157,13 @@ auto get_generic_random_info() -> adobe::md5_t::digest_t {
         pid_t pid_m;
         uid_t uid_m;
         gid_t gid_m;
-        char hostname_m[257];
+        std::array<char, 257> hostname_m;
 #endif
 #if defined(BOOST_HAS_GETTIMEOFDAY)
-        timeval timeval_m;
+        // include-cleaner lacks the POSIX timeval public-header mapping.
+        // https://github.com/llvm/llvm-project/issues/64336
+        // Remove when clang-tidy recognizes <sys/time.h>.
+        timeval timeval_m; // NOLINT(misc-include-cleaner)
 #endif
     };
 

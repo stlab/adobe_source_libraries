@@ -99,7 +99,7 @@ TEST_CASE("refinement") {
     poly_measurable ma(a), mb(b);
     CHECK_EQ(ma.size(), mb.size() + 1);
     CHECK_THROWS_AS(adobe::poly_cast<poly_measurable2d&>(ma), std::bad_cast);
-    CHECK_EQ(adobe::poly_cast<poly_measurable2d*>(&ma) == NULL, true);
+    CHECK_EQ(adobe::poly_cast<poly_measurable2d*>(&ma) == nullptr, true);
     poly_measurable2d m2a(a), m2b(b);
     CHECK_EQ(ma.size(), m2a.size());
     CHECK_EQ(perimeter(m2a), perimeter(m2b));

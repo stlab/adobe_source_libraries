@@ -14,7 +14,7 @@
 #include <cstddef>
 #include <functional>
 #include <iterator>
-#include <stdexcept>
+#include <new>
 #include <type_traits>
 
 #include <doctest/doctest.h>
@@ -29,7 +29,7 @@ struct throwing_copy_hash {
     int salt_m = 0;
     throwing_copy_hash() = default;
     throwing_copy_hash(const throwing_copy_hash& other) : salt_m(other.salt_m) {
-        if (fail) throw std::runtime_error("hash copy failed");
+        if (fail) throw std::bad_alloc();
     }
     auto operator=(const throwing_copy_hash&) -> throwing_copy_hash& = default;
     auto operator()(int value) const -> std::size_t {
@@ -50,8 +50,8 @@ TEST_CASE("hash container swaps propagate user-functor copy failures") {
     right_map.insert({2, 20});
     using std::swap;
     throwing_copy_hash::fail = true;
-    CHECK_THROWS_AS(swap(left, right), std::runtime_error);
-    CHECK_THROWS_AS(swap(left_map, right_map), std::runtime_error);
+    CHECK_THROWS_AS(swap(left, right), std::bad_alloc);
+    CHECK_THROWS_AS(swap(left_map, right_map), std::bad_alloc);
     throwing_copy_hash::fail = false;
     CHECK(left.count(1) == 1);
     CHECK(right.count(2) == 1);

@@ -188,11 +188,11 @@ auto test_std_map(std::size_t n, int type, const std::string& label, std::size_t
     // time the dictionary lookup (vector iterator should have VERY little overhead)
     timer.reset();
     for (std::size_t i(0); i < Repeat; ++i) {
-        for (auto j(randomKeyList.begin()); j != randomKeyList.end(); ++j) {
-            auto found(d.find(*j));
+        for (const auto& key : randomKeyList) {
+            auto found(d.find(key));
 
             // sanity check!  (if this is optimized out, then the search may be optimized out)
-            if (found->first != *j) throw std::logic_error("benchmark lookup failed");
+            if (found->first != key) throw std::logic_error("benchmark lookup failed");
         }
     }
 
@@ -261,11 +261,11 @@ auto test_hash_map(std::size_t n, int type, const std::string& label, std::size_
     // time the dictionary lookup (vector iterator should have VERY little overhead)
     timer.reset();
     for (std::size_t i(0); i < Repeat; ++i) {
-        for (auto j(randomKeyList.begin()); j != randomKeyList.end(); ++j) {
-            auto found(d.find(*j));
+        for (const auto& key : randomKeyList) {
+            auto found(d.find(key));
 
             // sanity check!  (if this is optimized out, then the search may be optimized out)
-            if (found->first != *j) throw std::logic_error("benchmark lookup failed");
+            if (found->first != key) throw std::logic_error("benchmark lookup failed");
         }
     }
 
@@ -327,11 +327,11 @@ auto test_adobe_dictionary(std::size_t n, int type, const std::string& label, st
     // time the dictionary lookup (vector iterator should have VERY little overhead)
     timer.reset();
     for (std::size_t i(0); i < Repeat; ++i) {
-        for (auto j(randomKeyList.begin()); j != randomKeyList.end(); ++j) {
-            adobe::dictionary_t::iterator found(d.find(*j));
+        for (const auto& key : randomKeyList) {
+            adobe::dictionary_t::iterator found(d.find(key));
 
             // sanity check!  (if this is optimized out, then the search may be optimized out)
-            if (found->first != *j) throw std::logic_error("benchmark lookup failed");
+            if (found->first != key) throw std::logic_error("benchmark lookup failed");
         }
     }
 

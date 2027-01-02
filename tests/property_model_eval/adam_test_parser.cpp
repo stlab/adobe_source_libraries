@@ -31,6 +31,7 @@
 #include <ostream>
 #include <stdexcept>
 #include <string>
+#include <utility>
 #include <vector>
 
 /**************************************************************************************************/
@@ -85,7 +86,7 @@ void once_instance() { std::call_once(adobe_adam_test_parser, init_keyword_table
 
 auto adam_test_keyword_lookup(const adobe::name_t& name) -> bool {
     if (adobe::adam_keyword_lookup(name)) return true;
-    keyword_table_t::const_iterator iter(std::ranges::lower_bound(*keyword_table_g, name));
+    auto iter(std::ranges::lower_bound(std::as_const(*keyword_table_g), name));
     return (iter != keyword_table_g->end() && *iter == name);
 }
 

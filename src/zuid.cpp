@@ -11,13 +11,11 @@
 #include <adobe/zuid.hpp>
 
 #include <array>
+#include <cctype>
+#include <cerrno>
 #include <cstdint>
 #include <cstdio>
-#ifdef _MSC_VER
-// MSVC's sscanf_s is declared by the C header.
-// NOLINTNEXTLINE(modernize-deprecated-headers)
-#include <stdio.h>
-#endif
+#include <cstdlib>
 #include <mutex>
 #include <stdexcept>
 #include <string>
@@ -127,6 +125,50 @@ auto empty_uuid() noexcept -> const adobe::uuid_t& {
 
 /**************************************************************************************************/
 
+/// Reads a bounded hexadecimal field, advancing cursor and writing value on success.
+///
+/// Requires width <= 8. Takes O(skipped whitespace + width) time.
+/// Returns false when no value is consumed or conversion overflows.
+auto read_hex_field(const char*& cursor, std::size_t width, unsigned long& value) -> bool {
+    while (std::isspace(static_cast<unsigned char>(*cursor)))
+        ++cursor;
+
+    std::array<char, 9> buffer{};
+    for (std::size_t i = 0; i < width && cursor[i] != '\0'; ++i)
+        buffer[i] = cursor[i];
+
+    char* end;
+    errno = 0;
+    unsigned long parsed = std::strtoul(buffer.data(), &end, 16);
+    if (end == buffer.data() || errno == ERANGE) return false;
+
+    cursor += end - buffer.data();
+    value = parsed;
+    return true;
+}
+
+/// Parses width-limited UUID fields, or returns null when a field or separator is missing.
+///
+/// Takes linear time in the consumed text.
+[[nodiscard]] auto parse_uuid(const char* cursor) -> adobe::uuid_t {
+    constexpr std::array<std::size_t, 11> widths{8, 4, 4, 2, 2, 2, 2, 2, 2, 2, 2};
+    std::array<unsigned long, 11> fields{};
+    for (std::size_t i = 0; i < fields.size(); ++i) {
+        if (!read_hex_field(cursor, widths[i], fields[i])) return empty_uuid();
+        if ((i < 3 || i == 4) && *cursor++ != '-') return empty_uuid();
+    }
+
+    adobe::uuid_t result;
+    result.data1_m = static_cast<std::uint32_t>(fields[0]);
+    result.data2_m = static_cast<std::uint16_t>(fields[1]);
+    result.data3_m = static_cast<std::uint16_t>(fields[2]);
+    for (std::size_t i = 0; i < 8; ++i)
+        result.data4_m[i] = static_cast<std::uint8_t>(fields[i + 3]);
+    return result;
+}
+
+/**************************************************************************************************/
+
 } // namespace
 
 /**************************************************************************************************/
@@ -166,33 +208,7 @@ zuid_t::zuid_t(const std::string& zuid) : uuid_m(empty_uuid()) {
 
 /**************************************************************************************************/
 
-zuid_t::zuid_t(const char* zuid_t) : uuid_m(empty_uuid()) {
-    unsigned long temp_data1;
-    std::array<unsigned int, 8> temp_data;
-
-// Secure versions of sscanf is used on MSVC to avoid warnings.
-#ifdef _MSC_VER
-    const int fields =
-        ::sscanf_s(zuid_t, "%8lx-%4hx-%4hx-%2x%2x-%2x%2x%2x%2x%2x%2x", &temp_data1, &uuid_m.data2_m,
-                   &uuid_m.data3_m, &temp_data[0], &temp_data[1], &temp_data[2], &temp_data[3],
-                   &temp_data[4], &temp_data[5], &temp_data[6], &temp_data[7]);
-#else
-    const int fields =
-        std::sscanf(zuid_t, "%8lx-%4hx-%4hx-%2x%2x-%2x%2x%2x%2x%2x%2x", &temp_data1,
-                    &uuid_m.data2_m, &uuid_m.data3_m, &temp_data[0], &temp_data[1], &temp_data[2],
-                    &temp_data[3], &temp_data[4], &temp_data[5], &temp_data[6], &temp_data[7]);
-#endif
-
-    if (fields != 11) {
-        uuid_m = empty_uuid();
-        return;
-    }
-
-    uuid_m.data1_m = static_cast<std::int32_t>(temp_data1);
-
-    for (int i = 0; i < 8; ++i)
-        uuid_m.data4_m[i] = static_cast<std::uint8_t>(temp_data[i]);
-}
+zuid_t::zuid_t(const char* zuid_t) : uuid_m(parse_uuid(zuid_t)) {}
 
 /**************************************************************************************************/
 

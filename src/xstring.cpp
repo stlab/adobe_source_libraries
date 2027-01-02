@@ -469,7 +469,7 @@ namespace anonymous_xstring_cpp { // can't instantiate templates on types from r
 
 struct marker_t {
     marker_t(adobe::attribute_set_t attribute_set, const adobe::token_range_t& value) :
-        attribute_set_m(std::move(attribute_set)), value_m(value) {}
+        attribute_set_m(std::move(attribute_set)), value_m(value.first, value.second) {}
 
     adobe::attribute_set_t attribute_set_m;
     adobe::token_range_t value_m;
