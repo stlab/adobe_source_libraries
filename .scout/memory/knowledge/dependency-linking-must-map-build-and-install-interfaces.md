@@ -9,7 +9,7 @@ access_count: 1
 sources:
   - "CMakeLists.txt:4-6"
   - "CMakeLists.txt:103-151"
-  - "tests/CMakeLists.txt:43-47"
+  - "tests/CMakeLists.txt:30-34"
   - "include/adobe/copy_on_write.hpp:13-26"
   - "https://github.com/stlab/cpp-library/blob/v7.4.1/cmake/cpp-library-install.cmake#L40-L96"
 relationships:
