@@ -6,20 +6,7 @@ function(asl_add_test_program target)
         $<$<CXX_COMPILER_ID:MSVC>:/wd4996>
         $<$<NOT:$<CXX_COMPILER_ID:MSVC>>:-Wno-deprecated-declarations>)
 
-    # cpp-library's automatic warning policy does not cover these custom targets.
-    if(CMAKE_CXX_COMPILER_ID STREQUAL "MSVC")
-        target_compile_options(${target} PRIVATE /W4 /WX)
-    elseif(CMAKE_CXX_COMPILER_ID STREQUAL "Clang" AND
-        CMAKE_CXX_COMPILER_FRONTEND_VARIANT STREQUAL "MSVC")
-        target_compile_options(${target} PRIVATE /W4 /WX -Wpedantic)
-    else()
-        target_compile_options(${target} PRIVATE -Wall -Wextra -Wpedantic -Werror)
-    endif()
-
-    get_target_property(clang_tidy asl CXX_CLANG_TIDY)
-    if(clang_tidy)
-        set_property(TARGET ${target} PROPERTY CXX_CLANG_TIDY "${clang_tidy}")
-    endif()
+    cpp_library_apply_development_policy(TARGET ${target} OWNER asl)
 
     target_link_libraries(${target} PRIVATE asl)
     cpp_library_copy_runtime_dlls(${target})
