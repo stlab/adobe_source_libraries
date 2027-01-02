@@ -1,5 +1,5 @@
 ---
-title: "Dependency linking must map build and install interfaces"
+title: "Public dependency targets and cpp-library tracking"
 entity_type: discovery
 confidence: 0.75
 created: 2026-12-17T17:53:48Z
@@ -7,28 +7,37 @@ last_accessed: 2026-12-17T17:53:48Z
 last_reinforced: 2026-12-17T17:53:48Z
 access_count: 1
 sources:
-  - "CMakeLists.txt:6"
-  - "CMakeLists.txt:109-147"
-  - "CMakeLists.txt:149-167"
-  - "CMakeLists.txt:186"
+  - "CMakeLists.txt:4-6"
+  - "CMakeLists.txt:103-151"
   - "tests/CMakeLists.txt:43-47"
   - "include/adobe/copy_on_write.hpp:13-26"
+  - "https://github.com/stlab/cpp-library/blob/v7.4.1/cmake/cpp-library-install.cmake#L40-L96"
 relationships:
   - type: extends
     target: "CMake build: cpp-library client with globbed sources and generated config.hpp"
-tags: ["dependencies", "boost", "target-link-boost", "asl-boost-components", "cpp-library-map-dependency", "copy-on-write", "enum-ops", "stlab-algorithm", "stlab-forest", "install"]
+tags: ["dependencies", "boost", "target-link-libraries", "public-dependencies", "asl-boost-components", "cpp-library-tracking", "copy-on-write", "enum-ops", "stlab-algorithm", "stlab-forest"]
 tier: knowledge
 source: inferred
 ---
 
-# Dependency linking must map build and install interfaces
+# Public dependency targets and cpp-library tracking
 
-`target_link_boost(asl)` links Boost, stlab-copy-on-write, stlab-enum-ops, stlab-algorithm, and stlab-forest publicly. Boost, Algorithm, and Forest use separate `BUILD_INTERFACE` and `INSTALL_INTERFACE` links. `cpp_library_map_dependency` maps each install link to the package name and version for the generated `find_dependency` call. `cpp_library_enable_dependency_tracking()` enables this tracking.
+ASL exposes its dependencies through direct `PUBLIC` links on `asl`. Maintainers use this page to keep those targets and dependency pins consistent.
 
-Add Boost components used by ASL to `ASL_BOOST_COMPONENTS` so the build links and package dependencies stay in sync. Test programs can link extra Boost targets directly; for example, `property_model_eval` links `Boost::program_options`. When updating Boost, update both the CPM archive declaration and the mapped version.
+`ASL_BOOST_COMPONENTS` becomes `ASL_BOOST_TARGETS`, a list of `Boost::` targets. `target_link_libraries(asl PUBLIC ...)` links that list with `stlab::copy-on-write`, `stlab::enum-ops`, `stlab::algorithm`, and `stlab::forest`. Consumers of `adobe::asl` receive these transitive dependencies.
 
-When updating Forest, set `ASL_FOREST_VERSION` and `GIT_TAG` to the version and commit of the same release. The version variable sets the CPM package version, the generated namespace version, and the mapped package requirement. Algorithm uses the same pattern with `ASL_STLAB_ALGORITHM_VERSION`.
+`cpp_library_enable_dependency_tracking()` runs before `project()`. cpp-library 7.4.1 generates package requirements from public target links and dependency metadata. These targets need no separate `BUILD_INTERFACE`/`INSTALL_INTERFACE` links or ASL-specific dependency mappings.
+
+## Update dependency declarations
+
+For dependency changes, edit the corresponding declarations in `CMakeLists.txt`:
+
+- Add Boost components used by ASL to `ASL_BOOST_COMPONENTS`. When updating Boost, update the CPM `VERSION`, archive `URL`, and `URL_HASH` together.
+- For Forest, keep `ASL_FOREST_VERSION` and `GIT_TAG` on the version and commit of the same release. The version variable supplies the CPM package version and `CPP_LIBRARY_VERSION_stlab-forest`, which controls the generated namespace.
+- For Algorithm, keep `ASL_STLAB_ALGORITHM_VERSION` and `GIT_TAG` consistent in the same way. The version variable supplies `CPP_LIBRARY_VERSION_stlab-algorithm`.
+
+Test programs can link extra Boost targets directly; `property_model_eval` links `Boost::program_options`. Configure and build the `test` preset, then run `ctest --preset test` to verify dependency changes.
 
 `adobe::copy_on_write<T>` is an alias for `stlab::copy_on_write<T>`. The old Adobe enum-ops header was replaced by stlab-enum-ops.
 
-Aliases / also known as: target_link_boost, ASL_BOOST_COMPONENTS, cpp_library_map_dependency, Boost, stlab-copy-on-write, stlab-enum-ops, stlab-algorithm, stlab-forest, install interface
+Aliases / also known as: target_link_libraries, PUBLIC dependencies, ASL_BOOST_COMPONENTS, ASL_BOOST_TARGETS, cpp_library_enable_dependency_tracking, Boost, stlab-copy-on-write, stlab-enum-ops, stlab-algorithm, stlab-forest

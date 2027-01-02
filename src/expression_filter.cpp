@@ -535,9 +535,7 @@ auto entity_map_find(const string& entity) -> std::uint32_t {
 /**************************************************************************************************/
 
 auto needs_entity_escape(const string& value) -> bool {
-    for (string::const_iterator iter(value.begin()); iter != value.end(); ++iter) {
-        unsigned char c(*iter);
-
+    for (unsigned char c : value) {
         if (needs_escape(c)) return true;
 
         code_point_index_type::const_iterator found(
@@ -556,9 +554,7 @@ auto entity_escape(const string& value) -> string {
 
     result.reserve(value.size());
 
-    for (string::const_iterator iter(value.begin()); iter != value.end(); ++iter) {
-        unsigned char c(*iter);
-
+    for (unsigned char c : value) {
         code_point_index_type::const_iterator found(
             code_point_index_find(static_cast<std::uint32_t>(c)));
 

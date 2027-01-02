@@ -333,7 +333,10 @@ constexpr auto to_string(eve_t::placement_t x) -> const char* {
             return "overlay";
     }
     // If you get here, it means you somehow have a placement_t whose value is invalid.
-    ADOBE_ASSERT(false);
+    // A static assertion would reject the function instead of checking this runtime path.
+    // https://github.com/llvm/llvm-project/issues/23254
+    // Remove the suppression when Linux clang-tidy accepts unreachable assertions.
+    ADOBE_ASSERT(false); // NOLINT(cert-dcl03-c,misc-static-assert)
     return "invalid";
 }
 
@@ -355,7 +358,10 @@ constexpr auto to_string(layout_attributes_alignment_t::alignment_t x) -> const 
             return "default";
     }
     // If you get here, it means you somehow have an alignment_t whose value is invalid.
-    ADOBE_ASSERT(false);
+    // A static assertion would reject the function instead of checking this runtime path.
+    // https://github.com/llvm/llvm-project/issues/23254
+    // Remove the suppression when Linux clang-tidy accepts unreachable assertions.
+    ADOBE_ASSERT(false); // NOLINT(cert-dcl03-c,misc-static-assert)
     return "invalid";
 }
 

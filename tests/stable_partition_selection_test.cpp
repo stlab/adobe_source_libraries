@@ -31,9 +31,6 @@ namespace {
 
 template <typename ForwardRange>
 void print_selection(const ForwardRange& range, const adobe::selection_t& selection) {
-    using set_const_iterator = typename ForwardRange::const_iterator;
-    using selection_const_iterator = typename adobe::selection_t::const_iterator;
-
     auto iter(boost::begin(range));
     auto last(boost::end(range));
     auto s_iter(boost::begin(selection));

@@ -158,6 +158,10 @@ void add_cell(adobe::sheet_t& sheet,
             sheet.add_logic(name, position, init_or_expr);
             break;
         default:
+            // A static assertion would reject the function instead of checking this runtime path.
+            // https://github.com/llvm/llvm-project/issues/23254
+            // Remove the suppression when Linux clang-tidy accepts unreachable assertions.
+            // NOLINTNEXTLINE(cert-dcl03-c,misc-static-assert)
             ADOBE_ASSERT(false && "cell type not supported.");
     }
 }
