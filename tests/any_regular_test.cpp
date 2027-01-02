@@ -8,6 +8,8 @@
 #include <doctest/doctest.h>
 
 #include <adobe/any_regular.hpp>
+#include <adobe/dictionary.hpp>
+#include <adobe/empty.hpp>
 
 /**************************************************************************************************/
 
@@ -40,5 +42,36 @@ TEST_CASE("any_regular_test") {
         const any_regular_t y(10.0);
         CHECK(adobe::empty(x));
         CHECK(!adobe::empty(y));
+    }
+}
+
+TEST_CASE("any_regular holds the stored type") {
+    using adobe::any_regular_t;
+    using adobe::dictionary_t;
+    using adobe::empty_t;
+
+    SUBCASE("local value") {
+        any_regular_t x(10.0);
+        CHECK(x.holds<double>());
+        CHECK_FALSE(x.holds<dictionary_t>());
+        CHECK_EQ(x.cast<double>(), 10.0);
+    }
+
+    SUBCASE("remote value") {
+        const any_regular_t x(dictionary_t{});
+        CHECK(x.holds<dictionary_t>());
+        CHECK_FALSE(x.holds<double>());
+    }
+
+    SUBCASE("empty value") {
+        const any_regular_t x;
+        CHECK(x.holds<empty_t>());
+        CHECK_FALSE(x.holds<double>());
+    }
+
+    SUBCASE("promoted value") {
+        const any_regular_t x(10);
+        CHECK(x.holds<double>());
+        CHECK_FALSE(x.holds<int>());
     }
 }
