@@ -791,7 +791,7 @@ public:
     friend void swap(table_index& x,
                      table_index& y) noexcept(std::is_nothrow_swappable_v<transform_type> &&
                                               std::is_nothrow_swappable_v<Compare> &&
-                                              std::is_nothrow_swappable_v<decltype(x.index_m)>) {
+                                              std::is_nothrow_swappable_v<index_type>) {
         using std::swap;
         swap(x.transform_m, y.transform_m);
         swap(x.compare_m, y.compare_m);

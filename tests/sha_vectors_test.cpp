@@ -193,6 +193,28 @@ void test_hash(const C& container) {
 
 /**************************************************************************************************/
 
+TEST_CASE("SHA direct update accepts an array range") {
+    const auto& message = "abc";
+    adobe::sha256_t hash;
+    hash.update(message, message + 3);
+    CHECK(hash.to_string() == "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad");
+}
+
+TEST_CASE("SHA direct update accepts bit-count inputs") {
+    adobe::sha256_t hash;
+
+    SUBCASE("string literal") { hash.update("abc", 24); }
+
+    SUBCASE("byte array") {
+        // Built-in arrays exercise iterator deduction.
+        // NOLINTNEXTLINE(cppcoreguidelines-avoid-c-arrays,modernize-avoid-c-arrays)
+        const std::uint8_t message[]{0x61, 0x62, 0x63};
+        hash.update(message, 24);
+    }
+
+    CHECK(hash.to_string() == "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad");
+}
+
 TEST_CASE("sha_1_test_suite") {
     auto unit_test_vector = std::to_array<unit_test_t>({
         {0, "00", "da39a3ee5e6b4b0d3255bfef95601890afd80709"},

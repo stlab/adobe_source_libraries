@@ -815,11 +815,12 @@ public:
           Even then, the total message length is limited to 2^64 bits.
     */
     template <typename I>
-    inline void update(const I& first, const I& last) {
+    // Preserve by-value iterator deduction.
+    inline void update(I first, I last) {
         // We can only update if the current state is byte aligned
         assert(stuffed_size_m % 8 == 0);
 
-        implementation::byte_source_iterators<I> byte_source(first, last);
+        implementation::byte_source_iterators<I> byte_source(std::move(first), std::move(last));
         implementation::block_and_digest<traits_type>(state_m, stuffed_size_m, message_size_m,
                                                       state_digest_m, byte_source);
     }
@@ -843,11 +844,12 @@ public:
           num_bits % 8 == 0
     */
     template <typename I>
-    inline void update(const I& first, std::uint64_t num_bits) {
+    // Preserve by-value iterator deduction.
+    inline void update(I first, std::uint64_t num_bits) {
         // We can only update if the current state is byte aligned
         assert(stuffed_size_m % 8 == 0);
 
-        implementation::byte_source_iterator_n<I> byte_source(first, num_bits);
+        implementation::byte_source_iterator_n<I> byte_source(std::move(first), num_bits);
         implementation::block_and_digest<traits_type>(state_m, stuffed_size_m, message_size_m,
                                                       state_digest_m, byte_source);
     }
@@ -884,11 +886,10 @@ public:
     */
     template <typename I>
     // Preserve by-value iterator deduction.
-    // NOLINTNEXTLINE(performance-unnecessary-value-param)
     static inline auto digest(I first, I last) -> digest_type {
         sha instance;
 
-        instance.update(first, last);
+        instance.update(std::move(first), std::move(last));
 
         return instance.finalize();
     }
@@ -909,11 +910,10 @@ public:
     */
     template <typename I>
     // Preserve by-value iterator deduction.
-    // NOLINTNEXTLINE(performance-unnecessary-value-param)
     static inline auto digest(I first, std::uint64_t num_bits) -> digest_type {
         sha instance;
 
-        instance.update(first, num_bits);
+        instance.update(std::move(first), num_bits);
 
         return instance.finalize();
     }

@@ -30,7 +30,6 @@
 #include <adobe/name.hpp>
 #include <string>
 #include <utility>
-#include <xstring>
 
 /**************************************************************************************************/
 
@@ -612,7 +611,10 @@ void lex_stream_t::implementation_t::parse_token(char c) {
 
     if (!(is_number(c, result) || is_identifier_or_keyword(c, result) || found_comment ||
           is_string(c, result) || is_compound(c, result) || is_simple(c, result))) {
-        throw_parser_exception("unexpected character `"s + c + "`.");
+        // LLVM include-cleaner requests a private header for the string UDL.
+        // https://github.com/llvm/llvm-project/issues/68213
+        // Restore the UDL when Windows clang-tidy accepts it with <string> alone.
+        throw_parser_exception(std::string("unexpected character `") + c + "`.");
     }
 
     if (!found_comment || !comment_bypass_m) put_token(std::move(result));
