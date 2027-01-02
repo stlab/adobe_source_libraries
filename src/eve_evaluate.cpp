@@ -5,8 +5,15 @@
 */
 /**************************************************************************************************/
 
+#include <adobe/adam.hpp>
+#include <adobe/array_fwd.hpp>
 #include <adobe/eve_evaluate.hpp>
+#include <adobe/eve_parser.hpp>
+#include <adobe/extents.hpp>
 #include <adobe/implementation/algorithm_ranges.hpp>
+#include <adobe/istream.hpp>
+#include <adobe/layout_attributes.hpp>
+#include <array>
 #include <boost/range/begin.hpp>
 #include <boost/range/end.hpp>
 
@@ -18,6 +25,9 @@
 #include <adobe/name.hpp>
 #include <adobe/static_table.hpp>
 #include <adobe/virtual_machine.hpp>
+#include <string>
+#include <utility>
+#include <vector>
 
 /**************************************************************************************************/
 
@@ -29,45 +39,45 @@ namespace {
 
 /**************************************************************************************************/
 
-typedef std::pair<adobe::name_t*, adobe::name_t*> reflected_table_range_t;
-typedef adobe::static_table<adobe::name_t, adobe::layout_attributes_t::alignment_t, 7>
-    alignment_table_t;
-typedef adobe::static_table<adobe::name_t, adobe::layout_attributes_placement_t::placement_t, 3>
-    placement_table_t;
+using reflected_table_range_t = std::pair<adobe::name_t*, adobe::name_t*>;
+using alignment_table_t =
+    adobe::static_table<adobe::name_t, adobe::layout_attributes_t::alignment_t, 7>;
+using placement_table_t =
+    adobe::static_table<adobe::name_t, adobe::layout_attributes_placement_t::placement_t, 3>;
 
 /**************************************************************************************************/
 
 using namespace adobe::literals;
 
-adobe::static_name_t key_spacing = "spacing"_name;
-adobe::static_name_t key_indent = "indent"_name;
-adobe::static_name_t key_margin = "margin"_name;
+constexpr adobe::static_name_t key_spacing = "spacing"_name;
+constexpr adobe::static_name_t key_indent = "indent"_name;
+constexpr adobe::static_name_t key_margin = "margin"_name;
 
-adobe::static_name_t key_placement = "placement"_name;
+constexpr adobe::static_name_t key_placement = "placement"_name;
 
-adobe::static_name_t key_horizontal = "horizontal"_name;
-adobe::static_name_t key_vertical = "vertical"_name;
+constexpr adobe::static_name_t key_horizontal = "horizontal"_name;
+constexpr adobe::static_name_t key_vertical = "vertical"_name;
 
-adobe::static_name_t key_child_horizontal = "child_horizontal"_name;
-adobe::static_name_t key_child_vertical = "child_vertical"_name;
+constexpr adobe::static_name_t key_child_horizontal = "child_horizontal"_name;
+constexpr adobe::static_name_t key_child_vertical = "child_vertical"_name;
 
-adobe::static_name_t key_align_left = "align_left"_name;
-adobe::static_name_t key_align_right = "align_right"_name;
-adobe::static_name_t key_align_top = "align_top"_name;
-adobe::static_name_t key_align_bottom = "align_bottom"_name;
-adobe::static_name_t key_align_center = "align_center"_name;
-adobe::static_name_t key_align_proportional = "align_proportional"_name;
-adobe::static_name_t key_align_fill = "align_fill"_name;
+constexpr adobe::static_name_t key_align_left = "align_left"_name;
+constexpr adobe::static_name_t key_align_right = "align_right"_name;
+constexpr adobe::static_name_t key_align_top = "align_top"_name;
+constexpr adobe::static_name_t key_align_bottom = "align_bottom"_name;
+constexpr adobe::static_name_t key_align_center = "align_center"_name;
+constexpr adobe::static_name_t key_align_proportional = "align_proportional"_name;
+constexpr adobe::static_name_t key_align_fill = "align_fill"_name;
 
-adobe::static_name_t key_place_row = "place_row"_name;
-adobe::static_name_t key_place_column = "place_column"_name;
-adobe::static_name_t key_place_overlay = "place_overlay"_name;
+constexpr adobe::static_name_t key_place_row = "place_row"_name;
+constexpr adobe::static_name_t key_place_column = "place_column"_name;
+constexpr adobe::static_name_t key_place_overlay = "place_overlay"_name;
 
-adobe::static_name_t key_guide_mask = "guide_mask"_name;
-adobe::static_name_t key_guide_balance = "guide_balance"_name;
+constexpr adobe::static_name_t key_guide_mask = "guide_mask"_name;
+constexpr adobe::static_name_t key_guide_balance = "guide_balance"_name;
 
-adobe::static_name_t key_guide_baseline = "guide_baseline"_name;
-adobe::static_name_t key_guide_label = "guide_label"_name;
+constexpr adobe::static_name_t key_guide_baseline = "guide_baseline"_name;
+constexpr adobe::static_name_t key_guide_label = "guide_label"_name;
 
 // blank(guide_attach: {left: @guide_baseline});
 
@@ -102,16 +112,16 @@ void init_once_() {
     alignment_table_g = &alignment_table_s;
     placement_table_g = &placement_table_s;
 
-    static adobe::name_t reflected[] = {key_align_left,   key_align_right,  key_align_top,
-                                        key_align_bottom, key_align_center, key_align_proportional,
-                                        key_align_fill,   key_place_row,    key_place_column,
-                                        key_place_overlay};
+    static auto reflected = std::to_array<adobe::name_t>(
+        {key_align_left, key_align_right, key_align_top, key_align_bottom, key_align_center,
+         key_align_proportional, key_align_fill, key_place_row, key_place_column,
+         key_place_overlay});
     static reflected_table_range_t reflected_table_range_s;
 
     adobe::implementation::algorithm_ranges::sort(boost::begin(reflected), boost::end(reflected));
 
-    reflected_table_range_s.first = boost::begin(reflected);
-    reflected_table_range_s.second = boost::end(reflected);
+    reflected_table_range_s.first = reflected.data();
+    reflected_table_range_s.second = reflected.data() + reflected.size();
 
     reflected_range_g = &reflected_table_range_s;
 }
@@ -123,8 +133,8 @@ void init_once() { call_once(flag, &init_once_); }
 
 /**************************************************************************************************/
 
-adobe::dictionary_t evaluate_named_arguments(adobe::virtual_machine_t& evaluator,
-                                             const adobe::array_t& arguments) {
+auto evaluate_named_arguments(adobe::virtual_machine_t& evaluator, const adobe::array_t& arguments)
+    -> adobe::dictionary_t {
     evaluator.evaluate(arguments);
 
     adobe::dictionary_t result(std::move(evaluator.back().cast<adobe::dictionary_t>()));
@@ -148,6 +158,10 @@ void add_cell(adobe::sheet_t& sheet,
             sheet.add_logic(name, position, init_or_expr);
             break;
         default:
+            // A static assertion would reject the function instead of checking this runtime path.
+            // https://github.com/llvm/llvm-project/issues/23254
+            // Remove the suppression when Linux clang-tidy accepts unreachable assertions.
+            // NOLINTNEXTLINE(cert-dcl03-c,misc-static-assert)
             ADOBE_ASSERT(false && "cell type not supported.");
     }
 }
@@ -161,11 +175,11 @@ void add_relation(adobe::sheet_t& sheet,
                   const adobe::array_t& conditional,
                   const adobe::eve_callback_suite_t::relation_t* first,
                   const adobe::eve_callback_suite_t::relation_t* last) {
-    typedef std::vector<adobe::sheet_t::relation_t> relation_buffer_t;
+    using relation_buffer_t = std::vector<adobe::sheet_t::relation_t>;
 
     relation_buffer_t relations;
 
-    relations.reserve(relation_buffer_t::size_type(last - first));
+    relations.reserve(static_cast<relation_buffer_t::size_type>(last - first));
 
     /*
         REVISIT (sparent) : It would be nice to find a simple way to handle a transformed copy
@@ -174,8 +188,7 @@ void add_relation(adobe::sheet_t& sheet,
 
     while (first != last) // copy
     {
-        relations.push_back(
-            adobe::sheet_t::relation_t(first->name_set_m, first->position_m, first->expression_m));
+        relations.emplace_back(first->name_set_m, first->position_m, first->expression_m);
         ++first;
     }
 
@@ -192,9 +205,8 @@ namespace adobe {
 
 /**************************************************************************************************/
 
-eve_callback_suite_t bind_layout(const bind_layout_proc_t& proc,
-                                 sheet_t& sheet,
-                                 virtual_machine_t& evaluator) {
+auto bind_layout(const bind_layout_proc_t& proc, sheet_t& sheet, virtual_machine_t& evaluator)
+    -> eve_callback_suite_t {
     init_once();
 
     eve_callback_suite_t suite;
@@ -258,11 +270,10 @@ void apply_layout_parameters(layout_attributes_t& data, const dictionary_t& para
 
         array_t guide_mask(get_value(parameters, key_guide_mask).cast<array_t>());
 
-        for (array_t::const_iterator iter(guide_mask.begin()), last(guide_mask.end()); iter != last;
-             ++iter) {
-            if (iter->cast<name_t>() == key_guide_baseline)
+        for (const auto& iter : guide_mask) {
+            if (iter.cast<name_t>() == key_guide_baseline)
                 data.slice_m[extents_slices_t::vertical].suppress_m = true;
-            if (iter->cast<name_t>() == key_guide_label)
+            if (iter.cast<name_t>() == key_guide_label)
                 data.slice_m[extents_slices_t::horizontal].suppress_m = true;
         }
     }
@@ -280,13 +291,12 @@ void apply_layout_parameters(layout_attributes_t& data, const dictionary_t& para
 
         array_t guide_balance(get_value(parameters, key_guide_balance).cast<array_t>());
 
-        for (array_t::const_iterator iter(guide_balance.begin()), last(guide_balance.end());
-             iter != last; ++iter) {
-            if (iter->cast<name_t>() == key_guide_baseline) {
+        for (const auto& iter : guide_balance) {
+            if (iter.cast<name_t>() == key_guide_baseline) {
                 data.slice_m[extents_slices_t::vertical].balance_m = true;
                 data.slice_m[extents_slices_t::vertical].suppress_m = true;
             }
-            if (iter->cast<name_t>() == key_guide_label) {
+            if (iter.cast<name_t>() == key_guide_label) {
                 data.slice_m[extents_slices_t::horizontal].balance_m = true;
                 data.slice_m[extents_slices_t::horizontal].suppress_m = true;
             }
@@ -343,10 +353,10 @@ void apply_layout_parameters(layout_attributes_t& data, const dictionary_t& para
                 const array_t& spacing_array = iter->second.cast<array_t>();
                 data.spacing_m.resize(spacing_array.size() + 1);
 
-                layout_attributes_t::spacing_t::iterator dest_iter(data.spacing_m.begin() + 1);
+                auto dest_iter(data.spacing_m.begin() + 1);
 
                 std::ranges::transform(spacing_array, dest_iter,
-                                       [](const any_regular_t& x) { return x.cast<int>(); });
+                                       [](const any_regular_t& x) -> int { return x.cast<int>(); });
             } else {
                 double tmp(data.spacing_m[1]);
                 iter->second.cast(tmp); // Try getting as number
@@ -380,11 +390,11 @@ void apply_layout_parameters(layout_attributes_t& data, const dictionary_t& para
 
 /**************************************************************************************************/
 
-adobe::any_regular_t layout_variables(adobe::sheet_t& layout_sheet, adobe::name_t name) {
+auto layout_variables(adobe::sheet_t& layout_sheet, adobe::name_t name) -> adobe::any_regular_t {
     adobe::name_t* found(
         std::lower_bound(reflected_range_g->first, reflected_range_g->second, name));
 
-    if (found != reflected_range_g->second && *found == name) return adobe::any_regular_t(name);
+    if (found != reflected_range_g->second && *found == name) return {name};
 
     return layout_sheet.get(name);
 }

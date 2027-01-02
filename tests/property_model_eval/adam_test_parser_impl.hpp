@@ -72,52 +72,52 @@ public:
     adam_test_parser(std::istream& in, const line_position_t& position, std::ostream& out);
 
     // translation_unit        =  interaction_list .
-    bool parse();
+    auto parse() -> bool;
 
     // sheet
-    bool is_sheet();
+    auto is_sheet() -> bool;
 
     // interaction_list        = [ lead_comment_decl ] interaction [ ";" ] [ interaction_list ].
-    bool is_interaction_list();
+    auto is_interaction_list() -> bool;
 
     // interaction             = update_decl | reinitialize_decl | dump_decl | check_decl |
     //                           print_decl | assert_decl | sheet .
-    bool is_interaction();
+    auto is_interaction() -> bool;
 
     // update_decl             = "update" "(" identifier "," dictionary ")".
-    bool is_update_decl();
+    auto is_update_decl() -> bool;
 
     // reinitialize_decl       = "reinitialize"  "(" identifier "," dictionary ")".
-    bool is_reinitialize_decl();
+    auto is_reinitialize_decl() -> bool;
 
     // dump_decl               = "dump" "(" identifier ")"
-    bool is_dump_decl();
+    auto is_dump_decl() -> bool;
 
     // check_decl              = "check" "(" identifier "," dictionary ")".
-    bool is_check_decl();
+    auto is_check_decl() -> bool;
 
     // print_decl              = "print" "(" identifier "," expression ")".
-    bool is_print_decl();
+    auto is_print_decl() -> bool;
 
     // assert_decl             = "assert" "(" identifier "," expression ")".
-    bool is_assert_decl();
+    auto is_assert_decl() -> bool;
 
     // contributing_decl       = "contributing" "(" identifier ")".
-    bool is_contributing_decl();
+    auto is_contributing_decl() -> bool;
 
 private:
-    void populate_dict(dictionary_t& dict, const queryable_sheet_t::index_t& index,
-                       const queryable_sheet_t& qs, bool want_contributors = false,
+    void populate_dict(dictionary_t& dict,
+                       const queryable_sheet_t::index_t& index,
+                       const queryable_sheet_t& qs,
+                       bool want_contributors = false,
                        bool want_active = false) const;
 
-    queryable_sheet_t& sheet_from_name(name_t name);
-
+    auto sheet_from_name(name_t name) -> queryable_sheet_t&;
 
     std::ostream& out_m;
     std::vector<queryable_sheet_t*> sheets_m;
-    bool all_checks_passed_m;
+    bool all_checks_passed_m = true;
 };
-
 
 /**************************************************************************************************/
 

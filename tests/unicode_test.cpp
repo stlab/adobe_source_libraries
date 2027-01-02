@@ -15,16 +15,15 @@
 #include <adobe/algorithm/copy.hpp>
 #include <adobe/unicode.hpp>
 
-
 /**************************************************************************************************/
 
 namespace {
 
 /**************************************************************************************************/
 
-typedef std::vector<std::uint32_t> utf32_buffer_t;
-typedef std::vector<std::uint16_t> utf16_buffer_t;
-typedef std::vector<std::uint8_t> utf8_buffer_t;
+using utf32_buffer_t = std::vector<std::uint32_t>;
+using utf16_buffer_t = std::vector<std::uint16_t>;
+using utf8_buffer_t = std::vector<std::uint8_t>;
 
 /**************************************************************************************************/
 
@@ -48,22 +47,19 @@ void roundtrip_test(std::uint32_t code_point, bool print = true) {
     utf32_buffer_t utf8_roundtrip;
 
     if (print) {
-        std::cout << "Flexing API for code point 0x" << std::hex << code_point << "..."
-                  << std::endl;
+        std::cout << "Flexing API for code point 0x" << std::hex << code_point << "..." << '\n';
         std::cout << "   utf16 encoding is";
-        for (utf16_buffer_t::iterator first(utf16.begin()), last(utf16.end()); first != last;
-             ++first)
-            std::cout << " 0x" << static_cast<std::uint32_t>(*first);
-        std::cout << std::endl;
+        for (unsigned short& first : utf16)
+            std::cout << " 0x" << static_cast<std::uint32_t>(first);
+        std::cout << '\n';
         std::cout << "    utf8 encoding is";
-        for (utf8_buffer_t::iterator first(utf8.begin()), last(utf8.end()); first != last; ++first)
-            std::cout << " 0x" << static_cast<std::uint32_t>(*first);
-        std::cout << std::endl;
+        for (unsigned char& first : utf8)
+            std::cout << " 0x" << static_cast<std::uint32_t>(first);
+        std::cout << '\n';
         std::cout << std::dec;
     }
 
-    adobe::copy_utf<std::uint32_t>(utf16.begin(), utf16.end(),
-                                     std::back_inserter(utf16_roundtrip));
+    adobe::copy_utf<std::uint32_t>(utf16.begin(), utf16.end(), std::back_inserter(utf16_roundtrip));
     adobe::copy_utf<std::uint32_t>(utf8.begin(), utf8.end(), std::back_inserter(utf8_roundtrip));
 
     CHECK(utf16_roundtrip == utf32_buffer_t{code_point});
@@ -78,7 +74,7 @@ void roundtrip_test(std::uint32_t code_point, bool print = true) {
     utf32_buffer_t utf16_roundtrip_2;
 
     adobe::copy_utf<std::uint32_t>(utf16_2.begin(), utf16_2.end(),
-                                     std::back_inserter(utf16_roundtrip_2));
+                                   std::back_inserter(utf16_roundtrip_2));
 
     CHECK(utf8_2 == utf8);
     CHECK(utf16_2 == utf16);
@@ -87,20 +83,20 @@ void roundtrip_test(std::uint32_t code_point, bool print = true) {
     if (print) {
         std::cout << "   code point 0x" << std::hex << code_point << std::dec << " (";
         adobe::copy(utf8, std::ostream_iterator<char>(std::cout));
-        std::cout << ") roundtripped successfully." << std::endl;
+        std::cout << ") roundtripped successfully." << '\n';
     }
 }
 
 /**************************************************************************************************/
 
-bool valid_code_point(std::uint32_t cp) {
+auto valid_code_point(std::uint32_t cp) -> bool {
     return !(cp >= 0xd800 && cp <= 0xdbff) && !(cp >= 0xdc00 && cp <= 0xdfff);
 }
 
 /**************************************************************************************************/
 
 TEST_CASE("unicode representative code points roundtrip") {
-    std::cout << "Singleton Roundtrip Tests" << std::endl;
+    std::cout << "Singleton Roundtrip Tests" << '\n';
 
     roundtrip_test(0x03B4);  // GREEK SMALL LETTER DELTA
     roundtrip_test(0x10137); // AEGEAN WEIGHT BASE UNIT
@@ -112,23 +108,21 @@ TEST_CASE("unicode representative code points roundtrip") {
 /**************************************************************************************************/
 
 TEST_CASE("unicode complete scalar range roundtrips" * doctest::skip()) {
-    std::cout << "Performing complete range roundtrip test..." << std::endl;
+    std::cout << "Performing complete range roundtrip test..." << '\n';
 
     std::uint32_t first(0x0);
     std::uint32_t last(0x10ffff);
 
     try {
         for (; first <= last; ++first)
-            if (valid_code_point(first))
-                roundtrip_test(first, false);
+            if (valid_code_point(first)) roundtrip_test(first, false);
     } catch (...) {
-        std::cerr << std::endl
-                  << "While processing value " << std::hex << first << std::dec << "..."
-                  << std::endl;
+        std::cerr << '\n'
+                  << "While processing value " << std::hex << first << std::dec << "..." << '\n';
         throw;
     }
 
-    std::cout << "passed!" << std::endl;
+    std::cout << "passed!" << '\n';
 }
 
 /**************************************************************************************************/
@@ -142,8 +136,8 @@ TEST_CASE("unicode encodes supplementary-plane regression code point") {
 
     std::cout << std::hex;
 
-    for (utf8_buffer_t::iterator first(result.begin()), last(result.end()); first != last; ++first)
-        std::cout << " 0x" << static_cast<std::uint32_t>(*first);
+    for (unsigned char& first : result)
+        std::cout << " 0x" << static_cast<std::uint32_t>(first);
 
     std::cout << std::dec;
 }

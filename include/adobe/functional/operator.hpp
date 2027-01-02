@@ -23,91 +23,91 @@ namespace adobe {
 @{
 */
 struct equal_to {
-    typedef bool result_type;
+    using result_type = bool;
 
     template <typename T> // T models Regular
-    bool operator()(const T& x, const T& y) const {
+    auto operator()(const T& x, const T& y) const -> bool {
         return std::equal_to<T>()(x, y);
     }
 };
 
 struct not_equal_to {
-    typedef bool result_type;
+    using result_type = bool;
 
     template <typename T> // T models Regular
-    bool operator()(const T& x, const T& y) const {
+    auto operator()(const T& x, const T& y) const -> bool {
         return std::not_equal_to<T>()(x, y);
     }
 };
 
 struct greater {
-    typedef bool result_type;
+    using result_type = bool;
 
     template <typename T> // T models Regular
-    bool operator()(const T& x, const T& y) const {
+    auto operator()(const T& x, const T& y) const -> bool {
         return std::greater<T>()(x, y);
     }
 };
 
 struct less {
-    typedef bool result_type;
+    using result_type = bool;
 
     template <typename T> // T models Regular
-    bool operator()(const T& x, const T& y) const {
+    auto operator()(const T& x, const T& y) const -> bool {
         return typename std::less<T>()(x, y);
     }
 
     template <typename T, typename U> // T models Regular
-    bool operator()(const T& x, const U& y) const {
+    auto operator()(const T& x, const U& y) const -> bool {
         return x < y;
     }
 
-    bool operator()(const std::type_info& x, const std::type_info& y) const {
+    auto operator()(const std::type_info& x, const std::type_info& y) const -> bool {
         return x.before(y) != 0;
     }
 };
 
 struct greater_equal {
-    typedef bool result_type;
+    using result_type = bool;
 
     template <typename T> // T models Regular
-    bool operator()(const T& x, const T& y) const {
+    auto operator()(const T& x, const T& y) const -> bool {
         return std::greater_equal<T>()(x, y);
     }
 };
 
 struct less_equal {
-    typedef bool result_type;
+    using result_type = bool;
 
     template <typename T> // T models Regular
-    bool operator()(const T& x, const T& y) const {
+    auto operator()(const T& x, const T& y) const -> bool {
         return std::less_equal<T>()(x, y);
     }
 };
 
 struct logical_and {
-    typedef bool result_type;
+    using result_type = bool;
 
     template <typename T> // T models Regular
-    bool operator()(const T& x, const T& y) const {
+    auto operator()(const T& x, const T& y) const -> bool {
         return std::logical_and<T>()(x, y);
     }
 };
 
 struct logical_or {
-    typedef bool result_type;
+    using result_type = bool;
 
     template <typename T> // T models Regular
-    bool operator()(const T& x, const T& y) const {
+    auto operator()(const T& x, const T& y) const -> bool {
         return std::logical_or<T>()(x, y);
     }
 };
 
 struct logical_not {
-    typedef bool result_type;
+    using result_type = bool;
 
     template <typename T> // T models Regular
-    bool operator()(const T& x) const {
+    auto operator()(const T& x) const -> bool {
         return std::logical_not<T>()(x);
     }
 };
@@ -118,7 +118,7 @@ struct logical_not {
 template <typename C1, typename C2 = C1>
 struct logical_xor {
     /// Returns true if exactly one argument converts to true.
-    constexpr bool operator()(const C1& x, const C2& y) const {
+    constexpr auto operator()(const C1& x, const C2& y) const -> bool {
         return static_cast<bool>(x) != static_cast<bool>(y);
     }
 };
@@ -126,7 +126,7 @@ struct logical_xor {
 // `assign` is a function object type for the assignment operator.
 // `assign{}(x, r)` is equivalent to `(void)(r = x)`
 struct assign {
-    typedef void result_type;
+    using result_type = void;
 
     template <class T, class U>
     void operator()(T&& x, U& r) {
@@ -138,18 +138,20 @@ struct assign {
 
 template <typename T> // T models Regular
 struct pointer_to {
-    typedef T* result_type;
+    using result_type = T*;
 
-    T* operator()(T& x) const { return &x; }
+    auto operator()(T& x) const -> T* { return &x; }
 };
 
 /**************************************************************************************************/
 
 template <typename T = void>
 struct identity {
-    typedef T& result_type;
+    using result_type = T&;
 
-    T& operator()(T& x) const { return x; }
+    // Identity preserves references.
+    // NOLINTNEXTLINE(bugprone-return-const-ref-from-parameter)
+    auto operator()(T& x) const -> T& { return x; }
 };
 
 template <>
@@ -169,7 +171,7 @@ struct identity<void> {
 */
 
 struct delete_ptr {
-    typedef void result_type;
+    using result_type = void;
 
     template <typename T>
     void operator()(const T* x) const {
@@ -184,7 +186,7 @@ struct delete_ptr {
 */
 
 struct delete_array {
-    typedef void result_type;
+    using result_type = void;
 
     template <typename T>
     void operator()(const T* x) const {
@@ -196,32 +198,33 @@ struct delete_array {
 
 template <class T>
 struct constructor {
-    typedef T result_type;
+    using result_type = T;
 
-    T operator()() const { return T(); }
+    auto operator()() const -> T { return T(); }
 
     template <class A1>
-    T operator()(const A1& a1) const {
+    auto operator()(const A1& a1) const -> T {
         return T(a1);
     }
 
     template <class A1, class A2>
-    T operator()(const A1& a1, const A2& a2) const {
+    auto operator()(const A1& a1, const A2& a2) const -> T {
         return T(a1, a2);
     }
 
     template <class A1, class A2, class A3>
-    T operator()(const A1& a1, const A2& a2, const A3& a3) const {
+    auto operator()(const A1& a1, const A2& a2, const A3& a3) const -> T {
         return T(a1, a2, a3);
     }
 
     template <class A1, class A2, class A3, class A4>
-    T operator()(const A1& a1, const A2& a2, const A3& a3, const A4& a4) const {
+    auto operator()(const A1& a1, const A2& a2, const A3& a3, const A4& a4) const -> T {
         return T(a1, a2, a3, a4);
     }
 
     template <class A1, class A2, class A3, class A4, class A5>
-    T operator()(const A1& a1, const A2& a2, const A3& a3, const A4& a4, const A5& a5) const {
+    auto operator()(const A1& a1, const A2& a2, const A3& a3, const A4& a4, const A5& a5) const
+        -> T {
         return T(a1, a2, a3, a4, a5);
     }
 };
@@ -230,10 +233,10 @@ struct constructor {
 
 template <typename T> // T models Regular
 struct indirect {
-    typedef T& result_type;
+    using result_type = T&;
 
     template <typename P> // models TrivialIterator where value_type(P) == T
-    T& operator()(P x) const {
+    auto operator()(P x) const -> T& {
         return *x;
     }
 };
@@ -242,21 +245,21 @@ struct indirect {
 
 template <class T>
 struct bitwise_or {
-    T operator()(const T& x, const T& y) const { return x | y; }
+    auto operator()(const T& x, const T& y) const -> T { return x | y; }
 };
 
 /**************************************************************************************************/
 
 template <class T>
 struct bitwise_and {
-    T operator()(const T& x, const T& y) const { return x & y; }
+    auto operator()(const T& x, const T& y) const -> T { return x & y; }
 };
 
 /**************************************************************************************************/
 
 template <class T>
 struct bitwise_xor {
-    T operator()(const T& x, const T& y) const { return x ^ y; }
+    auto operator()(const T& x, const T& y) const -> T { return x ^ y; }
 };
 
 /**************************************************************************************************/
@@ -264,7 +267,7 @@ struct bitwise_xor {
 /// \brief plus function object whose arguments may be of different type.
 template <typename T1, typename T2>
 struct plus_asymmetric {
-    T1 operator()(T1 f1, T2 f2) const { return f1 + f2; }
+    auto operator()(T1 f1, T2 f2) const -> T1 { return f1 + f2; }
 };
 
 /**************************************************************************************************/
@@ -272,7 +275,7 @@ struct plus_asymmetric {
 /// \brief operator++ wrapped in a function object
 template <typename T>
 struct inc {
-    T operator()(T x) const { return ++x; }
+    auto operator()(T x) const -> T { return ++x; }
 };
 
 /**************************************************************************************************/
@@ -280,17 +283,17 @@ struct inc {
 /// \brief operator-- wrapped in a function object
 template <typename T>
 struct dec {
-    T operator()(T x) const { return --x; }
+    auto operator()(T x) const -> T { return --x; }
 };
 
 /**************************************************************************************************/
 
 /// \brief typeid(x) wrapped in a function object
 struct typeid_ {
-    typedef std::type_info result_type;
+    using result_type = std::type_info;
 
     template <typename T>
-    const result_type& operator()(T) const {
+    auto operator()(T) const -> const result_type& {
         return typeid(T);
     }
 };

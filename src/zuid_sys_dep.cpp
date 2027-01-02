@@ -6,8 +6,16 @@
 
 /**************************************************************************************************/
 
+#include <adobe/md5.hpp>
+#include <boost/date_time/date_defs.hpp>
+#include <boost/date_time/posix_time/posix_time_config.hpp>
+#include <boost/date_time/posix_time/ptime.hpp>
+#include <boost/date_time/time_clock.hpp>
+#include <boost/winapi/config.hpp>
 #include <chrono>
+#include <cstdint>
 #include <cstring>
+#include <functional>
 #include <mutex>
 #include <thread>
 
@@ -43,6 +51,7 @@
 #endif
 
 #if ADOBE_HAS_UNISTD_H()
+#include <array>
 #include <unistd.h>
 #endif
 
@@ -124,21 +133,21 @@ namespace {
 
 /**************************************************************************************************/
 
-adobe::md5_t::digest_t get_generic_random_info() {
+auto get_generic_random_info() -> adobe::md5_t::digest_t {
     struct randomness {
-        randomness()
-            : thread_id_m(std::hash<std::thread::id>()(std::this_thread::get_id()))
+        randomness() :
+            thread_id_m(std::hash<std::thread::id>()(std::this_thread::get_id()))
 #if ADOBE_HAS_UNISTD_H()
-              ,
-              pid_m(getpid()), uid_m(getuid()), gid_m(getgid())
+            ,
+            pid_m(getpid()), uid_m(getuid()), gid_m(getgid())
 #endif
         {
             time_m = std::chrono::high_resolution_clock::now();
 #if ADOBE_HAS_UNISTD_H()
-            gethostname(hostname_m, 256);
+            gethostname(hostname_m.data(), hostname_m.size() - 1);
 #endif
 #if defined(BOOST_HAS_GETTIMEOFDAY)
-            gettimeofday(&timeval_m, static_cast<struct timezone*>(0));
+            gettimeofday(&timeval_m, nullptr);
 #endif
         }
 
@@ -148,10 +157,13 @@ adobe::md5_t::digest_t get_generic_random_info() {
         pid_t pid_m;
         uid_t uid_m;
         gid_t gid_m;
-        char hostname_m[257];
+        std::array<char, 257> hostname_m;
 #endif
 #if defined(BOOST_HAS_GETTIMEOFDAY)
-        timeval timeval_m;
+        // include-cleaner lacks the POSIX timeval public-header mapping.
+        // https://github.com/llvm/llvm-project/issues/64336
+        // Remove when clang-tidy recognizes <sys/time.h>.
+        timeval timeval_m; // NOLINT(misc-include-cleaner)
 #endif
     };
 
@@ -168,9 +180,9 @@ adobe::md5_t::digest_t get_generic_random_info() {
 
 adobe::md5_t::digest_t get_random_info() {
     struct randomness {
-        randomness()
-            : generic_random_m(get_generic_random_info()), tc(::GetTickCount()),
-              l(MAX_COMPUTERNAME_LENGTH + 1), processID(::GetCurrentProcessId()) {
+        randomness() :
+            generic_random_m(get_generic_random_info()), tc(::GetTickCount()),
+            l(MAX_COMPUTERNAME_LENGTH + 1), processID(::GetCurrentProcessId()) {
             GlobalMemoryStatus(&m);
             GetSystemInfo(&s);
             GetSystemTimeAsFileTime(&t);
@@ -200,7 +212,7 @@ adobe::md5_t::digest_t get_random_info() {
 
 /**************************************************************************************************/
 
-adobe::md5_t::digest_t get_random_info() { return get_generic_random_info(); }
+auto get_random_info() -> adobe::md5_t::digest_t { return get_generic_random_info(); }
 
 /**************************************************************************************************/
 
@@ -211,7 +223,7 @@ adobe::md5_t::digest_t get_random_info() { return get_generic_random_info(); }
 void random_address(uuid_node_t* node) {
     adobe::md5_t::digest_t seed(get_random_info());
 
-    seed[0] |= 0x80; // Mark this as multicast
+    seed[0] |= 0x80U; // Mark this as multicast
 
     std::memcpy(node, &seed[0], sizeof(uuid_node_t));
 }
@@ -257,7 +269,7 @@ void get_ieee_node_identifier(uuid_node_t* node) {
     This sample doesn't do that, but it's closer than the last one.
 */
 
-std::uint64_t true_random() {
+auto true_random() -> std::uint64_t {
     std::uint64_t result;
     adobe::md5_t::digest_t seed(get_random_info());
 
@@ -269,13 +281,13 @@ std::uint64_t true_random() {
 /**************************************************************************************************/
 
 /* read_state -- read UUID generator state from non-volatile store */
-std::int16_t read_state(std::uint16_t* clockseq, uuid_time_t* timestamp, uuid_node_t* node) {
+auto read_state(std::uint16_t* clockseq, uuid_time_t* timestamp, uuid_node_t* node)
+    -> std::int16_t {
     init_zuid_sys_dep_once();
 
     bool& state_inited(ADOBE_THREAD_LOCAL_STORAGE_ACCESS(zuid_uuid_state_inited));
 
-    if (!state_inited)
-        return std::int16_t(0);
+    if (!state_inited) return static_cast<std::int16_t>(0);
 
     uuid_state_t& state(ADOBE_THREAD_LOCAL_STORAGE_ACCESS(zuid_uuid_state));
 
@@ -283,10 +295,12 @@ std::int16_t read_state(std::uint16_t* clockseq, uuid_time_t* timestamp, uuid_no
     *timestamp = state.ts_m;
     *node = state.node_m;
 
-    return std::int16_t(1);
+    return static_cast<std::int16_t>(1);
 }
 
 /* write_state -- save UUID generator state back to non-volatile storage */
+// Preserve UUID state argument ordering.
+// NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
 void write_state(std::uint16_t clockseq, uuid_time_t timestamp, uuid_node_t node) {
     init_zuid_sys_dep_once();
 

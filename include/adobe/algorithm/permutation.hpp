@@ -40,7 +40,7 @@ namespace adobe {
 template <class BidirectionalRange>
 [[deprecated(
     "Use std::ranges::next_permutation; adapt its result to the old return type if needed.")]]
-inline bool next_permutation(BidirectionalRange& range) {
+inline auto next_permutation(BidirectionalRange& range) -> bool {
     return adobe::implementation::algorithm_ranges::next_permutation(boost::begin(range),
                                                                      boost::end(range));
 }
@@ -53,9 +53,8 @@ inline bool next_permutation(BidirectionalRange& range) {
 template <class BidirectionalIterator, class Compare>
 [[deprecated(
     "Use std::ranges::next_permutation; adapt its result to the old return type if needed.")]]
-inline bool next_permutation(BidirectionalIterator first,
-                             BidirectionalIterator last,
-                             Compare comp) {
+inline auto next_permutation(BidirectionalIterator first, BidirectionalIterator last, Compare comp)
+    -> bool {
     return adobe::implementation::algorithm_ranges::next_permutation(
         first, last, std::bind(comp, std::placeholders::_1, std::placeholders::_2));
 }
@@ -68,7 +67,7 @@ inline bool next_permutation(BidirectionalIterator first,
 template <class BidirectionalRange, class Compare>
 [[deprecated(
     "Use std::ranges::next_permutation; adapt its result to the old return type if needed.")]]
-inline bool next_permutation(BidirectionalRange& range, Compare comp) {
+inline auto next_permutation(BidirectionalRange& range, Compare comp) -> bool {
     return adobe::implementation::algorithm_ranges::next_permutation(boost::begin(range),
                                                                      boost::end(range), comp);
 }
@@ -81,7 +80,7 @@ inline bool next_permutation(BidirectionalRange& range, Compare comp) {
 template <class BidirectionalRange>
 [[deprecated(
     "Use std::ranges::prev_permutation; adapt its result to the old return type if needed.")]]
-inline bool prev_permutation(BidirectionalRange& range) {
+inline auto prev_permutation(BidirectionalRange& range) -> bool {
     return adobe::implementation::algorithm_ranges::prev_permutation(boost::begin(range),
                                                                      boost::end(range));
 }
@@ -94,9 +93,8 @@ inline bool prev_permutation(BidirectionalRange& range) {
 template <class BidirectionalIterator, class Compare>
 [[deprecated(
     "Use std::ranges::prev_permutation; adapt its result to the old return type if needed.")]]
-inline bool prev_permutation(BidirectionalIterator first,
-                             BidirectionalIterator last,
-                             Compare comp) {
+inline auto prev_permutation(BidirectionalIterator first, BidirectionalIterator last, Compare comp)
+    -> bool {
     return adobe::implementation::algorithm_ranges::prev_permutation(
         first, last, std::bind(comp, std::placeholders::_1, std::placeholders::_2));
 }
@@ -109,7 +107,7 @@ inline bool prev_permutation(BidirectionalIterator first,
 template <class BidirectionalRange, class Compare>
 [[deprecated(
     "Use std::ranges::prev_permutation; adapt its result to the old return type if needed.")]]
-inline bool prev_permutation(BidirectionalRange& range, Compare comp) {
+inline auto prev_permutation(BidirectionalRange& range, Compare comp) -> bool {
     return adobe::implementation::algorithm_ranges::prev_permutation(boost::begin(range),
                                                                      boost::end(range), comp);
 }

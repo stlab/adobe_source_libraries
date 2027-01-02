@@ -57,7 +57,7 @@ template <typename I, // I models InputIterator
           typename F>
 // F is a function type of the form O F()(value_type(I), O)
 [[deprecated("Use stlab::filter")]]
-inline O filter(I first, I last, O result, F op) {
+inline auto filter(I first, I last, O result, F op) -> O {
     return stlab::filter(first, last, result, op);
 }
 
@@ -71,7 +71,7 @@ template <typename I, // I models InputRange
           typename F>
 // F is a function type of the form O F()(value_type(I), O)
 [[deprecated("Use stlab::filter")]]
-O filter(I& source, O result, F op) {
+auto filter(I& source, O result, F op) -> O {
     return stlab::filter(boost::begin(source), boost::end(source), result, op);
 }
 
@@ -85,7 +85,7 @@ template <typename I, // I models InputRange
           typename F>
 // F is a function type of the form O F()(value_type(I), O)
 [[deprecated("Use stlab::filter")]]
-O filter(const I& source, O result, F op) {
+auto filter(const I& source, O result, F op) -> O {
     return stlab::filter(boost::begin(source), boost::end(source), result, op);
 }
 

@@ -13,19 +13,18 @@
 
 // define default implementation of amount operation to call member function amount
 template <typename T>
-double adobe_test_size(const T& t) {
+auto adobe_test_size(const T& t) -> double {
     return static_cast<double>(t.size());
 }
 
 namespace adobe_test {
 
-
 template <class T>
 struct MeasurableConcept {
-    MeasurableConcept() {} // for gcc
+    MeasurableConcept() = default; // for gcc
 
     // operations
-    static double size(const T& t) { return adobe_test_size(t); }
+    static auto size(const T& t) -> double { return adobe_test_size(t); }
 
     // constraints
     void constraints() { d = size(t); };
@@ -35,6 +34,5 @@ struct MeasurableConcept {
 };
 
 } // namespace adobe_test
-
 
 #endif

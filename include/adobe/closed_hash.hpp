@@ -12,6 +12,7 @@
 
 #include <adobe/config.hpp>
 #include <adobe/implementation/algorithm_ranges.hpp>
+#include <array>
 #include <boost/range.hpp>
 
 #include <adobe/closed_hash_fwd.hpp>
@@ -54,17 +55,17 @@ template <typename T, typename V> // V is value_type(T) const qualified
 class closed_hash_iterator : public boost::iterator_facade<closed_hash_iterator<T, V>,
                                                            V,
                                                            std::bidirectional_iterator_tag> {
-    typedef boost::iterator_facade<closed_hash_iterator<T, V>, V, std::bidirectional_iterator_tag>
-        inherited_t;
+    using inherited_t =
+        boost::iterator_facade<closed_hash_iterator<T, V>, V, std::bidirectional_iterator_tag>;
 
-    typedef typename T::node_t node_t;
+    using node_t = typename T::node_t;
 
 public:
-    typedef typename inherited_t::reference reference;
-    typedef typename inherited_t::difference_type difference_type;
-    typedef typename inherited_t::value_type value_type;
+    using reference = typename inherited_t::reference;
+    using difference_type = typename inherited_t::difference_type;
+    using value_type = typename inherited_t::value_type;
 
-    closed_hash_iterator() : node_m(0) {}
+    closed_hash_iterator() : node_m(nullptr) {}
 
     template <typename O>
     closed_hash_iterator(const closed_hash_iterator<T, O>& x) : node_m(x.node_m) {}
@@ -78,16 +79,17 @@ public:
     node_t* node_m;
 
 private:
-    reference dereference() const { return node_m->value_m; }
+    [[nodiscard]] auto dereference() const -> reference { return node_m->value_m; }
     void increment() { node_m = node_m->next(); }
     void decrement() { node_m = node_m->prior(); }
 
     template <typename O>
-    bool equal(const closed_hash_iterator<T, O>& y) const {
+    [[nodiscard]] [[nodiscard]] [[nodiscard]] [[nodiscard]] auto equal(
+        const closed_hash_iterator<T, O>& y) const -> bool {
         return node_m == y.node_m;
     }
 
-    std::size_t state() const { return node_m->state(); }
+    [[nodiscard]] auto state() const -> std::size_t { return node_m->state(); }
     void set_state(std::size_t x) { return node_m->set_state(x); }
 
     explicit closed_hash_iterator(node_t* node) : node_m(node) {}
@@ -111,7 +113,7 @@ namespace unsafe {
 
 template <typename T, typename V>
 struct set_next_fn<implementation::closed_hash_iterator<T, V>> {
-    typedef typename implementation::closed_hash_iterator<T, V> iterator;
+    using iterator = typename implementation::closed_hash_iterator<T, V>;
 
     void operator()(iterator x, iterator y) const { set_next(*x.node_m, *y.node_m); }
 };
@@ -153,32 +155,34 @@ class closed_hash_set
                                  closed_hash_set<T, KeyTransform, Hash, Pred, A>,
                                  empty_base<closed_hash_set<T, KeyTransform, Hash, Pred, A>>> {
 public:
-    typedef KeyTransform key_transform;
+    using key_transform = KeyTransform;
 
     using key_type = std::remove_reference_t<adobe::invoke_result_t<KeyTransform, T>>;
 
-    typedef T value_type;
-    typedef Hash hasher;
-    typedef Pred key_equal;
-    typedef A allocator_type;
-    typedef value_type* pointer;
-    typedef const value_type* const_pointer;
-    typedef value_type& reference;
-    typedef const value_type& const_reference;
-    typedef std::size_t size_type;
-    typedef std::ptrdiff_t difference_type;
+    using value_type = T;
+    using hasher = Hash;
+    using key_equal = Pred;
+    using allocator_type = A;
+    using pointer = value_type*;
+    using const_pointer = const value_type*;
+    using reference = value_type&;
+    using const_reference = const value_type&;
+    using size_type = std::size_t;
+    using difference_type = std::ptrdiff_t;
 
     friend class implementation::closed_hash_iterator<closed_hash_set, value_type>;
     friend class implementation::closed_hash_iterator<closed_hash_set, const value_type>;
 
-    typedef implementation::closed_hash_iterator<closed_hash_set, value_type> iterator;
-    typedef implementation::closed_hash_iterator<closed_hash_set, const value_type> const_iterator;
+    using iterator = implementation::closed_hash_iterator<closed_hash_set, value_type>;
+    using const_iterator = implementation::closed_hash_iterator<closed_hash_set, const value_type>;
 
-    typedef std::reverse_iterator<iterator> reverse_iterator;
-    typedef std::reverse_iterator<const_iterator> const_reverse_iterator;
+    using reverse_iterator = std::reverse_iterator<iterator>;
+    using const_reverse_iterator = std::reverse_iterator<const_iterator>;
 
 private:
-    enum { state_free = 0, state_home = 1, state_misplaced = 2 };
+    static constexpr std::size_t state_free = 0;
+    static constexpr std::size_t state_home = 1;
+    static constexpr std::size_t state_misplaced = 2;
 
     template <typename U> // U is derived node
     struct list_node_base {
@@ -187,13 +191,15 @@ private:
             prior_m = static_cast<U*>(this);
         }
 
-        U* address() { return static_cast<U*>(this); }
-        const U* address() const { return static_cast<const U*>(this); }
+        auto address() -> U* { return static_cast<U*>(this); }
+        [[nodiscard]] auto address() const -> const U* { return static_cast<const U*>(this); }
 
         operator U&() { return *static_cast<U*>(this); }
         operator const U&() const { return *static_cast<const U*>(this); }
 
         friend inline void set_next(U& x, U& y) {
+            // Preserve the pointer's packed state bits.
+            // NOLINTNEXTLINE(performance-no-int-to-ptr)
             x.next_m = reinterpret_cast<U*>(std::uintptr_t(&y) | std::uintptr_t(x.state()));
             y.prior_m = &x;
         }
@@ -203,19 +209,23 @@ private:
             y.prior_m = &x;
         }
 
-        std::size_t state() const {
-            return std::size_t(std::uintptr_t(next_m) & std::uintptr_t(0x03UL));
+        [[nodiscard]] auto state() const -> std::size_t {
+            return static_cast<std::size_t>(reinterpret_cast<std::uintptr_t>(next_m) & 0x03U);
         }
         void set_state(std::size_t x) {
             assert(x < 0x04UL);
-            next_m = reinterpret_cast<U*>(std::uintptr_t(next()) | std::uintptr_t(x));
+            // Preserve the pointer's packed state bits.
+            // NOLINTNEXTLINE(performance-no-int-to-ptr)
+            next_m = reinterpret_cast<U*>(std::uintptr_t(next()) | (x));
         }
 
-        U* next() const {
+        [[nodiscard]] auto next() const -> U* {
+            // Recover the pointer from its tagged form.
+            // NOLINTNEXTLINE(performance-no-int-to-ptr)
             return reinterpret_cast<U*>(reinterpret_cast<std::uintptr_t>(next_m) &
-                                        ~std::uintptr_t(0x03UL));
+                                        ~static_cast<std::uintptr_t>(0x03UL));
         }
-        U* prior() const { return prior_m; }
+        [[nodiscard]] auto prior() const -> U* { return prior_m; }
 
     private:
         U* next_m;
@@ -226,7 +236,7 @@ private:
         T value_m;
     };
 
-    typedef list_node_base<node_t> node_base_t;
+    using node_base_t = list_node_base<node_t>;
 
     struct header_t {
         struct compact_header_t {
@@ -248,41 +258,52 @@ private:
                         2 * sizeof(std::size_t))));
 
         aligned_storage<compact_header_t> header_m;
+        // Trailing storage is allocated with the table.
+        // NOLINTNEXTLINE(modernize-avoid-c-arrays)
         node_t storage_m[1];
 
-        allocator_type& allocator() { return header_m.get().alloc_free_tail_m.first(); }
-        const allocator_type& allocator() const { return header_m.get().alloc_free_tail_m.first(); }
-        node_base_t& free_tail() { return header_m.get().alloc_free_tail_m.second(); }
-        const node_base_t& free_tail() const { return header_m.get().alloc_free_tail_m.second(); }
-        node_base_t& used_tail() { return header_m.get().used_tail_m; }
-        const node_base_t& used_tail() const { return header_m.get().used_tail_m; }
-        std::size_t& capacity() { return header_m.get().capacity_m; }
-        const std::size_t& capacity() const { return header_m.get().capacity_m; }
-        std::size_t& size() { return header_m.get().size_m; }
-        const std::size_t& size() const { return header_m.get().size_m; }
+        auto allocator() -> allocator_type& { return header_m.get().alloc_free_tail_m.first(); }
+        [[nodiscard]] auto allocator() const -> const allocator_type& {
+            return header_m.get().alloc_free_tail_m.first();
+        }
+        auto free_tail() -> node_base_t& { return header_m.get().alloc_free_tail_m.second(); }
+        [[nodiscard]] auto free_tail() const -> const node_base_t& {
+            return header_m.get().alloc_free_tail_m.second();
+        }
+        auto used_tail() -> node_base_t& { return header_m.get().used_tail_m; }
+        [[nodiscard]] auto used_tail() const -> const node_base_t& {
+            return header_m.get().used_tail_m;
+        }
+        auto capacity() -> std::size_t& { return header_m.get().capacity_m; }
+        [[nodiscard]] auto capacity() const -> const std::size_t& {
+            return header_m.get().capacity_m;
+        }
+        auto size() -> std::size_t& { return header_m.get().size_m; }
+        [[nodiscard]] auto size() const -> const std::size_t& { return header_m.get().size_m; }
     };
 
-    typedef node_t* node_ptr;
+    using node_ptr = node_t*;
 
-    typedef boost::compressed_pair<
+    using data_t = boost::compressed_pair<
         hasher,
-        boost::compressed_pair<key_equal, boost::compressed_pair<key_transform, header_t*>>>
-        data_t;
+        boost::compressed_pair<key_equal, boost::compressed_pair<key_transform, header_t*>>>;
 
     data_t data_m;
 
-    typedef header_t* header_pointer;
+    using header_pointer = header_t*;
 
-    const header_pointer& header() const { return data_m.second().second().second(); }
-    header_pointer& header() { return data_m.second().second().second(); }
+    [[nodiscard]] auto header() const -> const header_pointer& {
+        return data_m.second().second().second();
+    }
+    auto header() -> header_pointer& { return data_m.second().second().second(); }
 
 public:
     // construct/destroy/copy
 
-    closed_hash_set() { header() = 0; }
+    closed_hash_set() { header() = nullptr; }
 
     explicit closed_hash_set(size_type n) {
-        header() = 0;
+        header() = nullptr;
         allocate(allocator_type(), n);
     }
 
@@ -291,7 +312,7 @@ public:
                     const key_equal& eq = key_equal(),
                     const key_transform& kf = key_transform(),
                     const allocator_type& a = allocator_type()) {
-        header() = 0;
+        header() = nullptr;
         data_m.first() = hf;
         data_m.second().first() = eq;
         data_m.second().second().first() = kf;
@@ -300,12 +321,12 @@ public:
 
     template <typename I> // I models InputIterator
     closed_hash_set(I f, I l) {
-        header() = 0;
+        header() = nullptr;
         insert(f, l);
     }
 
     closed_hash_set(std::initializer_list<value_type> init) {
-        header() = 0;
+        header() = nullptr;
         insert(init.begin(), init.end());
     }
 
@@ -317,7 +338,7 @@ public:
                     const key_equal& eq = key_equal(),
                     const key_transform& kf = key_transform(),
                     const allocator_type& a = allocator_type()) {
-        header() = 0;
+        header() = nullptr;
         data_m.first() = hf;
         data_m.second().first() = eq;
         data_m.second().second().first() = kf;
@@ -326,27 +347,29 @@ public:
     }
 
     closed_hash_set(const closed_hash_set& x) : data_m(x.data_m) {
-        header() = 0;
+        header() = nullptr;
         allocate(x.get_allocator(), x.size());
         insert(x.begin(), x.end());
     }
-    closed_hash_set& operator=(closed_hash_set x) {
+    auto operator=(closed_hash_set x) -> closed_hash_set& {
         swap(x, *this);
         return *this;
     }
 
-    allocator_type get_allocator() const {
+    [[nodiscard]] auto get_allocator() const -> allocator_type {
         return header() ? header()->allocator() : allocator_type();
     }
 
-    closed_hash_set(closed_hash_set&& x) noexcept : data_m(x.data_m) { x.header() = 0; }
+    closed_hash_set(closed_hash_set&& x) noexcept : data_m(x.data_m) { x.header() = nullptr; }
 
     // size and capacity
 
-    size_type size() const { return header() ? header()->size() : 0; }
-    size_type max_size() const { return size_type(-1) / sizeof(node_t); }
-    bool empty() const { return size() == 0; }
-    size_type capacity() const { return header() ? capacity_() : 0; }
+    [[nodiscard]] auto size() const -> size_type { return header() ? header()->size() : 0; }
+    [[nodiscard]] auto max_size() const -> size_type {
+        return static_cast<size_type>(-1) / sizeof(node_t);
+    }
+    [[nodiscard]] auto empty() const -> bool { return size() == 0; }
+    [[nodiscard]] auto capacity() const -> size_type { return header() ? capacity_() : 0; }
 
     void reserve(size_type n) {
         if (n <= capacity()) return;
@@ -360,30 +383,40 @@ public:
         }
     }
 
-    key_transform key_function() const { return data_m.second().second().first(); }
-    hasher hash_function() const { return data_m.first(); }
-    key_equal key_eq() const { return data_m.second().first(); }
+    [[nodiscard]] auto key_function() const -> key_transform {
+        return data_m.second().second().first();
+    }
+    [[nodiscard]] auto hash_function() const -> hasher { return data_m.first(); }
+    [[nodiscard]] auto key_eq() const -> key_equal { return data_m.second().first(); }
 
-    iterator begin() { return iterator(header() ? header()->used_tail().next() : 0); }
-    iterator end() { return iterator(header() ? header()->used_tail().address() : 0); }
-
-    const_iterator begin() const { return iterator(header() ? header()->used_tail().next() : 0); }
-    const_iterator end() const {
-        return iterator(header() ? const_cast<node_t*>(header()->used_tail().address()) : 0);
+    auto begin() -> iterator { return iterator(header() ? header()->used_tail().next() : nullptr); }
+    auto end() -> iterator {
+        return iterator(header() ? header()->used_tail().address() : nullptr);
     }
 
-    reverse_iterator rbegin() { return reverse_iterator(end()); }
-    reverse_iterator rend() { return reverse_iterator(begin()); }
+    [[nodiscard]] auto begin() const -> const_iterator {
+        return iterator(header() ? header()->used_tail().next() : nullptr);
+    }
+    [[nodiscard]] auto end() const -> const_iterator {
+        return iterator(header() ? const_cast<node_t*>(header()->used_tail().address()) : nullptr);
+    }
 
-    const_reverse_iterator rbegin() const { return const_reverse_iterator(end()); }
-    const_reverse_iterator rend() const { return const_reverse_iterator(begin()); }
+    auto rbegin() -> reverse_iterator { return reverse_iterator(end()); }
+    auto rend() -> reverse_iterator { return reverse_iterator(begin()); }
 
-    iterator erase(iterator location) {
+    [[nodiscard]] auto rbegin() const -> const_reverse_iterator {
+        return const_reverse_iterator(end());
+    }
+    [[nodiscard]] auto rend() const -> const_reverse_iterator {
+        return const_reverse_iterator(begin());
+    }
+
+    auto erase(iterator location) -> iterator {
         iterator next(boost::next(location));
         iterator result = next;
 
-        if ((location.state() == std::size_t(state_home)) && (next != end()) &&
-            (next.state() == std::size_t(state_misplaced))) {
+        if ((location.state() == state_home) && (next != end()) &&
+            (next.state() == state_misplaced)) {
             swap(*next, *location);
             result = location;
             location = next;
@@ -397,7 +430,7 @@ public:
         return result;
     }
 
-    std::size_t erase(const key_type& key) {
+    auto erase(const key_type& key) -> std::size_t {
         iterator node(find(key));
         if (node == end()) return 0;
         erase(node);
@@ -409,47 +442,53 @@ public:
             ;
     }
 
-    const_iterator find(const key_type& key) const { return find(key, hash_function()(key)); }
+    [[nodiscard]] auto find(const key_type& key) const -> const_iterator {
+        return find(key, hash_function()(key));
+    }
 
-    const_iterator find(const key_type& key, std::size_t hash) const {
+    [[nodiscard]] auto find(const key_type& key, std::size_t hash) const -> const_iterator {
         return adobe::remove_const(*this).find(key, hash);
     }
 
-    iterator find(const key_type& key) { return find(key, hash_function()(key)); }
+    auto find(const key_type& key) -> iterator { return find(key, hash_function()(key)); }
 
-    iterator find(const key_type& key, std::size_t hash) {
-        if (!header()) return iterator(0);
+    auto find(const key_type& key, std::size_t hash) -> iterator {
+        if (!header()) return iterator(nullptr);
 
         iterator node = bucket_(hash);
         iterator last = end_();
 
-        if (node.state() != std::size_t(state_home)) return last;
+        if (node.state() != state_home) return last;
 
         return find(node, last, key);
     }
 
-    std::pair<const_iterator, const_iterator> equal_range(const key_type& key) const {
+    [[nodiscard]] auto equal_range(const key_type& key) const
+        -> std::pair<const_iterator, const_iterator> {
         return equal_range(key, hash_function()(key));
     }
 
-    std::pair<const_iterator, const_iterator> equal_range(const key_type& key, size_t hash) const {
+    [[nodiscard]] auto equal_range(const key_type& key, size_t hash) const
+        -> std::pair<const_iterator, const_iterator> {
         const_iterator result = find(key, hash);
         if (result == end()) return std::make_pair(result, result);
         return std::make_pair(result, boost::next(result));
     }
 
-    std::pair<iterator, iterator> equal_range(const key_type& key) {
+    auto equal_range(const key_type& key) -> std::pair<iterator, iterator> {
         return equal_range(key, hash_function()(key));
     }
 
-    std::pair<iterator, iterator> equal_range(const key_type& key, std::size_t hash) {
+    auto equal_range(const key_type& key, std::size_t hash) -> std::pair<iterator, iterator> {
         iterator result = find(key, hash);
         if (result == end()) return std::make_pair(result, result);
         return std::make_pair(result, boost::next(result));
     }
 
-    std::size_t count(const key_type& key) const { return count(key, hash_function()(key)); }
-    std::size_t count(const key_type& key, std::size_t hash) const {
+    [[nodiscard]] auto count(const key_type& key) const -> std::size_t {
+        return count(key, hash_function()(key));
+    }
+    [[nodiscard]] auto count(const key_type& key, std::size_t hash) const -> std::size_t {
         return std::size_t(find(key, hash) != end());
     }
 
@@ -469,7 +508,7 @@ public:
         }
     }
 
-    std::pair<iterator, bool> insert(value_type x) {
+    auto insert(value_type x) -> std::pair<iterator, bool> {
         return insert(x, hash_function()(key_function()(x)));
     }
 
@@ -479,7 +518,7 @@ public:
         recalculating the bucket (a potentially expensive operation) there is no other solution.
     */
 
-    std::pair<iterator, bool> insert(value_type x, std::size_t hash) {
+    auto insert(value_type x, std::size_t hash) -> std::pair<iterator, bool> {
         if (capacity() == size()) reserve(size() ? 2 * size() : 3);
 
         iterator node = bucket_(hash);
@@ -516,7 +555,7 @@ public:
         return std::make_pair(node, true);
     }
 
-    iterator insert(iterator, value_type x) { return insert(std::move(x)).first; }
+    auto insert(iterator, value_type x) -> iterator { return insert(std::move(x)).first; }
 
     ~closed_hash_set() {
         if (header()) {
@@ -527,9 +566,14 @@ public:
         }
     }
 
-    friend void swap(closed_hash_set& x, closed_hash_set& y) { std::swap(x.data_m, y.data_m); }
+    // User functors can throw when their state is copied during swapping.
+    // NOLINTNEXTLINE(bugprone-exception-escape)
+    friend void swap(closed_hash_set& x,
+                     closed_hash_set& y) noexcept(noexcept(std::swap(x.data_m, y.data_m))) {
+        std::swap(x.data_m, y.data_m);
+    }
 
-    friend bool operator==(const closed_hash_set& x, const closed_hash_set& y) {
+    friend auto operator==(const closed_hash_set& x, const closed_hash_set& y) -> bool {
         if (x.size() != y.size()) return false;
         for (const_iterator first(x.begin()), last(x.end()); first != last; ++first) {
             const_iterator iter(y.find(y.key_function()(*first)));
@@ -539,18 +583,18 @@ public:
     }
 
 private:
-    typedef typename allocator_type::template rebind<char>::other raw_allocator;
+    using raw_allocator = typename allocator_type::template rebind<char>::other;
 
     void allocate(const allocator_type& a, size_type n) {
         // table of primes such that p[n + 1] = next_prime(2 * p[n])
 
-        static const std::size_t prime_table[] = {
-            3UL,        7UL,         17UL,        37UL,        79UL,         163UL,
-            331UL,      673UL,       1361UL,      2729UL,      5471UL,       10949UL,
-            21911UL,    43853UL,     87719UL,     175447UL,    350899UL,     701819UL,
-            1403641UL,  2807303UL,   5614657UL,   11229331UL,  22458671UL,   44917381UL,
-            89834777UL, 179669557UL, 359339171UL, 718678369UL, 1437356741UL, 2874713497UL,
-            ULONG_MAX};
+        static const auto prime_table = std::to_array<std::size_t>(
+            {3UL,        7UL,         17UL,        37UL,        79UL,         163UL,
+             331UL,      673UL,       1361UL,      2729UL,      5471UL,       10949UL,
+             21911UL,    43853UL,     87719UL,     175447UL,    350899UL,     701819UL,
+             1403641UL,  2807303UL,   5614657UL,   11229331UL,  22458671UL,   44917381UL,
+             89834777UL, 179669557UL, 359339171UL, 718678369UL, 1437356741UL, 2874713497UL,
+             ULONG_MAX});
 
         assert(!header() && "WARNING (sparent@adobe.com) : About to write over allocated header.");
 
@@ -580,22 +624,22 @@ private:
     }
 
     // precondition: header() != NULL
-    iterator end_() { return iterator(header()->used_tail().address()); }
+    auto end_() -> iterator { return iterator(header()->used_tail().address()); }
 
     // precondition: header() != NULL
-    size_type capacity_() const { return header()->capacity(); }
+    [[nodiscard]] auto capacity_() const -> size_type { return header()->capacity(); }
 
     // precondition: header() != NULL
-    iterator bucket_(std::size_t hash) {
+    auto bucket_(std::size_t hash) -> iterator {
         return iterator(&header()->storage_m[0] + hash % capacity_());
     }
 
     // preconditino: [f, l) is not empty
-    iterator find(iterator f, iterator l, const key_type& key) {
+    auto find(iterator f, iterator l, const key_type& key) -> iterator {
         do {
             if (key_eq()(key, key_function()(*f))) return f;
             ++f;
-        } while ((f != l) && (f.state() != std::size_t(state_home)));
+        } while ((f != l) && (f.state() != state_home));
 
         return l;
     }
@@ -614,8 +658,12 @@ private:
         stlab::unsafe::splice_node_range(end_free(), location, location);
     }
 
-    iterator begin_free() { return iterator(header() ? header()->free_tail().next() : 0); }
-    iterator end_free() { return iterator(header() ? header()->free_tail().address() : 0); }
+    auto begin_free() -> iterator {
+        return iterator(header() ? header()->free_tail().next() : nullptr);
+    }
+    auto end_free() -> iterator {
+        return iterator(header() ? header()->free_tail().address() : nullptr);
+    }
 };
 
 /**************************************************************************************************/
@@ -641,9 +689,9 @@ class closed_hash_map : public closed_hash_set<std::pair<Key, T>, get_element<0>
     using set_type = closed_hash_set<std::pair<Key, T>, get_element<0>, Hash, Pred, A>;
 
 public:
-    typedef T mapped_type;
+    using mapped_type = T;
 
-    closed_hash_map() {}
+    closed_hash_map() = default;
 
     template <typename I> // I models InputIterator
     closed_hash_map(I f, I l) : set_type(f, l) {}
@@ -652,16 +700,20 @@ public:
 
     closed_hash_map(const closed_hash_map& x) : set_type(x) {}
     closed_hash_map(closed_hash_map&& x) noexcept : set_type(std::move(x)) {}
-    closed_hash_map& operator=(closed_hash_map x) {
+    auto operator=(closed_hash_map x) -> closed_hash_map& {
         swap(x, *this);
         return *this;
     }
 
-    friend void swap(closed_hash_map& x, closed_hash_map& y) {
+    // Preserve the underlying set's exception contract.
+    // NOLINTNEXTLINE(bugprone-exception-escape)
+    friend void swap(closed_hash_map& x,
+                     closed_hash_map& y) noexcept(noexcept(swap(static_cast<set_type&>(x),
+                                                                static_cast<set_type&>(y)))) {
         swap(static_cast<set_type&>(x), static_cast<set_type&>(y));
     }
 
-    friend bool operator==(const closed_hash_map& x, const closed_hash_map& y) {
+    friend auto operator==(const closed_hash_map& x, const closed_hash_map& y) -> bool {
         return static_cast<const set_type&>(x) == static_cast<const set_type&>(y);
     }
 
@@ -671,7 +723,9 @@ public:
         overhead.
     */
 
-    friend bool operator!=(const closed_hash_map& x, const closed_hash_map& y) { return !(x == y); }
+    friend auto operator!=(const closed_hash_map& x, const closed_hash_map& y) -> bool {
+        return !(x == y);
+    }
 
 #ifndef ADOBE_CLOSED_HASH_MAP_INDEX
 #define ADOBE_CLOSED_HASH_MAP_INDEX 1
@@ -679,7 +733,7 @@ public:
 
 #if ADOBE_CLOSED_HASH_MAP_INDEX
 
-    mapped_type& operator[](const Key& x) {
+    auto operator[](const Key& x) -> mapped_type& {
         typename set_type::iterator i = this->find(x);
         if (i == this->end()) {
             return this->insert(std::make_pair(x, mapped_type())).first->second;

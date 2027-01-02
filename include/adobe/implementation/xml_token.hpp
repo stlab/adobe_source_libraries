@@ -20,6 +20,8 @@ namespace adobe {
 
 /**************************************************************************************************/
 
+// Preserve the lexer token representation.
+// NOLINTNEXTLINE(performance-enum-size)
 enum xml_lex_token_set_t {
     xml_token_open_tag_k = 0,
     xml_token_open_slash_tag_k,
@@ -37,12 +39,12 @@ enum xml_lex_token_set_t {
 
 /**************************************************************************************************/
 
-const char* token_to_string(xml_lex_token_set_t token);
+auto token_to_string(xml_lex_token_set_t token) -> const char*;
 
 /**************************************************************************************************/
 
 template <>
-inline xml_lex_token_set_t eof_token<xml_lex_token_set_t>() {
+inline auto eof_token<xml_lex_token_set_t>() -> xml_lex_token_set_t {
     return xml_token_eof_k;
 }
 

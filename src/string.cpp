@@ -12,6 +12,7 @@
 
 #include <array>
 #include <charconv>
+#include <string>
 #include <system_error>
 
 /**************************************************************************************************/
@@ -20,7 +21,7 @@ namespace adobe {
 
 /**************************************************************************************************/
 
-std::string to_string(double x) {
+auto to_string(double x) -> std::string {
     if (std::isnan(x)) return "NaN";
     if (x == std::numeric_limits<double>::infinity()) return "Infinity";
     if (x == -std::numeric_limits<double>::infinity()) return "-Infinity";

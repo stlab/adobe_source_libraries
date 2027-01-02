@@ -14,14 +14,13 @@
 namespace {
 
 struct base {
-    virtual ~base() {}
+    virtual ~base() = default;
 };
 struct derived : base {};
 struct not_derived {};
 struct other_derived : base {};
 
 } // namespace
-
 
 TEST_CASE("conversion_test") {
     using adobe::runtime_cast;

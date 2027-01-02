@@ -57,27 +57,31 @@ constexpr bool sizeok_k = sizesz_k == 8 || sizesz_k == 4;
 constexpr std::size_t name_fnv_prime_k =
     sizesz_k == 8 ? static_cast<std::size_t>(0x100000001b3) : static_cast<std::size_t>(0x1000193);
 
-constexpr std::size_t name_fnv_basis_k = sizesz_k == 8
-                                             ? static_cast<std::size_t>(0xcbf29ce484222325ULL)
-                                             : static_cast<std::size_t>(0x811c9dc5);
+constexpr std::size_t name_fnv_basis_k = sizesz_k == 8 ?
+                                             static_cast<std::size_t>(0xcbf29ce484222325ULL) :
+                                             static_cast<std::size_t>(0x811c9dc5);
 
-constexpr std::size_t name_hash(const char* str, std::size_t len, std::size_t n,
-                                std::size_t state) {
+constexpr auto name_hash(const char* str,
+                         std::size_t len,
+                         std::size_t n,
+                         std::size_t state) noexcept -> std::size_t {
     static_assert(sizeok_k, "Unknown sizeof std::size_t (must be 4 or 8).");
 
     return n < len ? name_hash(str, len, n + 1,
-                               (state ^ static_cast<std::size_t>(str[n])) * name_fnv_prime_k)
-                   : state;
+                               (state ^ static_cast<std::size_t>(str[n])) * name_fnv_prime_k) :
+                     state;
 }
 
-constexpr std::size_t name_hash(const char* str, std::size_t len) {
+constexpr auto name_hash(const char* str, std::size_t len) noexcept -> std::size_t {
     static_assert(sizeok_k, "Unknown sizeof std::size_t (must be 4 or 8).");
 
     return name_hash(str, len, 0, name_fnv_basis_k);
 }
 
 template <std::size_t N>
-constexpr std::size_t name_hash(const char (&str)[N]) {
+// Deduce the extent of string literals.
+// NOLINTNEXTLINE(modernize-avoid-c-arrays)
+constexpr auto name_hash(const char (&str)[N]) noexcept -> std::size_t {
     static_assert(sizeok_k, "Unknown sizeof std::size_t (must be 4 or 8).");
 
     return name_hash(str, N - 1);
@@ -97,7 +101,7 @@ namespace literals {
 
 /**************************************************************************************************/
 
-inline constexpr static_name_t operator""_name(const char* str, std::size_t n);
+inline constexpr auto operator""_name(const char* str, std::size_t n) noexcept -> static_name_t;
 
 /**************************************************************************************************/
 
@@ -141,28 +145,32 @@ struct static_name_t {
     */
     explicit operator bool() const;
 
-    friend bool operator==(const static_name_t& x, const static_name_t& y) {
+    friend auto operator==(const static_name_t& x, const static_name_t& y) -> bool {
         return x.hash_m == y.hash_m;
     }
 
-    friend bool operator!=(const static_name_t& x, const static_name_t& y) { return !(x == y); }
+    friend auto operator!=(const static_name_t& x, const static_name_t& y) -> bool {
+        return !(x == y);
+    }
 
-    friend bool operator<(const static_name_t& x, const static_name_t& y);
+    friend auto operator<(const static_name_t& x, const static_name_t& y) -> bool;
 
     /// @brief Return the hash value of the name_t
     /// @return hash value of the name_t
-    std::size_t hash() const { return hash_m; }
+    [[nodiscard]] auto hash() const -> std::size_t { return hash_m; }
 
-private:
     static_name_t() = delete;
 
-    constexpr static_name_t(const char* str, std::size_t hash) : string_m(str), hash_m(hash) {}
+private:
+    constexpr static_name_t(const char* str, std::size_t hash) noexcept :
+        string_m(str), hash_m(hash) {}
 
     friend struct name_t;
 
-    friend constexpr static_name_t literals::operator""_name(const char* str, std::size_t n);
+    friend constexpr auto literals::operator""_name(const char* str, std::size_t n) noexcept
+        -> static_name_t;
 
-    friend std::ostream& operator<<(std::ostream& s, const static_name_t& name);
+    friend auto operator<<(std::ostream& s, const static_name_t& name) -> std::ostream&;
 
     const char* string_m;
     std::size_t hash_m;
@@ -200,7 +208,7 @@ namespace literals {
         static_name_t foo("foo"_name); // OK
         name_t        bar("bar"_name); // OK
 */
-inline constexpr static_name_t operator""_name(const char* str, std::size_t n) {
+inline constexpr auto operator""_name(const char* str, std::size_t n) noexcept -> static_name_t {
     return static_name_t{str, detail::name_hash(str, n)};
 }
 
@@ -226,10 +234,10 @@ struct name_t : boost::totally_ordered<name_t, name_t> {
     /**
         Implicit conversion constructor from a static_name_t.
     */
-    name_t(const static_name_t& static_name)
-        : ptr_m(map_string(static_name.string_m, static_name.hash_m, true)) {}
+    name_t(const static_name_t& static_name) :
+        ptr_m(map_string(static_name.string_m, static_name.hash_m, true)) {}
 
-    friend std::ostream& operator<<(std::ostream& s, const name_t& name);
+    friend auto operator<<(std::ostream& s, const name_t& name) -> std::ostream&;
 
     /**
         \return
@@ -244,7 +252,7 @@ struct name_t : boost::totally_ordered<name_t, name_t> {
         \complexity
             O(1)
     */
-    friend bool operator==(const name_t& x, const name_t& y) { return x.ptr_m == y.ptr_m; }
+    friend auto operator==(const name_t& x, const name_t& y) -> bool { return x.ptr_m == y.ptr_m; }
 
     /**
         Lexicographical comparison of two names. For a faster comparison
@@ -253,14 +261,14 @@ struct name_t : boost::totally_ordered<name_t, name_t> {
         \complexity
             O(N)
     */
-    friend bool operator<(const name_t& x, const name_t& y) {
+    friend auto operator<(const name_t& x, const name_t& y) -> bool {
         return std::strcmp(x.ptr_m, y.ptr_m) < 0;
     }
 
-    const char* c_str() const { return ptr_m; }
+    [[nodiscard]] auto c_str() const -> const char* { return ptr_m; }
 
-    const char* begin() const { return ptr_m; }
-    const char* end() const { return begin() + std::strlen(begin()); }
+    [[nodiscard]] auto begin() const -> const char* { return ptr_m; }
+    [[nodiscard]] auto end() const -> const char* { return begin() + std::strlen(begin()); }
 
     /**
         for use with sorting, e.g.:
@@ -277,7 +285,9 @@ struct name_t : boost::totally_ordered<name_t, name_t> {
             O(1)
     */
     struct fast_compare {
-        bool operator()(const name_t& x, const name_t& y) const { return x.ptr_m < y.ptr_m; }
+        auto operator()(const name_t& x, const name_t& y) const -> bool {
+            return x.ptr_m < y.ptr_m;
+        }
     };
 
 private:
@@ -290,10 +300,12 @@ private:
         \complexity
             O(N)
     */
-    static inline std::size_t hash(const name_t& x) { return std::hash<const char*>{}(x.ptr_m); }
+    static inline auto hash(const name_t& x) -> std::size_t {
+        return std::hash<const char*>{}(x.ptr_m);
+    }
 
-    static const char* map_string(const char* str);
-    static const char* map_string(const char* str, std::size_t hash, bool is_static);
+    static auto map_string(const char* str) -> const char*;
+    static auto map_string(const char* str, std::size_t hash, bool is_static) -> const char*;
 
     const char* ptr_m;
 };
@@ -309,7 +321,7 @@ private:
 */
 template <>
 struct promote<static_name_t> {
-    typedef name_t type;
+    using type = name_t;
 };
 
 /**************************************************************************************************/
@@ -332,7 +344,7 @@ namespace std {
 template <>
 struct hash<adobe::name_t> {
 public:
-    inline std::size_t operator()(adobe::name_t const& name) const {
+    inline auto operator()(adobe::name_t const& name) const -> std::size_t {
         return adobe::name_t::hash(name);
     }
 };
@@ -349,7 +361,7 @@ public:
 template <>
 struct hash<adobe::static_name_t> {
 public:
-    inline std::size_t operator()(adobe::static_name_t const& name) const {
+    inline auto operator()(adobe::static_name_t const& name) const -> std::size_t {
         return std::hash<adobe::name_t>()(name);
     }
 };

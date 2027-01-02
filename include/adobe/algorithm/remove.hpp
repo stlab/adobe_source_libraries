@@ -41,7 +41,8 @@ namespace adobe {
 */
 template <class InputRange, class T>
 [[deprecated("Use std::ranges::remove; adapt its result to the old return type if needed.")]]
-inline typename boost::range_iterator<InputRange>::type remove(InputRange& range, const T& value) {
+inline auto remove(InputRange& range, const T& value) ->
+    typename boost::range_iterator<InputRange>::type {
     return adobe::implementation::algorithm_ranges::remove(boost::begin(range), boost::end(range),
                                                            value);
 }
@@ -53,7 +54,7 @@ inline typename boost::range_iterator<InputRange>::type remove(InputRange& range
 */
 template <class InputIterator, class Predicate>
 [[deprecated("Use std::ranges::remove_if; adapt its result to the old return type if needed.")]]
-inline InputIterator remove_if(InputIterator first, InputIterator last, Predicate pred) {
+inline auto remove_if(InputIterator first, InputIterator last, Predicate pred) -> InputIterator {
     return adobe::implementation::algorithm_ranges::remove_if(
         first, last, std::bind(pred, std::placeholders::_1));
 }
@@ -65,8 +66,8 @@ inline InputIterator remove_if(InputIterator first, InputIterator last, Predicat
 */
 template <class InputRange, class Predicate>
 [[deprecated("Use std::ranges::remove_if; adapt its result to the old return type if needed.")]]
-inline
-    typename boost::range_iterator<InputRange>::type remove_if(InputRange& range, Predicate pred) {
+inline auto remove_if(InputRange& range, Predicate pred) ->
+    typename boost::range_iterator<InputRange>::type {
     return adobe::implementation::algorithm_ranges::remove_if(boost::begin(range),
                                                               boost::end(range), pred);
 }
@@ -78,7 +79,8 @@ inline
 */
 template <class InputRange, class OutputIterator, class T>
 [[deprecated("Use std::ranges::remove_copy; adapt its result to the old return type if needed.")]]
-inline OutputIterator remove_copy(InputRange& range, OutputIterator result, const T& value) {
+inline auto remove_copy(InputRange& range, OutputIterator result, const T& value)
+    -> OutputIterator {
     return adobe::implementation::algorithm_ranges::remove_copy(boost::begin(range),
                                                                 boost::end(range), result, value);
 }
@@ -90,7 +92,8 @@ inline OutputIterator remove_copy(InputRange& range, OutputIterator result, cons
 */
 template <class InputRange, class OutputIterator, class T>
 [[deprecated("Use std::ranges::remove_copy; adapt its result to the old return type if needed.")]]
-inline OutputIterator remove_copy(const InputRange& range, OutputIterator result, const T& value) {
+inline auto remove_copy(const InputRange& range, OutputIterator result, const T& value)
+    -> OutputIterator {
     return adobe::implementation::algorithm_ranges::remove_copy(boost::begin(range),
                                                                 boost::end(range), result, value);
 }
@@ -103,12 +106,12 @@ inline OutputIterator remove_copy(const InputRange& range, OutputIterator result
 template <class InputIterator, class OutputIterator, class Predicate>
 [[deprecated(
     "Use std::ranges::remove_copy_if; adapt its result to the old return type if needed.")]]
-inline OutputIterator remove_copy_if(InputIterator first,
-                                     InputIterator last,
-                                     OutputIterator result,
-                                     Predicate pred) {
-    return adobe::implementation::algorithm_ranges::remove_copy_if(
-        first, last, result, std::bind(pred, std::placeholders::_1));
+inline auto remove_copy_if(const InputIterator& first,
+                           const InputIterator& last,
+                           OutputIterator result,
+                           Predicate pred) -> OutputIterator {
+    return adobe::implementation::algorithm_ranges::remove_copy_if(first, last, std::move(result),
+                                                                   std::move(pred));
 }
 
 /*!
@@ -119,7 +122,8 @@ inline OutputIterator remove_copy_if(InputIterator first,
 template <class InputRange, class OutputIterator, class Predicate>
 [[deprecated(
     "Use std::ranges::remove_copy_if; adapt its result to the old return type if needed.")]]
-inline OutputIterator remove_copy_if(InputRange& range, OutputIterator result, Predicate pred) {
+inline auto remove_copy_if(InputRange& range, OutputIterator result, Predicate pred)
+    -> OutputIterator {
     return adobe::implementation::algorithm_ranges::remove_copy_if(boost::begin(range),
                                                                    boost::end(range), result, pred);
 }
@@ -132,9 +136,8 @@ inline OutputIterator remove_copy_if(InputRange& range, OutputIterator result, P
 template <class InputRange, class OutputIterator, class Predicate>
 [[deprecated(
     "Use std::ranges::remove_copy_if; adapt its result to the old return type if needed.")]]
-inline OutputIterator remove_copy_if(const InputRange& range,
-                                     OutputIterator result,
-                                     Predicate pred) {
+inline auto remove_copy_if(const InputRange& range, OutputIterator result, Predicate pred)
+    -> OutputIterator {
     return adobe::implementation::algorithm_ranges::remove_copy_if(boost::begin(range),
                                                                    boost::end(range), result, pred);
 }

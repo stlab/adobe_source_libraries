@@ -8,11 +8,15 @@
 
 #include <algorithm>
 #include <iomanip>
+#include <ios>
+#include <iosfwd>
 #include <ostream>
 #include <sstream>
 
 #include <adobe/istream.hpp>
 #include <adobe/name.hpp>
+#include <string>
+#include <utility>
 
 using namespace std;
 using namespace adobe;
@@ -26,7 +30,7 @@ auto format_snippet(ostream& out, const line_position_t& position) -> ostream& {
     if (line_string.empty()) return out;
 
     // Replace any tabs with spaces
-    std::replace(line_string.begin(), line_string.end(), '\t', ' ');
+    std::ranges::replace(line_string, '\t', ' ');
 
     // Count any leading spaces
     std::string::size_type leading_spaces(line_string.find_first_not_of(' '));
@@ -35,18 +39,18 @@ auto format_snippet(ostream& out, const line_position_t& position) -> ostream& {
     if (leading_spaces != std::string::npos) line_string.erase(0, leading_spaces);
 
     // Trim trailing nulls (sean-parent: why?)
-    std::string::size_type trailing_nulls(line_string.find_last_not_of((char)0));
+    std::string::size_type trailing_nulls(line_string.find_last_not_of(static_cast<char>(0)));
 
     if (trailing_nulls != std::string::npos) line_string.erase(trailing_nulls + 1);
 
     // Determine the caret position
     auto width = (position.position_m == streampos(-1)) ?
-                     streampos(std::streamoff(line_string.size())) :
+                     streampos(static_cast<std::streamoff>(line_string.size())) :
                      streampos(position.position_m - position.line_start_m);
 
-    width -= std::streamoff(leading_spaces);
+    width -= static_cast<std::streamoff>(leading_spaces);
 
-    size_t width_int(static_cast<size_t>(std::streamoff(width))); // convert to size_t
+    auto width_int = static_cast<int>(static_cast<std::streamoff>(width));
 
     out << line_string << '\n';
     out << std::setw(width_int) << '^' << '\n';
@@ -61,7 +65,7 @@ namespace adobe {
 
 /**************************************************************************************************/
 
-std::ostream& operator<<(std::ostream& result, const line_position_t& position) {
+auto operator<<(std::ostream& result, const line_position_t& position) -> std::ostream& {
     if (position.stream_name() && *position.stream_name()) {
         result << position.stream_name();
     } else {
@@ -78,11 +82,11 @@ std::ostream& operator<<(std::ostream& result, const line_position_t& position) 
 
 line_position_t::line_position_t(adobe::name_t file_path,
                                  getline_proc_t getline_proc,
-                                 int line_number,
+                                 int line_number, // NOLINT(bugprone-easily-swappable-parameters)
                                  std::streampos line_start,
                                  std::streampos position) :
     line_number_m(line_number), line_start_m(line_start), position_m(position),
-    file_name_m(file_path), getline_proc_m(getline_proc) {}
+    file_name_m(file_path), getline_proc_m(std::move(getline_proc)) {}
 
 line_position_t::line_position_t(const char* stream_name, int line_number) :
     line_number_m(line_number), line_start_m(0), position_m(-1),
@@ -94,7 +98,7 @@ line_position_t::line_position_t() : line_number_m(1), line_start_m(0), position
 
 /**************************************************************************************************/
 
-std::string format_stream_error(const stream_error_t& error) {
+auto format_stream_error(const stream_error_t& error) -> std::string {
     std::ostringstream out;
 
     if (!error.line_position_set().empty()) {
@@ -116,7 +120,7 @@ std::string format_stream_error(const stream_error_t& error) {
 
 /**************************************************************************************************/
 
-std::ostream& operator<<(std::ostream& out, const stream_error_t& error) {
+auto operator<<(std::ostream& out, const stream_error_t& error) -> std::ostream& {
     out << format_stream_error(error);
     return out;
 }

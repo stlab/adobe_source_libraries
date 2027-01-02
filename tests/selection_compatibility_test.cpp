@@ -5,7 +5,9 @@
 */
 
 #include <adobe/algorithm/selection_algorithms.hpp>
+#include <adobe/functional/operator.hpp>
 #include <adobe/selection.hpp>
+#include <stlab/algorithm/selection_algorithms.hpp>
 
 #include <doctest/doctest.h>
 
@@ -40,21 +42,21 @@ struct counted_boundary_iterator {
     std::size_t* increments{};
 
     /// Borrows the current boundary.
-    reference operator*() const { return *position; }
+    auto operator*() const -> reference { return *position; }
     /// Advances one boundary and records that increment.
-    counted_boundary_iterator& operator++() {
+    auto operator++() -> counted_boundary_iterator& {
         ++position;
         ++*increments;
         return *this;
     }
     /// Advances one boundary and returns the previous iterator.
-    counted_boundary_iterator operator++(int) {
+    auto operator++(int) -> counted_boundary_iterator {
         auto copy = *this;
         ++*this;
         return copy;
     }
-    friend bool operator==(const counted_boundary_iterator&,
-                           const counted_boundary_iterator&) = default;
+    friend auto operator==(const counted_boundary_iterator&, const counted_boundary_iterator&)
+        -> bool = default;
 };
 
 /// Borrows a boundary sequence as an unsized forward range.
@@ -67,16 +69,16 @@ struct counted_boundaries {
     const_iterator last;
 
     /// Returns the first boundary iterator.
-    const_iterator begin() const { return first; }
+    [[nodiscard]] auto begin() const -> const_iterator { return first; }
     /// Returns the end iterator.
-    const_iterator end() const { return last; }
+    [[nodiscard]] auto end() const -> const_iterator { return last; }
 };
 
 /// An initially unselected fixture with two boundary offsets.
 template <class Offset>
 struct boundary_selection : std::array<Offset, 2> {
     /// Returns the state before the first boundary.
-    bool start_selected() const { return false; }
+    [[nodiscard]] auto start_selected() const -> bool { return false; }
 };
 
 } // namespace
@@ -123,10 +125,12 @@ TEST_CASE("selection compatibility retains dispatch tags and member adapters") {
 TEST_CASE("selection compatibility searches only the needed forward boundary prefix") {
     const std::array<std::size_t, 8> values{1, 3, 4, 7, 9, 11, 13, 15};
     std::size_t increments = 0;
-    const counted_boundaries boundaries{{values.data(), &increments},
-                                        {values.data() + values.size(), &increments}};
-    const auto expected =
-        std::pair{counted_boundary_iterator{values.data() + 1, &increments}, std::size_t{1}};
+    const counted_boundaries boundaries{
+        .first = {.position = values.data(), .increments = &increments},
+        .last = {.position = values.data() + values.size(), .increments = &increments}};
+    const auto expected = std::pair{
+        counted_boundary_iterator{.position = values.data() + 1, .increments = &increments},
+        std::size_t{1}};
 
     CHECK(adobe::selection_find_boundary(boundaries, 3) == expected);
     CHECK(increments == 1);
@@ -160,7 +164,7 @@ TEST_CASE("selection compatibility retains every iterator Boolean operation") {
     CHECK_FALSE(
         adobe::selection_includes(a.begin(), a.end(), b.begin(), b.end(), std::less<int>{}));
     std::array<int, 0> empty{};
-    auto difference = [](bool left, bool right) { return left && !right; };
+    auto difference = [](bool left, bool right) -> bool { return left && !right; };
     end = adobe::selection_operation(empty.begin(), empty.end(), b.begin(), b.end(), result.begin(),
                                      true, false, difference, std::less<int>{});
     CHECK(std::vector<int>(result.begin(), end) == std::vector<int>{2, 4});
@@ -176,7 +180,7 @@ TEST_CASE("selection remainder supports in-place output without a boundary compa
     std::array<key, 2> boundaries{{{2}, {4}}};
     auto end = adobe::selection_operation_remainder(
         boundaries.begin(), boundaries.end(), boundaries.begin(), false, false,
-        [](bool left, bool right) { return left != right; });
+        [](bool left, bool right) -> bool { return left != right; });
     CHECK(end == boundaries.end());
     CHECK(boundaries[0].value == 2);
     CHECK(boundaries[1].value == 4);
@@ -239,17 +243,17 @@ TEST_CASE_TEMPLATE("selection compatibility constrains partition and gather offs
                    float,
                    double,
                    std::string) {
-    constexpr bool iterator_partition = requires(Offset * boundaries, int* values) {
+    constexpr bool iterator_partition = requires(Offset* boundaries, int* values) {
         adobe::selection_stable_partition(boundaries, boundaries, values, values, values);
     };
     constexpr bool range_partition =
         requires(const boundary_selection<Offset>& selected, std::array<int, 4>& values) {
-        adobe::selection_stable_partition(selected, values);
-    };
+            adobe::selection_stable_partition(selected, values);
+        };
     constexpr bool range_gather =
         requires(const boundary_selection<Offset>& selected, std::array<int, 4>& values) {
-        adobe::selection_stable_partition_about(selected, values, 2);
-    };
+            adobe::selection_stable_partition_about(selected, values, 2);
+        };
     CHECK(iterator_partition == stlab::selection_index<Offset>);
     CHECK(range_partition == stlab::selection_index<Offset>);
     CHECK(range_gather == stlab::selection_index<Offset>);
@@ -312,10 +316,10 @@ TEST_CASE("selection compatibility retains Boolean flags and constant operations
     std::array<double, 5> output{};
     auto end = adobe::selection_operation(
         left.begin(), left.end(), right.begin(), right.end(), output.begin(), true, false,
-        [](bool, bool) { return true; }, std::less<>{});
+        [](bool, bool) -> bool { return true; }, std::less<>{});
     CHECK(end == output.begin());
     end = adobe::selection_operation_remainder(left.begin(), left.end(), output.begin(), true,
-                                               false, [](bool, bool) { return false; });
+                                               false, [](bool, bool) -> bool { return false; });
     CHECK(end == output.begin());
     end = adobe::selection_union(left.begin(), left.end(), right.begin(), right.end(),
                                  output.begin(), std::less<>{}, true, false);

@@ -81,7 +81,7 @@ Returns \c last if no such iterator exists.
 */
 template <class InputIterator, class Predicate>
 [[deprecated("Use std::ranges::find_if_not; adapt its result to the old return type if needed.")]]
-inline InputIterator find_if_not(InputIterator first, InputIterator last, Predicate pred) {
+inline auto find_if_not(InputIterator first, InputIterator last, Predicate pred) -> InputIterator {
     return adobe::implementation::algorithm_ranges::find_if_not(
         first, last, std::bind(pred, std::placeholders::_1));
 }
@@ -93,8 +93,8 @@ inline InputIterator find_if_not(InputIterator first, InputIterator last, Predic
 */
 template <class InputRange, class Predicate>
 [[deprecated("Use std::ranges::find_if_not; adapt its result to the old return type if needed.")]]
-inline typename boost::range_iterator<InputRange>::type find_if_not(InputRange& range,
-                                                                    Predicate pred) {
+inline auto find_if_not(InputRange& range, Predicate pred) ->
+    typename boost::range_iterator<InputRange>::type {
     return adobe::implementation::algorithm_ranges::find_if_not(boost::begin(range),
                                                                 boost::end(range), pred);
 }
@@ -106,8 +106,8 @@ inline typename boost::range_iterator<InputRange>::type find_if_not(InputRange& 
 */
 template <class InputRange, class Predicate>
 [[deprecated("Use std::ranges::find_if_not; adapt its result to the old return type if needed.")]]
-inline typename boost::range_const_iterator<InputRange>::type find_if_not(const InputRange& range,
-                                                                          Predicate pred) {
+inline auto find_if_not(const InputRange& range, Predicate pred) ->
+    typename boost::range_const_iterator<InputRange>::type {
     return adobe::implementation::algorithm_ranges::find_if_not(boost::begin(range),
                                                                 boost::end(range), pred);
 }
@@ -119,7 +119,7 @@ inline typename boost::range_const_iterator<InputRange>::type find_if_not(const 
 */
 template <class InputIterator, class T>
 [[deprecated("Use stlab::find_not from stlab-algorithm.")]]
-inline InputIterator find_not(InputIterator first, InputIterator last, const T& value) {
+inline auto find_not(InputIterator first, InputIterator last, const T& value) -> InputIterator {
     return stlab::find_not(first, last, value);
 }
 
@@ -130,8 +130,8 @@ inline InputIterator find_not(InputIterator first, InputIterator last, const T& 
 */
 template <class InputRange, class T>
 [[deprecated("Use stlab::find_not from stlab-algorithm.")]]
-inline
-    typename boost::range_iterator<InputRange>::type find_not(InputRange& range, const T& value) {
+inline auto find_not(InputRange& range, const T& value) ->
+    typename boost::range_iterator<InputRange>::type {
     return stlab::find_not(boost::begin(range), boost::end(range), value);
 }
 
@@ -142,8 +142,8 @@ inline
 */
 template <class InputRange, class T>
 [[deprecated("Use stlab::find_not from stlab-algorithm.")]]
-inline typename boost::range_const_iterator<InputRange>::type find_not(const InputRange& range,
-                                                                       const T& value) {
+inline auto find_not(const InputRange& range, const T& value) ->
+    typename boost::range_const_iterator<InputRange>::type {
     return stlab::find_not(boost::begin(range), boost::end(range), value);
 }
 
@@ -153,7 +153,8 @@ inline typename boost::range_const_iterator<InputRange>::type find_not(const Inp
 */
 template <class InputRange, class T>
 [[deprecated("Use std::ranges::find; adapt its result to the old return type if needed.")]]
-inline typename boost::range_iterator<InputRange>::type find(InputRange& range, const T& value) {
+inline auto find(InputRange& range, const T& value) ->
+    typename boost::range_iterator<InputRange>::type {
     return adobe::implementation::algorithm_ranges::find(boost::begin(range), boost::end(range),
                                                          value);
 }
@@ -165,8 +166,8 @@ inline typename boost::range_iterator<InputRange>::type find(InputRange& range, 
 */
 template <class InputRange, class T>
 [[deprecated("Use std::ranges::find; adapt its result to the old return type if needed.")]]
-inline typename boost::range_const_iterator<InputRange>::type find(const InputRange& range,
-                                                                   const T& value) {
+inline auto find(const InputRange& range, const T& value) ->
+    typename boost::range_const_iterator<InputRange>::type {
     return adobe::implementation::algorithm_ranges::find(boost::begin(range), boost::end(range),
                                                          value);
 }
@@ -178,7 +179,7 @@ inline typename boost::range_const_iterator<InputRange>::type find(const InputRa
 */
 template <class InputIterator, class Predicate>
 [[deprecated("Use std::ranges::find_if; adapt its result to the old return type if needed.")]]
-inline InputIterator find_if(InputIterator first, InputIterator last, Predicate pred) {
+inline auto find_if(InputIterator first, InputIterator last, Predicate pred) -> InputIterator {
     return adobe::implementation::algorithm_ranges::find_if(first, last,
                                                             std::bind(pred, std::placeholders::_1));
 }
@@ -190,7 +191,8 @@ inline InputIterator find_if(InputIterator first, InputIterator last, Predicate 
 */
 template <class InputRange, class Predicate>
 [[deprecated("Use std::ranges::find_if; adapt its result to the old return type if needed.")]]
-inline typename boost::range_iterator<InputRange>::type find_if(InputRange& range, Predicate pred) {
+inline auto find_if(InputRange& range, Predicate pred) ->
+    typename boost::range_iterator<InputRange>::type {
     return adobe::implementation::algorithm_ranges::find_if(boost::begin(range), boost::end(range),
                                                             pred);
 }
@@ -202,8 +204,8 @@ inline typename boost::range_iterator<InputRange>::type find_if(InputRange& rang
 */
 template <class InputRange, class Predicate>
 [[deprecated("Use std::ranges::find_if; adapt its result to the old return type if needed.")]]
-inline typename boost::range_const_iterator<InputRange>::type find_if(const InputRange& range,
-                                                                      Predicate pred) {
+inline auto find_if(const InputRange& range, Predicate pred) ->
+    typename boost::range_const_iterator<InputRange>::type {
     return adobe::implementation::algorithm_ranges::find_if(boost::begin(range), boost::end(range),
                                                             pred);
 }
@@ -216,8 +218,8 @@ template <typename I, // I models ForwardIterator
           typename T>
 [[deprecated("Use stlab::find_range from stlab-algorithm.")]]
 // T is value_type(I)
-std::pair<I, I> find_range(I f, I l, const T& x) {
-    return stlab::find_range(f, l, x);
+auto find_range(I f, I l, const T& x) -> std::pair<I, I> {
+    return stlab::find_range(std::move(f), std::move(l), x);
 }
 
 /*!
@@ -228,8 +230,8 @@ template <typename I, // I models ForwardIterator
           typename P>
 [[deprecated("Use stlab::find_range_if from stlab-algorithm.")]]
 // P models UnaryPredicate(value_type(I))
-std::pair<I, I> find_range_if(I f, I l, P p) {
-    return stlab::find_range_if(f, l, p);
+auto find_range_if(I f, I l, P p) -> std::pair<I, I> {
+    return stlab::find_range_if(std::move(f), std::move(l), p);
 }
 
 /*!
@@ -239,8 +241,8 @@ std::pair<I, I> find_range_if(I f, I l, P p) {
 */
 template <class ForwardRange1, class ForwardRange2>
 [[deprecated("Use std::ranges::find_end; adapt its result to the old return type if needed.")]]
-inline typename boost::range_iterator<ForwardRange1>::type find_end(ForwardRange1& range1,
-                                                                    const ForwardRange2& range2) {
+inline auto find_end(ForwardRange1& range1, const ForwardRange2& range2) ->
+    typename boost::range_iterator<ForwardRange1>::type {
     return adobe::implementation::algorithm_ranges::find_end(
         boost::begin(range1), boost::end(range1), boost::begin(range2), boost::end(range2));
 }
@@ -252,8 +254,8 @@ inline typename boost::range_iterator<ForwardRange1>::type find_end(ForwardRange
 */
 template <class ForwardRange1, class ForwardRange2>
 [[deprecated("Use std::ranges::find_end; adapt its result to the old return type if needed.")]]
-inline typename boost::range_const_iterator<ForwardRange1>::type find_end(
-    const ForwardRange1& range1, const ForwardRange2& range2) {
+inline auto find_end(const ForwardRange1& range1, const ForwardRange2& range2) ->
+    typename boost::range_const_iterator<ForwardRange1>::type {
     return adobe::implementation::algorithm_ranges::find_end(
         boost::begin(range1), boost::end(range1), boost::begin(range2), boost::end(range2));
 }
@@ -265,11 +267,11 @@ inline typename boost::range_const_iterator<ForwardRange1>::type find_end(
 */
 template <class ForwardIterator1, class ForwardIterator2, class BinaryPredicate>
 [[deprecated("Use std::ranges::find_end; adapt its result to the old return type if needed.")]]
-inline ForwardIterator1 find_end(ForwardIterator1 first1,
-                                 ForwardIterator1 last1,
-                                 ForwardIterator2 first2,
-                                 ForwardIterator2 last2,
-                                 BinaryPredicate comp) {
+inline auto find_end(ForwardIterator1 first1,
+                     ForwardIterator1 last1,
+                     ForwardIterator2 first2,
+                     ForwardIterator2 last2,
+                     BinaryPredicate comp) -> ForwardIterator1 {
     return adobe::implementation::algorithm_ranges::find_end(
         first1, last1, first2, last2,
         std::bind(comp, std::placeholders::_1, std::placeholders::_2));
@@ -282,9 +284,8 @@ inline ForwardIterator1 find_end(ForwardIterator1 first1,
 */
 template <class ForwardRange1, class ForwardRange2, class BinaryPredicate>
 [[deprecated("Use std::ranges::find_end; adapt its result to the old return type if needed.")]]
-inline typename boost::range_iterator<ForwardRange1>::type find_end(ForwardRange1& range1,
-                                                                    const ForwardRange2& range2,
-                                                                    BinaryPredicate comp) {
+inline auto find_end(ForwardRange1& range1, const ForwardRange2& range2, BinaryPredicate comp) ->
+    typename boost::range_iterator<ForwardRange1>::type {
     return adobe::implementation::algorithm_ranges::find_end(
         boost::begin(range1), boost::end(range1), boost::begin(range2), boost::end(range2), comp);
 }
@@ -296,10 +297,8 @@ inline typename boost::range_iterator<ForwardRange1>::type find_end(ForwardRange
 */
 template <class ForwardRange1, class ForwardRange2, class BinaryPredicate>
 [[deprecated("Use std::ranges::find_end; adapt its result to the old return type if needed.")]]
-inline
-    typename boost::range_const_iterator<ForwardRange1>::type find_end(const ForwardRange1& range1,
-                                                                       const ForwardRange2& range2,
-                                                                       BinaryPredicate comp) {
+inline auto find_end(const ForwardRange1& range1, const ForwardRange2& range2, BinaryPredicate comp)
+    -> typename boost::range_const_iterator<ForwardRange1>::type {
     return adobe::implementation::algorithm_ranges::find_end(
         boost::begin(range1), boost::end(range1), boost::begin(range2), boost::end(range2), comp);
 }
@@ -311,7 +310,8 @@ inline
 */
 template <class ForwardRange>
 [[deprecated("Use std::ranges::adjacent_find; adapt its result to the old return type if needed.")]]
-inline typename boost::range_iterator<ForwardRange>::type adjacent_find(ForwardRange& range) {
+inline auto adjacent_find(ForwardRange& range) ->
+    typename boost::range_iterator<ForwardRange>::type {
     return adobe::implementation::algorithm_ranges::adjacent_find(boost::begin(range),
                                                                   boost::end(range));
 }
@@ -323,8 +323,8 @@ inline typename boost::range_iterator<ForwardRange>::type adjacent_find(ForwardR
 */
 template <class ForwardRange>
 [[deprecated("Use std::ranges::adjacent_find; adapt its result to the old return type if needed.")]]
-inline typename boost::range_const_iterator<ForwardRange>::type adjacent_find(
-    const ForwardRange& range) {
+inline auto adjacent_find(const ForwardRange& range) ->
+    typename boost::range_const_iterator<ForwardRange>::type {
     return adobe::implementation::algorithm_ranges::adjacent_find(boost::begin(range),
                                                                   boost::end(range));
 }
@@ -336,9 +336,8 @@ inline typename boost::range_const_iterator<ForwardRange>::type adjacent_find(
 */
 template <class ForwardIterator, class BinaryPredicate>
 [[deprecated("Use std::ranges::adjacent_find; adapt its result to the old return type if needed.")]]
-inline ForwardIterator adjacent_find(ForwardIterator first,
-                                     ForwardIterator last,
-                                     BinaryPredicate pred) {
+inline auto adjacent_find(ForwardIterator first, ForwardIterator last, BinaryPredicate pred)
+    -> ForwardIterator {
     return adobe::implementation::algorithm_ranges::adjacent_find(
         first, last, std::bind(pred, std::placeholders::_1, std::placeholders::_2));
 }
@@ -350,8 +349,8 @@ inline ForwardIterator adjacent_find(ForwardIterator first,
 */
 template <class ForwardRange, class BinaryPredicate>
 [[deprecated("Use std::ranges::adjacent_find; adapt its result to the old return type if needed.")]]
-inline typename boost::range_iterator<ForwardRange>::type adjacent_find(ForwardRange& range,
-                                                                        BinaryPredicate pred) {
+inline auto adjacent_find(ForwardRange& range, BinaryPredicate pred) ->
+    typename boost::range_iterator<ForwardRange>::type {
     return adobe::implementation::algorithm_ranges::adjacent_find(boost::begin(range),
                                                                   boost::end(range), pred);
 }
@@ -363,8 +362,8 @@ inline typename boost::range_iterator<ForwardRange>::type adjacent_find(ForwardR
 */
 template <class ForwardRange, class BinaryPredicate>
 [[deprecated("Use std::ranges::adjacent_find; adapt its result to the old return type if needed.")]]
-inline typename boost::range_const_iterator<ForwardRange>::type adjacent_find(
-    const ForwardRange& range, BinaryPredicate pred) {
+inline auto adjacent_find(const ForwardRange& range, BinaryPredicate pred) ->
+    typename boost::range_const_iterator<ForwardRange>::type {
     return adobe::implementation::algorithm_ranges::adjacent_find(boost::begin(range),
                                                                   boost::end(range), pred);
 }

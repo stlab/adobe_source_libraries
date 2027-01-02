@@ -39,9 +39,8 @@ namespace adobe {
 */
 template <class BidirectionalIterator, class Predicate>
 [[deprecated("Use std::ranges::partition; adapt its result to the old return type if needed.")]]
-inline BidirectionalIterator partition(BidirectionalIterator first,
-                                       BidirectionalIterator last,
-                                       Predicate pred) {
+inline auto partition(BidirectionalIterator first, BidirectionalIterator last, Predicate pred)
+    -> BidirectionalIterator {
     return adobe::implementation::algorithm_ranges::partition(
         first, last, std::bind(pred, std::placeholders::_1));
 }
@@ -53,8 +52,8 @@ inline BidirectionalIterator partition(BidirectionalIterator first,
 */
 template <class BidirectionalRange, class Predicate>
 [[deprecated("Use std::ranges::partition; adapt its result to the old return type if needed.")]]
-inline typename boost::range_iterator<BidirectionalRange>::type partition(BidirectionalRange& range,
-                                                                          Predicate pred) {
+inline auto partition(BidirectionalRange& range, Predicate pred) ->
+    typename boost::range_iterator<BidirectionalRange>::type {
     return adobe::implementation::algorithm_ranges::partition(boost::begin(range),
                                                               boost::end(range), pred);
 }
@@ -67,9 +66,9 @@ inline typename boost::range_iterator<BidirectionalRange>::type partition(Bidire
 template <class BidirectionalIterator, class Predicate>
 [[deprecated(
     "Use std::ranges::stable_partition; adapt its result to the old return type if needed.")]]
-inline BidirectionalIterator stable_partition(BidirectionalIterator first,
-                                              BidirectionalIterator last,
-                                              Predicate pred) {
+inline auto stable_partition(BidirectionalIterator first,
+                             BidirectionalIterator last,
+                             Predicate pred) -> BidirectionalIterator {
     return adobe::implementation::algorithm_ranges::stable_partition(
         first, last, std::bind(pred, std::placeholders::_1));
 }
@@ -82,8 +81,8 @@ inline BidirectionalIterator stable_partition(BidirectionalIterator first,
 template <class BidirectionalRange, class Predicate>
 [[deprecated(
     "Use std::ranges::stable_partition; adapt its result to the old return type if needed.")]]
-inline typename boost::range_iterator<BidirectionalRange>::type stable_partition(
-    BidirectionalRange& range, Predicate pred) {
+inline auto stable_partition(BidirectionalRange& range, Predicate pred) ->
+    typename boost::range_iterator<BidirectionalRange>::type {
     return adobe::implementation::algorithm_ranges::stable_partition(boost::begin(range),
                                                                      boost::end(range), pred);
 }

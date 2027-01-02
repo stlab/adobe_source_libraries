@@ -5,6 +5,12 @@
 */
 /**************************************************************************************************/
 
+#include <adobe/any_regular.hpp>
+#include <adobe/empty.hpp>
+#include <adobe/name.hpp>
+#include <adobe/serializable.hpp>
+#include <cstdint>
+#include <ostream>
 #ifdef ADOBE_STD_SERIALIZATION
 
 /**************************************************************************************************/
@@ -29,7 +35,7 @@ constexpr static_name_t xml_name_k = "xml"_name;
 /**************************************************************************************************/
 
 //!\ingroup manipulator
-std::ostream& begin_xml(std::ostream& os) {
+auto begin_xml(std::ostream& os) -> std::ostream& {
     replace_pword<format_base, xml_format>(os, format_base_idx());
     return os << begin_format;
 }
@@ -37,7 +43,7 @@ std::ostream& begin_xml(std::ostream& os) {
 /**************************************************************************************************/
 
 //!\ingroup manipulator
-std::ostream& end_xml(std::ostream& os) { return os << end_format; }
+auto end_xml(std::ostream& os) -> std::ostream& { return os << end_format; }
 
 /**************************************************************************************************/
 
@@ -86,14 +92,12 @@ void xml_format::stack_event(stream_type& os, bool is_push) {
         } else if (self == bag_name_g) {
             down();
             os << indents(depth()) << "</dict>";
-            if (parent != atom_name_g)
-                os << "\n";
+            if (parent != atom_name_g) os << "\n";
         } else if (self == seq_name_g) {
             if (parent != bag_name_g) {
                 down();
                 os << indents(depth()) << "</array>";
-                if (parent != atom_name_g)
-                    os << "\n";
+                if (parent != atom_name_g) os << "\n";
             }
         } else if (self == atom_name_g) {
             handle_atom(os, is_push);
@@ -111,8 +115,7 @@ void xml_format::handle_atom(stream_type& os, bool is_push) {
     const serializable_t& value(top.value());
 
     if (is_push) {
-        if (self != seq_name_g)
-            os << indents(depth());
+        if (self != seq_name_g) os << indents(depth());
 
         if (parent == seq_name_g && grandparent == bag_name_g && stack_n(1).num_out_m == 0) {
             os << "<key>" << value.cast<adobe::name_t>().c_str() << "</key>";
@@ -124,9 +127,9 @@ void xml_format::handle_atom(stream_type& os, bool is_push) {
             os << "<bool>" << (value.cast<bool>() ? "true" : "false") << "</bool>";
         } else if (value.type_info() == typeid(double)) {
             double dbl_val(value.cast<double>());
-            std::int64_t int_val(static_cast<std::int64_t>(dbl_val));
+            auto int_val(static_cast<std::int64_t>(dbl_val));
 
-            if (dbl_val == int_val)
+            if (dbl_val == static_cast<double>(int_val))
                 os << "<integer>" << int_val << "</integer>";
             else
                 os << "<double>" << dbl_val << "</double>";
@@ -140,11 +143,9 @@ void xml_format::handle_atom(stream_type& os, bool is_push) {
             os << "<xml_unknown>" << value.type_info().name() << "</xml_unknown>";
         }
     } else {
-        if (parent == seq_name_g)
-            stack_n(1).num_out_m++;
+        if (parent == seq_name_g) stack_n(1).num_out_m++;
 
-        if (self != seq_name_g)
-            os << "\n";
+        if (self != seq_name_g) os << "\n";
     }
 }
 

@@ -11,6 +11,7 @@
 /**************************************************************************************************/
 
 #include <adobe/config.hpp>
+#include <array>
 
 #include <adobe/algorithm/equal.hpp>
 #include <adobe/iterator.hpp>
@@ -221,10 +222,10 @@ template <typename T>
 class circular_queue;
 
 template <typename T>
-bool operator==(const circular_queue<T>& x, const circular_queue<T>& y);
+auto operator==(const circular_queue<T>& x, const circular_queue<T>& y) -> bool;
 
 template <typename T>
-void swap(circular_queue<T>&, circular_queue<T>&);
+void swap(circular_queue<T>&, circular_queue<T>&) noexcept;
 
 /**************************************************************************************************/
 
@@ -248,74 +249,74 @@ than there is capacity will pop the least recently pushed elements.
 template <typename T>
 class circular_queue : boost::equality_comparable<circular_queue<T>> {
 public:
-    typedef T value_type;
-    typedef T* pointer;
-    typedef const T* const_pointer;
-    typedef T& reference;
-    typedef const T& const_reference;
-    typedef std::size_t size_type;
+    using value_type = T;
+    using pointer = T*;
+    using const_pointer = const T*;
+    using reference = T&;
+    using const_reference = const T&;
+    using size_type = std::size_t;
 
     circular_queue(std::size_t capacity = 0);
 
 #if !defined(ADOBE_NO_DOCUMENTATION)
     circular_queue(const circular_queue& rhs);
 
-    circular_queue& operator=(circular_queue rhs);
+    auto operator=(circular_queue rhs) -> circular_queue&;
 #endif // !defined(ADOBE_NO_DOCUMENTATION)
 
-    size_type size() const ADOBE_NOTHROW;
-    size_type max_size() const ADOBE_NOTHROW { return container_m.size(); }
-    size_type capacity() const ADOBE_NOTHROW { return container_m.size(); }
+    [[nodiscard]] auto size() const noexcept -> size_type;
+    [[nodiscard]] auto max_size() const noexcept -> size_type { return container_m.size(); }
+    [[nodiscard]] auto capacity() const noexcept -> size_type { return container_m.size(); }
 
-    bool empty() const ADOBE_NOTHROW { return is_empty_m; }
-    bool full() const ADOBE_NOTHROW { return !is_empty_m && begin_m == end_m; }
+    [[nodiscard]] auto empty() const noexcept -> bool { return is_empty_m; }
+    [[nodiscard]] auto full() const noexcept -> bool { return !is_empty_m && begin_m == end_m; }
 
-    void clear() ADOBE_NOTHROW {
+    void clear() noexcept {
         begin_m = end_m;
         is_empty_m = true;
     }
 
-    reference front() ADOBE_NOTHROW;
-    const_reference front() const ADOBE_NOTHROW;
+    auto front() noexcept -> reference;
+    auto front() const noexcept -> const_reference;
 
     void push_back(T x);
 
-    void pop_front() ADOBE_NOTHROW;
+    void pop_front() noexcept;
 
-    void putback() ADOBE_NOTHROW;
+    void putback() noexcept;
 
 #if !defined(ADOBE_NO_DOCUMENTATION)
 private:
-    friend inline void swap(circular_queue& x, circular_queue& y) {
+    friend inline void swap(circular_queue& x, circular_queue& y) noexcept {
         swap(x.container_m, y.container_m);
         std::swap(x.begin_m, y.begin_m);
         std::swap(x.end_m, y.end_m);
         swap(x.is_empty_m, y.is_empty_m);
     }
 
-    friend bool operator== <>(const circular_queue& x, const circular_queue& y);
+    friend auto operator== <>(const circular_queue& x, const circular_queue& y) -> bool;
 
-    typedef typename std::vector<value_type> container_t;
-    typedef typename container_t::iterator iterator;
-    typedef typename container_t::const_iterator const_iterator;
+    using container_t = typename std::vector<value_type>;
+    using iterator = typename container_t::iterator;
+    using const_iterator = typename container_t::const_iterator;
 
     /* WARNING (sparent) : Order of members is important to initialization */
     container_t container_m;
     iterator begin_m;
     iterator end_m;
-    bool is_empty_m;
+    bool is_empty_m{true};
     /* WARNING (sparent) : Order of members is important to initialization */
 
     // Note that these ranges assume non-empty.
 
-    typedef std::pair<const_iterator, const_iterator> const_range;
+    using const_range = std::pair<const_iterator, const_iterator>;
 
-    const_range first_range() const {
+    auto first_range() const -> const_range {
         return const_range(begin_m,
                            begin_m < end_m ? const_iterator(end_m) : boost::end(container_m));
     }
 
-    const_range second_range() const {
+    auto second_range() const -> const_range {
         return const_range(begin_m < end_m ? const_iterator(end_m) : boost::begin(container_m),
                            end_m);
     }
@@ -327,8 +328,7 @@ private:
 
 template <typename T>
 circular_queue<T>::circular_queue(std::size_t capacity) :
-    container_m(capacity), begin_m(boost::begin(container_m)), end_m(boost::begin(container_m)),
-    is_empty_m(true) {}
+    container_m(capacity), begin_m(boost::begin(container_m)), end_m(boost::begin(container_m)) {}
 
 #if !defined(ADOBE_NO_DOCUMENTATION)
 
@@ -350,7 +350,7 @@ circular_queue<T>::circular_queue(const circular_queue& rhs) :
 /**************************************************************************************************/
 
 template <typename T>
-inline circular_queue<T>& circular_queue<T>::operator=(circular_queue rhs) {
+inline auto circular_queue<T>::operator=(circular_queue rhs) -> circular_queue<T>& {
     swap(*this, rhs);
     return *this;
 }
@@ -359,7 +359,7 @@ inline circular_queue<T>& circular_queue<T>::operator=(circular_queue rhs) {
 /**************************************************************************************************/
 
 template <typename T>
-typename circular_queue<T>::reference circular_queue<T>::front() ADOBE_NOTHROW {
+auto circular_queue<T>::front() noexcept -> typename circular_queue<T>::reference {
     assert(!empty());
     return *begin_m;
 }
@@ -367,7 +367,7 @@ typename circular_queue<T>::reference circular_queue<T>::front() ADOBE_NOTHROW {
 /**************************************************************************************************/
 
 template <typename T>
-typename circular_queue<T>::const_reference circular_queue<T>::front() const ADOBE_NOTHROW {
+auto circular_queue<T>::front() const noexcept -> typename circular_queue<T>::const_reference {
     assert(!empty());
     return *begin_m;
 }
@@ -389,7 +389,7 @@ void circular_queue<T>::push_back(T x) {
 /**************************************************************************************************/
 
 template <typename T>
-void circular_queue<T>::pop_front() ADOBE_NOTHROW {
+void circular_queue<T>::pop_front() noexcept {
     assert(!empty());
     if (++begin_m == boost::end(container_m)) begin_m = boost::begin(container_m);
     is_empty_m = begin_m == end_m;
@@ -398,7 +398,7 @@ void circular_queue<T>::pop_front() ADOBE_NOTHROW {
 /**************************************************************************************************/
 
 template <typename T>
-void circular_queue<T>::putback() ADOBE_NOTHROW {
+void circular_queue<T>::putback() noexcept {
     assert(!full());
     if (begin_m == boost::begin(container_m)) begin_m = boost::end(container_m);
     --begin_m;
@@ -408,7 +408,7 @@ void circular_queue<T>::putback() ADOBE_NOTHROW {
 /**************************************************************************************************/
 
 template <typename T>
-typename circular_queue<T>::size_type circular_queue<T>::size() const ADOBE_NOTHROW {
+auto circular_queue<T>::size() const noexcept -> typename circular_queue<T>::size_type {
     if (begin_m < end_m) return std::distance(begin_m, end_m);
 
     return is_empty_m ? 0 : capacity() - std::distance(end_m, begin_m);
@@ -417,18 +417,18 @@ typename circular_queue<T>::size_type circular_queue<T>::size() const ADOBE_NOTH
 /**************************************************************************************************/
 
 template <typename T>
-bool operator==(const circular_queue<T>& x, const circular_queue<T>& y) {
+auto operator==(const circular_queue<T>& x, const circular_queue<T>& y) -> bool {
     /*
         REVISIT (sparent) : I'm trying to move the code towards equality of containers to mean "the
         size is the same and all the parts are the same." By making the segmented iterators part of
         a public begin, end interface this would simply be a generic. "equal_containers()" function.
     */
-    typedef typename circular_queue<T>::const_range const_range;
+    using const_range = typename circular_queue<T>::const_range;
 
     if (x.size() != y.size()) return false;
 
-    const_range sequence1[] = {x.first_range(), x.second_range()};
-    const_range sequence2[] = {y.first_range(), y.second_range()};
+    std::array<const_range, 2> sequence1 = {x.first_range(), x.second_range()};
+    std::array<const_range, 2> sequence2 = {y.first_range(), y.second_range()};
 
     return equal(make_segmented_range(sequence1), make_segmented_iterator(sequence2));
 }

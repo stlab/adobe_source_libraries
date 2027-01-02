@@ -42,13 +42,13 @@ namespace adobe {
 
 // NOTE (fbrereto) : Class declaration for the documentation is in xml_parser.dox
 struct attribute_set_t : public boost::equality_comparable<attribute_set_t> {
-    typedef token_range_t key_type;
-    typedef token_range_t mapped_type;
-    typedef std::pair<key_type, mapped_type> value_type;
-    typedef std::vector<value_type> set_type;
-    typedef set_type::size_type size_type;
-    typedef set_type::const_iterator const_iterator;
-    typedef const_iterator iterator;
+    using key_type = token_range_t;
+    using mapped_type = token_range_t;
+    using value_type = std::pair<key_type, mapped_type>;
+    using set_type = std::vector<value_type>;
+    using size_type = set_type::size_type;
+    using const_iterator = set_type::const_iterator;
+    using iterator = const_iterator;
 
     /*!
     Support function object for the attribute_set_t class. Provides strict
@@ -57,7 +57,7 @@ struct attribute_set_t : public boost::equality_comparable<attribute_set_t> {
     attribute_set_t::value_type.
     */
     struct less_t {
-        bool operator()(const value_type& x, const value_type& y) const {
+        auto operator()(const value_type& x, const value_type& y) const -> bool {
             return token_range_less(x.first, y.first) ||
                    (!token_range_less(y.first, x.first) && token_range_less(x.second, y.second));
         }
@@ -69,7 +69,7 @@ struct attribute_set_t : public boost::equality_comparable<attribute_set_t> {
     comparing ONLY the key of a single attribute_set_t::value_type.
     */
     struct less_key_only_t {
-        bool operator()(const value_type& x, const value_type& y) const {
+        auto operator()(const value_type& x, const value_type& y) const -> bool {
             return token_range_less(x.first, y.first);
         }
     };
@@ -85,7 +85,7 @@ struct attribute_set_t : public boost::equality_comparable<attribute_set_t> {
         \return true if the attribute key exists within the attribute_set_t.
         false otherwise.
     */
-    bool lower_bound(const value_type& attribute, set_type::iterator& result) {
+    auto lower_bound(const value_type& attribute, set_type::iterator& result) -> bool {
         result = adobe::implementation::algorithm_ranges::lower_bound(
             boost::begin(set_m.write()), boost::end(set_m.write()), attribute, less_key_only_t());
 
@@ -103,14 +103,14 @@ struct attribute_set_t : public boost::equality_comparable<attribute_set_t> {
         \return true if an attribute with this key exists within the attribute_set_t.
         false otherwise.
     */
-    bool lower_bound(const key_type& key, set_type::iterator& result) {
+    auto lower_bound(const key_type& key, set_type::iterator& result) -> bool {
         return lower_bound(value_type(key, mapped_type()), result);
     }
 
     /*!
         const-equivalent of lower_bound for attribute_set_t.
     */
-    bool lower_bound(const value_type& attribute, set_type::const_iterator& result) const {
+    auto lower_bound(const value_type& attribute, set_type::const_iterator& result) const -> bool {
         result = adobe::implementation::algorithm_ranges::lower_bound(
             boost::begin(*set_m), boost::end(*set_m), attribute, less_key_only_t());
 
@@ -120,7 +120,7 @@ struct attribute_set_t : public boost::equality_comparable<attribute_set_t> {
     /*!
         const-equivalent of lower_bound for attribute_set_t.
     */
-    bool lower_bound(const key_type& key, set_type::const_iterator& result) const {
+    auto lower_bound(const key_type& key, set_type::const_iterator& result) const -> bool {
         return lower_bound(value_type(key, mapped_type()), result);
     }
 
@@ -133,12 +133,12 @@ struct attribute_set_t : public boost::equality_comparable<attribute_set_t> {
         \return the value if one exists; otherwise the NULL-token (See
         token_range_t).
     */
-    mapped_type operator[](const key_type& key) const {
+    auto operator[](const key_type& key) const -> mapped_type {
         set_type::const_iterator result;
 
         if (lower_bound(key, result)) return result->second;
 
-        return mapped_type();
+        return {};
     }
 
     /*!
@@ -155,7 +155,7 @@ struct attribute_set_t : public boost::equality_comparable<attribute_set_t> {
         attribute_set_t with the one passed in. This attribute_set_t is
         left unchanged.
     */
-    attribute_set_t merge(const attribute_set_t& other_set) const {
+    [[nodiscard]] auto merge(const attribute_set_t& other_set) const -> attribute_set_t {
         attribute_set_t merged;
 
         adobe::implementation::algorithm_ranges::set_union(
@@ -197,6 +197,8 @@ struct attribute_set_t : public boost::equality_comparable<attribute_set_t> {
         \param last A pointer to one-past the last key-value pair in the range.
     */
     template <typename I> // I models InputIterator
+    // Preserve conventional iterator type deduction.
+    // NOLINTNEXTLINE(performance-unnecessary-value-param)
     inline void insert(I first, I last) {
         for (; first != last; ++first)
             insert(*first);
@@ -224,7 +226,8 @@ struct attribute_set_t : public boost::equality_comparable<attribute_set_t> {
         found under the respective keys. If false, only the existence of the
         keys are required for the two sets to be considered 'sharing' that key.
     */
-    std::size_t count_same(const attribute_set_t& other_set, bool mapped_matters = true) const;
+    [[nodiscard]] auto count_same(const attribute_set_t& other_set,
+                                  bool mapped_matters = true) const -> std::size_t;
 
     /*!
         A collision is defined as a key existing in both attribute sets but
@@ -239,7 +242,7 @@ struct attribute_set_t : public boost::equality_comparable<attribute_set_t> {
         \return Whether or not there is at least one collision between the
         two attribute sets.
     */
-    bool has_collisions(const attribute_set_t& other_set) const;
+    [[nodiscard]] auto has_collisions(const attribute_set_t& other_set) const -> bool;
 
     /*!
         A collision is defined as a key existing in both attribute sets but
@@ -250,30 +253,30 @@ struct attribute_set_t : public boost::equality_comparable<attribute_set_t> {
 
         \return The number of collisions that exist between two sets.
     */
-    std::size_t count_collisions(const attribute_set_t& other_set) const;
+    [[nodiscard]] auto count_collisions(const attribute_set_t& other_set) const -> std::size_t;
 
     /*!
         \return Specifies whether or not this attribute set is empty
     */
-    inline bool empty() const { return set_m->empty(); }
+    [[nodiscard]] inline auto empty() const -> bool { return set_m->empty(); }
 
     /*!
         \return Specifies the number of key-value pairs stored in this
         attribute set
     */
-    inline size_type size() const { return set_m->size(); }
+    [[nodiscard]] inline auto size() const -> size_type { return set_m->size(); }
 
     /*!
         \return An unmodifiable (but dereferenceable) iterator to the
         first key-value pair in the attribute set
     */
-    const_iterator begin() const { return set_m->begin(); }
+    [[nodiscard]] auto begin() const -> const_iterator { return set_m->begin(); }
 
     /*!
         \return An iterator to one-past-the last key-value pair in
         the attribute set
     */
-    const_iterator end() const { return set_m->end(); }
+    [[nodiscard]] auto end() const -> const_iterator { return set_m->end(); }
 
     /*!
         Erases the entire contents of the attribute set.
@@ -284,8 +287,8 @@ struct attribute_set_t : public boost::equality_comparable<attribute_set_t> {
     void clear() { set_m.write().clear(); }
 
 private:
-    friend bool operator==(const attribute_set_t& x, const attribute_set_t& y);
-    friend std::ostream& operator<<(std::ostream& s, const attribute_set_t& attribute_set);
+    friend auto operator==(const attribute_set_t& x, const attribute_set_t& y) -> bool;
+    friend auto operator<<(std::ostream& s, const attribute_set_t& attribute_set) -> std::ostream&;
 
     copy_on_write<set_type> set_m;
 };
@@ -304,7 +307,7 @@ private:
 
     \return \c true if the two attribute sets are equal. \c false otherwise.
 */
-inline bool operator==(const attribute_set_t& x, const attribute_set_t& y) {
+inline auto operator==(const attribute_set_t& x, const attribute_set_t& y) -> bool {
     return x.set_m->size() == y.set_m->size() && x.count_same(y) == x.set_m->size();
 }
 
@@ -321,9 +324,9 @@ inline bool operator==(const attribute_set_t& x, const attribute_set_t& y) {
 
     \return the output stream
 */
-inline std::ostream& operator<<(std::ostream& s, const attribute_set_t& attribute_set) {
-    attribute_set_t::set_type::const_iterator first(attribute_set.set_m->begin());
-    attribute_set_t::set_type::const_iterator last(attribute_set.set_m->end());
+inline auto operator<<(std::ostream& s, const attribute_set_t& attribute_set) -> std::ostream& {
+    auto first(attribute_set.set_m->begin());
+    auto last(attribute_set.set_m->end());
     bool not_first(false);
 
     for (; first != last; ++first) {
@@ -348,8 +351,8 @@ inline std::ostream& operator<<(std::ostream& s, const attribute_set_t& attribut
 
 /**************************************************************************************************/
 
-inline std::size_t attribute_set_t::count_same(const attribute_set_t& other_set,
-                                               bool mapped_matters) const {
+inline auto attribute_set_t::count_same(const attribute_set_t& other_set, bool mapped_matters) const
+    -> std::size_t {
     std::size_t result(0);
 
     if (mapped_matters)
@@ -375,9 +378,9 @@ inline std::size_t attribute_set_t::count_same(const attribute_set_t& other_set,
 
 /**************************************************************************************************/
 
-inline bool attribute_set_t::has_collisions(const attribute_set_t& other_set) const {
-    attribute_set_t::set_type::const_iterator first(set_m->begin());
-    attribute_set_t::set_type::const_iterator last(set_m->end());
+inline auto attribute_set_t::has_collisions(const attribute_set_t& other_set) const -> bool {
+    auto first(set_m->begin());
+    auto last(set_m->end());
 
     for (; first != last; ++first) {
         set_type::const_iterator result;
@@ -392,9 +395,10 @@ inline bool attribute_set_t::has_collisions(const attribute_set_t& other_set) co
 
 /**************************************************************************************************/
 
-inline std::size_t attribute_set_t::count_collisions(const attribute_set_t& other_set) const {
-    attribute_set_t::set_type::const_iterator first(set_m->begin());
-    attribute_set_t::set_type::const_iterator last(set_m->end());
+inline auto attribute_set_t::count_collisions(const attribute_set_t& other_set) const
+    -> std::size_t {
+    auto first(set_m->begin());
+    auto last(set_m->end());
     std::size_t collision_count(0);
 
     for (; first != last; ++first) {
@@ -411,10 +415,10 @@ inline std::size_t attribute_set_t::count_collisions(const attribute_set_t& othe
 
 // REVISIT (sparent) : Extra typedef just for the doxygen tool.
 
-typedef token_range_t(implementation_xml_element_proc_t)(const token_range_t& entire_element_range,
-                                                         const token_range_t& name,
-                                                         const attribute_set_t& attribute_set,
-                                                         const token_range_t& value);
+using implementation_xml_element_proc_t = token_range_t(const token_range_t& entire_element_range,
+                                                        const token_range_t& name,
+                                                        const attribute_set_t& attribute_set,
+                                                        const token_range_t& value);
 
 using xml_element_proc_t = std::function<implementation_xml_element_proc_t>;
 
@@ -434,14 +438,15 @@ public:
                  preorder_predicate_t predicate,
                  callback_proc_t callback,
                  O output) :
-        pred_m(predicate), callback_m(callback), output_m(output),
-        token_stream_m(first, last, position), preorder_mode_m(false) {}
+        pred_m(std::move(predicate)), callback_m(std::move(callback)), output_m(output),
+        token_stream_m(first, last, position) {}
 
     xml_parser_t(const xml_parser_t& rhs) :
         pred_m(rhs.pred_m), callback_m(rhs.callback_m), output_m(rhs.output_m),
         token_stream_m(rhs.token_stream_m), preorder_mode_m(rhs.preorder_mode_m) {}
 
-    xml_parser_t& operator=(const xml_parser_t& rhs) {
+    auto operator=(const xml_parser_t& rhs) -> xml_parser_t& {
+        if (this == &rhs) return *this;
         pred_m = rhs.pred_m;
         callback_m = rhs.callback_m;
         output_m = rhs.output_m;
@@ -451,9 +456,9 @@ public:
         return *this;
     }
 
-    virtual ~xml_parser_t() {}
+    virtual ~xml_parser_t() = default;
 
-    const line_position_t& next_position() { return token_stream_m.next_position(); }
+    auto next_position() -> const line_position_t& { return token_stream_m.next_position(); }
 
     /*!
         Allows the client to specify a different preorder predicate after object instantiation
@@ -461,7 +466,7 @@ public:
         \param[in] pred predicate that indicates whether the client wants a given element to be
        parsed pre-order or in-order
     */
-    void set_preorder_predicate(preorder_predicate_t pred) { pred_m = pred; }
+    void set_preorder_predicate(preorder_predicate_t pred) { pred_m = std::move(pred); }
 
     /*!
     Parses the content range as a sequence of xml elements. Each element encountered in the
@@ -555,11 +560,11 @@ token_range_t top_level_callback(
     */
 
 protected:
-    const token_type& get_token() { return token_stream_m.get(); }
+    auto get_token() -> const token_type& { return token_stream_m.get(); }
     void putback() { token_stream_m.putback(); }
 
-    bool is_token(xml_lex_token_set_t name, token_range_t& value);
-    bool is_token(xml_lex_token_set_t name);
+    auto is_token(xml_lex_token_set_t name, token_range_t& value) -> bool;
+    auto is_token(xml_lex_token_set_t name) -> bool;
     void require_token(xml_lex_token_set_t name, token_range_t& value);
     void require_token(xml_lex_token_set_t name);
 
@@ -573,19 +578,19 @@ protected:
         throw_parser_exception(token_to_string(found), token_to_string(expected), next_position());
     }
 
-    bool is_element(token_range_t& element);
-    bool is_content(token_range_t& element);
-    bool is_e_tag(token_range_t& name, token_range_t& close_tag);
-    bool is_attribute_set(attribute_set_t& attribute_set);
-    bool is_attribute(token_range_t& name, token_range_t& value);
-    bool is_prolog();
-    bool is_bom(token_range_t& bom);
-    bool is_xml_decl(token_range_t& xml_decl);
+    auto is_element(token_range_t& element) -> bool;
+    auto is_content(token_range_t& element) -> bool;
+    auto is_e_tag(token_range_t& name, token_range_t& close_tag) -> bool;
+    auto is_attribute_set(attribute_set_t& attribute_set) -> bool;
+    auto is_attribute(token_range_t& name, token_range_t& value) -> bool;
+    auto is_prolog() -> bool;
+    auto is_bom(token_range_t& bom) -> bool;
+    auto is_xml_decl(token_range_t& xml_decl) -> bool;
 
     void content_callback(token_range_t& result_element,
                           const token_range_t& old_element,
                           const token_range_t& start_tag,
-                          const attribute_set_t attribute_set,
+                          const attribute_set_t& attribute_set,
                           const token_range_t& content,
                           bool preorder_parent);
 
@@ -595,33 +600,33 @@ protected:
 
 private:
     xml_lex_t token_stream_m;
-    bool preorder_mode_m;
+    bool preorder_mode_m = false;
 };
 
 /**************************************************************************************************/
 
-inline token_range_t xml_element_echo(const token_range_t& entire_element_range,
-                                      const token_range_t& /*name*/,
-                                      const attribute_set_t& /*attribute_set*/,
-                                      const token_range_t& /*value*/) {
+inline auto xml_element_echo(const token_range_t& entire_element_range,
+                             const token_range_t& /*name*/,
+                             const attribute_set_t& /*attribute_set*/,
+                             const token_range_t& /*value*/) -> token_range_t {
     return entire_element_range;
 }
 
 /**************************************************************************************************/
 
-inline token_range_t xml_element_strip(const token_range_t& /*entire_element_range*/,
-                                       const token_range_t& /*name*/,
-                                       const attribute_set_t& /*attribute_set*/,
-                                       const token_range_t& value) {
+inline auto xml_element_strip(const token_range_t& /*entire_element_range*/,
+                              const token_range_t& /*name*/,
+                              const attribute_set_t& /*attribute_set*/,
+                              const token_range_t& value) -> token_range_t {
     return value;
 }
 
 /**************************************************************************************************/
 
-inline token_range_t xml_element_linefeed(const token_range_t& /*entire_element_range*/,
-                                          const token_range_t& name,
-                                          const attribute_set_t& attribute_set,
-                                          const token_range_t& value) {
+inline auto xml_element_linefeed(const token_range_t& /*entire_element_range*/,
+                                 const token_range_t& name,
+                                 const attribute_set_t& attribute_set,
+                                 const token_range_t& value) -> token_range_t {
     if (token_range_equal(name, static_token_range("br")) && attribute_set.empty() &&
         adobe::token_range_size(value) == 0) {
 #if ADOBE_PLATFORM_WIN
@@ -647,7 +652,7 @@ namespace implementation {
 
 /**************************************************************************************************/
 
-token_range_t transform_reference(const token_range_t& reference);
+auto transform_reference(const token_range_t& reference) -> token_range_t;
 
 /**************************************************************************************************/
 
@@ -656,7 +661,7 @@ token_range_t transform_reference(const token_range_t& reference);
 /**************************************************************************************************/
 
 template <typename O> // O models OutputIterator
-bool xml_parser_t<O>::is_token(xml_lex_token_set_t token_name, token_range_t& token_range) {
+auto xml_parser_t<O>::is_token(xml_lex_token_set_t token_name, token_range_t& token_range) -> bool {
     const token_type& result(get_token());
 
     if (result.enum_m == token_name) {
@@ -673,7 +678,7 @@ bool xml_parser_t<O>::is_token(xml_lex_token_set_t token_name, token_range_t& to
 /**************************************************************************************************/
 
 template <typename O> // O models OutputIterator
-bool xml_parser_t<O>::is_token(xml_lex_token_set_t token_name) {
+auto xml_parser_t<O>::is_token(xml_lex_token_set_t token_name) -> bool {
     const token_type& result(get_token());
 
     if (result.enum_m == token_name) return true;
@@ -709,7 +714,7 @@ template <typename O> // O models OutputIterator
 void xml_parser_t<O>::content_callback(token_range_t& result_element,
                                        const token_range_t& old_element,
                                        const token_range_t& start_tag,
-                                       const attribute_set_t attribute_set,
+                                       const attribute_set_t& attribute_set,
                                        const token_range_t& content,
                                        bool preorder_parent) {
     if (preorder_parent) {
@@ -754,7 +759,7 @@ void xml_parser_t<O>::content_callback(token_range_t& result_element,
 /**************************************************************************************************/
 
 template <typename O> // O models OutputIterator
-bool xml_parser_t<O>::is_element(token_range_t& element) {
+auto xml_parser_t<O>::is_element(token_range_t& element) -> bool {
     element = token_range_t();
 
     attribute_set_t attribute_set;
@@ -855,7 +860,7 @@ bool xml_parser_t<O>::is_element(token_range_t& element) {
 /**************************************************************************************************/
 
 template <typename O> // O models OutputIterator
-bool xml_parser_t<O>::is_content(token_range_t& content) {
+auto xml_parser_t<O>::is_content(token_range_t& content) -> bool {
     content = token_range_t();
 
     token_range_t char_data;
@@ -956,7 +961,9 @@ bool xml_parser_t<O>::is_content(token_range_t& content) {
 /**************************************************************************************************/
 
 template <typename O> // O models OutputIterator
-bool xml_parser_t<O>::is_e_tag(token_range_t& name, token_range_t& close_tag) {
+// Output parameters follow XML token order.
+// NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
+auto xml_parser_t<O>::is_e_tag(token_range_t& name, token_range_t& close_tag) -> bool {
     if (!is_token(xml_token_open_slash_tag_k)) return false;
 
     require_token(xml_token_name_k, name);
@@ -969,7 +976,7 @@ bool xml_parser_t<O>::is_e_tag(token_range_t& name, token_range_t& close_tag) {
 /**************************************************************************************************/
 
 template <typename O> // O models OutputIterator
-bool xml_parser_t<O>::is_attribute_set(attribute_set_t& attribute_set) {
+auto xml_parser_t<O>::is_attribute_set(attribute_set_t& attribute_set) -> bool {
     token_range_t att_name;
     token_range_t att_value;
 
@@ -982,7 +989,7 @@ bool xml_parser_t<O>::is_attribute_set(attribute_set_t& attribute_set) {
 /**************************************************************************************************/
 
 template <typename O> // O models OutputIterator
-bool xml_parser_t<O>::is_prolog() {
+auto xml_parser_t<O>::is_prolog() -> bool {
     token_range_t bom;
     token_range_t xml_decl;
 
@@ -1003,7 +1010,7 @@ bool xml_parser_t<O>::is_prolog() {
 /**************************************************************************************************/
 
 template <typename O> // O models OutputIterator
-bool xml_parser_t<O>::is_bom(token_range_t& bom) {
+auto xml_parser_t<O>::is_bom(token_range_t& bom) -> bool {
     const token_range_t utf8_bom = static_token_range("\xEF\xBB\xBF");
     const token_range_t utf16_be_bom = static_token_range("\xFE\xFF");
     const token_range_t utf16_le_bom = static_token_range("\xFF\xFE");
@@ -1042,7 +1049,7 @@ bool xml_parser_t<O>::is_bom(token_range_t& bom) {
 /**************************************************************************************************/
 
 template <typename O> // O models OutputIterator
-bool xml_parser_t<O>::is_xml_decl(token_range_t& xml_decl) {
+auto xml_parser_t<O>::is_xml_decl(token_range_t& xml_decl) -> bool {
     if (is_token(xml_token_processing_instruction_k, xml_decl)) {
         // REVISIT eberdahl 2006 Jun 18 - sanity check that the PI
         // encountered is, in fact, targeted at the xml application
@@ -1056,7 +1063,9 @@ bool xml_parser_t<O>::is_xml_decl(token_range_t& xml_decl) {
 /**************************************************************************************************/
 
 template <typename O> // O models OutputIterator
-bool xml_parser_t<O>::is_attribute(token_range_t& name, token_range_t& value) {
+// Standard attribute name/value ordering.
+// NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
+auto xml_parser_t<O>::is_attribute(token_range_t& name, token_range_t& value) -> bool {
     if (is_token(xml_token_name_k, name)) {
         require_token(xml_token_equals_k);
 
@@ -1140,13 +1149,14 @@ functions indicated.
         application callbacks
 */
 template <typename O> // O models OutputIterator
-inline xml_parser_t<O> make_xml_parser(uchar_ptr_t first,
-                                       uchar_ptr_t last,
-                                       const line_position_t& position,
-                                       typename xml_parser_t<O>::preorder_predicate_t predicate,
-                                       typename xml_parser_t<O>::callback_proc_t callback,
-                                       O output) {
-    return xml_parser_t<O>(first, last, position, predicate, callback, output);
+inline auto make_xml_parser(uchar_ptr_t first,
+                            uchar_ptr_t last,
+                            const line_position_t& position,
+                            typename xml_parser_t<O>::preorder_predicate_t predicate,
+                            typename xml_parser_t<O>::callback_proc_t callback,
+                            O output) -> xml_parser_t<O> {
+    return xml_parser_t<O>(first, last, position, std::move(predicate), std::move(callback),
+                           std::move(output));
 }
 
 /**************************************************************************************************/
@@ -1156,13 +1166,13 @@ inline xml_parser_t<O> make_xml_parser(uchar_ptr_t first,
     Iterator-based atoi, but for hexadecimal number strings.
 */
 template <typename Result, typename InputIterator>
-InputIterator xatoi(InputIterator first, InputIterator last, Result& result) {
+auto xatoi(InputIterator first, InputIterator last, Result& result) -> InputIterator {
     result = 0;
 
     while (first != last && std::isxdigit(*first)) {
         typename std::iterator_traits<InputIterator>::value_type c(*first);
 
-        result <<= 4;
+        result <<= 4U;
 
         if (std::isdigit(c)) {
             result += c - '0';
@@ -1185,7 +1195,7 @@ InputIterator xatoi(InputIterator first, InputIterator last, Result& result) {
     Iterator-based atoi
 */
 template <typename Result, typename InputIterator>
-InputIterator datoi(InputIterator first, InputIterator last, Result& result) {
+auto datoi(InputIterator first, InputIterator last, Result& result) -> InputIterator {
     result = 0;
 
     while (first != last && std::isdigit(*first)) {

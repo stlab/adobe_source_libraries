@@ -11,6 +11,7 @@
 #include <future>
 #include <list>
 #include <memory>
+#include <type_traits>
 #include <utility>
 
 #include <adobe/cassert.hpp>
@@ -25,14 +26,14 @@ namespace adobe {
 namespace detail {
 
 struct any_packaged_task_ {
-
     any_packaged_task_() = default;
 
     template <typename T>
+        requires(!std::is_same_v<std::remove_cvref_t<T>, any_packaged_task_>)
     any_packaged_task_(T&& task) : object_(new model_<T>(std::forward<T>(task))) {}
 
     any_packaged_task_(any_packaged_task_&& x) noexcept = default;
-    any_packaged_task_& operator=(any_packaged_task_&& x) noexcept = default;
+    auto operator=(any_packaged_task_&& x) noexcept -> any_packaged_task_& = default;
 
     void operator()() const {
         ADOBE_ASSERT(object_);
@@ -40,7 +41,7 @@ struct any_packaged_task_ {
     }
 
     struct concept_t {
-        virtual ~concept_t() {}
+        virtual ~concept_t() = default;
         virtual void call() = 0;
     };
 
@@ -80,7 +81,8 @@ auto async(F&& f, Args&&... args) -> std::future<typename adobe::invoke_result_t
 /**************************************************************************************************/
 
 template <class Duration, class F, class... Args>
-auto async(const std::chrono::time_point<std::chrono::steady_clock, Duration>& when, F&& f,
+auto async(const std::chrono::time_point<std::chrono::steady_clock, Duration>& when,
+           F&& f,
            Args&&... args) -> std::future<adobe::invoke_result_t<F, Args...>> {
     using namespace std;
     using namespace chrono;
@@ -102,7 +104,7 @@ auto async(const std::chrono::time_point<std::chrono::steady_clock, Duration>& w
 template <typename T>
 class concurrent_queue {
     using queue_t = std::list<T>;
-    using lock_t = std::lock_guard<std::mutex>;
+    using lock_t = std::scoped_lock<std::mutex>;
 
     queue_t q_;
     std::mutex mutex_;
@@ -114,7 +116,7 @@ public:
         queue_t tmp;
         tmp.push_back(move(x));
         {
-            lock_t lock(mutex_);
+            std::scoped_lock lock(mutex_);
             q_.splice(q_.end(), tmp);
         }
     }
@@ -124,15 +126,13 @@ public:
         temporary solution.
     */
 
-    bool pop(T& out) {
+    auto pop(T& out) -> bool {
         queue_t tmp;
         {
-            lock_t lock(mutex_);
-            if (!q_.empty())
-                tmp.splice(tmp.end(), q_, q_.begin());
+            std::scoped_lock lock(mutex_);
+            if (!q_.empty()) tmp.splice(tmp.end(), q_, q_.begin());
         }
-        if (tmp.empty())
-            return false;
+        if (tmp.empty()) return false;
         out = move(tmp.back());
         return true;
     }

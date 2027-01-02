@@ -7,8 +7,12 @@
 /**************************************************************************************************/
 
 // stdc++
+#include <adobe/any_regular.hpp>
+#include <adobe/array_fwd.hpp>
+#include <array>
 #include <iostream>
 #include <iterator>
+#include <numbers>
 #include <vector>
 
 // boost
@@ -26,14 +30,14 @@ TEST_CASE("asl_json_floating_point_parsing") {
         double expected;
     };
 
-    test_t tests[] = {
-        {"[42]", 42},
-        {"[12.536]", 12.536},
-        {"[-20.5]", -20.5},
-        {"[-1.375e+112]", -1.375e+112},
-        {"[3.1415926535897932384626433832795028841971693993751058209]",
-         3.1415926535897932384626433832795028841971693993751058209},
-    };
+    auto tests = std::to_array<test_t>({
+        {.str = "[42]", .expected = 42},
+        {.str = "[12.536]", .expected = 12.536},
+        {.str = "[-20.5]", .expected = -20.5},
+        {.str = "[-1.375e+112]", .expected = -1.375e+112},
+        {.str = "[3.1415926535897932384626433832795028841971693993751058209]",
+         .expected = std::numbers::pi},
+    });
 
     for (const auto& test : tests) {
         adobe::any_regular_t x = adobe::json_parse(test.str);

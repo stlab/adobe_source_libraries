@@ -46,7 +46,7 @@ equivalent to <code>median(min, x, max)</code>.
 
 template <typename T, typename R>
 [[deprecated("Use std::ranges::clamp")]]
-inline const T& clamp(const T& x, const T& min, const T& max, R r) {
+inline auto clamp(const T& x, const T& min, const T& max, R r) -> const T& {
     return std::ranges::clamp(x, min, max, r);
 }
 
@@ -58,7 +58,7 @@ inline const T& clamp(const T& x, const T& min, const T& max, R r) {
 
 template <typename T, typename R>
 [[deprecated("Use stlab::clamp")]]
-inline T& clamp(T& x, T& min, T& max, R r) {
+inline auto clamp(T& x, T& min, T& max, R r) -> T& {
     return stlab::clamp(x, min, max, r);
 }
 
@@ -70,7 +70,7 @@ inline T& clamp(T& x, T& min, T& max, R r) {
 
 template <typename T>
 [[deprecated("Use std::ranges::clamp")]]
-inline const T& clamp(const T& x, const T& min, const T& max) {
+inline auto clamp(const T& x, const T& min, const T& max) -> const T& {
     return std::ranges::clamp(x, min, max, less());
 }
 
@@ -82,7 +82,7 @@ inline const T& clamp(const T& x, const T& min, const T& max) {
 
 template <typename T>
 [[deprecated("Use stlab::clamp")]]
-inline T& clamp(T& x, T& min, T& max) {
+inline auto clamp(T& x, T& min, T& max) -> T& {
     return stlab::clamp(x, min, max, less());
 }
 
@@ -93,7 +93,7 @@ inline T& clamp(T& x, T& min, T& max) {
 
 template <typename T, typename R>
 [[deprecated("Use stlab::clamp_unordered")]]
-inline const T& clamp_unordered(const T& x, const T& min, const T& max, R r) {
+inline auto clamp_unordered(const T& x, const T& min, const T& max, R r) -> const T& {
     return stlab::clamp_unordered(x, min, max, r);
 }
 
@@ -104,7 +104,7 @@ inline const T& clamp_unordered(const T& x, const T& min, const T& max, R r) {
 
 template <typename T, typename R>
 [[deprecated("Use stlab::clamp_unordered")]]
-inline T& clamp_unordered(T& x, T& min, T& max, R r) {
+inline auto clamp_unordered(T& x, T& min, T& max, R r) -> T& {
     return stlab::clamp_unordered(x, min, max, r);
 }
 
@@ -115,7 +115,7 @@ inline T& clamp_unordered(T& x, T& min, T& max, R r) {
 
 template <typename T>
 [[deprecated("Use stlab::clamp_unordered")]]
-inline const T& clamp_unordered(const T& x, const T& min, const T& max) {
+inline auto clamp_unordered(const T& x, const T& min, const T& max) -> const T& {
     return stlab::clamp_unordered(x, min, max, less());
 }
 
@@ -126,7 +126,7 @@ inline const T& clamp_unordered(const T& x, const T& min, const T& max) {
 
 template <typename T>
 [[deprecated("Use stlab::clamp_unordered")]]
-inline T& clamp_unordered(T& x, T& min, T& max) {
+inline auto clamp_unordered(T& x, T& min, T& max) -> T& {
     return stlab::clamp_unordered(x, min, max, less());
 }
 

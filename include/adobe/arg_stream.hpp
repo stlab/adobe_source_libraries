@@ -28,8 +28,6 @@
 #include <functional>
 #include <type_traits>
 
-namespace adobe {
-
 /*!
 \defgroup arg_stream arg_stream
 
@@ -69,8 +67,7 @@ The point of arg_stream is the \c arg_stream::call() function:
 
 */
 
-namespace arg_stream {
-
+namespace adobe::arg_stream {
 
 /*!
 \ingroup arg_stream
@@ -78,7 +75,6 @@ namespace arg_stream {
 get_next_arg<>() is called when there are no more args available.
 */
 struct no_more_args : std::exception {};
-
 
 namespace detail {
 ADOBE_HAS_TYPE_IMPL(eof);
@@ -105,21 +101,21 @@ struct traits {
     static const bool has_eof_member = detail::has_eof_member<T>::value;
 };
 
-
 namespace detail {
-template <class ArgStream, std::enable_if_t<traits<ArgStream>::has_eof_memberfunction>* dummy = nullptr>
-static bool eof_check(ArgStream& as) {
+template <class ArgStream,
+          std::enable_if_t<traits<ArgStream>::has_eof_memberfunction>* dummy = nullptr>
+static auto eof_check(ArgStream& as) -> bool {
     return as.eof();
 }
 
 template <class ArgStream,
           std::enable_if_t<!traits<ArgStream>::has_eof_memberfunction>* dummy = nullptr>
-static bool eof_check(ArgStream&) {
+static auto eof_check(ArgStream&) -> bool {
     return false;
 }
 
 template <class ArgStream>
-static bool eof_check(ArgStream* as) {
+static auto eof_check(ArgStream* as) -> bool {
     return as ? eof_check(*as) : true;
 }
 } // namespace detail
@@ -140,7 +136,7 @@ that more args exist, and
 thrown.
 */
 template <typename ArgStream>
-bool eof(ArgStream const& as) {
+auto eof(ArgStream const& as) -> bool {
     return detail::eof_check(as);
 }
 
@@ -159,23 +155,22 @@ function get_next_arg<T>().
 compile.
 */
 template <typename R, typename ArgStream>
-R get_next_arg(ArgStream const& as) {
+auto get_next_arg(ArgStream const& as) -> R {
     return as.template get_next_arg<R>();
 }
 // specialize these or let them fallback to the above specialization
 template <typename R, typename ArgStream>
-R get_next_arg(ArgStream& as) {
+auto get_next_arg(ArgStream& as) -> R {
     return as.template get_next_arg<R>();
 }
 template <typename R, typename ArgStream>
-R get_next_arg(ArgStream* as) {
+auto get_next_arg(ArgStream* as) -> R {
     return get_next_arg<R>(*as);
 }
 template <typename R, typename ArgStream>
-R get_next_arg(ArgStream const* as) {
+auto get_next_arg(ArgStream const* as) -> R {
     return get_next_arg<R>(*as);
 }
-
 
 /*!
 \ingroup arg_stream
@@ -186,12 +181,12 @@ R get_next_arg(ArgStream const* as) {
 */
 template <typename F>
 struct signature {
-    typedef F type;
+    using type = F;
 };
 // specialize for std::function
 template <typename F>
 struct signature<std::function<F>> {
-    typedef F type;
+    using type = F;
 };
 
 namespace detail {
@@ -199,7 +194,7 @@ namespace detail {
 
 template <typename T>
 struct remove_cv_ref {
-    using type = std::remove_cv_t<std::remove_reference_t<T>>;
+    using type = std::remove_cvref_t<T>;
 };
 
 // see also boost::function_types 'interpreter' example
@@ -217,10 +212,9 @@ template <typename F,
 struct invoker {
     // add an argument to a Fusion cons-list for each parameter type
     template <typename Args, typename ArgStream>
-    static inline decltype(auto) apply(F func, ArgStream& astream,
-                                                      Args const& args) {
-        typedef typename remove_cv_ref<typename boost::mpl::deref<From>::type>::type arg_type;
-        typedef typename boost::mpl::next<From>::type next_iter_type;
+    static inline auto apply(F func, ArgStream& astream, Args const& args) -> decltype(auto) {
+        using arg_type = typename remove_cv_ref<typename boost::mpl::deref<From>::type>::type;
+        using next_iter_type = typename boost::mpl::next<From>::type;
 
         return invoker<F, next_iter_type, To>::apply(
             func, astream, boost::fusion::push_back(args, get_next_arg<arg_type>(astream)));
@@ -231,13 +225,12 @@ struct invoker {
 template <typename F, class To>
 struct invoker<F, To, To> {
     template <typename Args, typename ArgStream>
-    static inline decltype(auto) apply(F func, ArgStream&, Args const& args) {
+    static inline auto apply(F func, ArgStream&, Args const& args) -> decltype(auto) {
         return boost::fusion::invoke(func, args);
     }
 };
 
 } // namespace detail
-
 
 /*!
 \ingroup arg_stream
@@ -274,7 +267,6 @@ auto call(T* that, F f, ArgStream& astream) {
         apply(f, astream, boost::fusion::push_back(args, that));
 }
 
-
 /*!
 \ingroup arg_stream
 
@@ -287,32 +279,32 @@ second.
 template <typename ArgStreamFirst, typename ArgStreamSecond>
 struct chain {
     template <class ArgStream>
-    bool eof(ArgStream* as) {
+    auto eof(ArgStream* as) -> bool {
         return detail::eof_check(as);
     }
 
-    typedef ArgStreamFirst first_type;
-    typedef ArgStreamSecond second_type;
+    using first_type = ArgStreamFirst;
+    using second_type = ArgStreamSecond;
     ArgStreamFirst* first;
     ArgStreamSecond* second;
 
-    chain(ArgStreamFirst& first_stream, ArgStreamSecond& second_stream)
-        : first(&first_stream), second(&second_stream) {}
+    chain(ArgStreamFirst& first_stream, ArgStreamSecond& second_stream) :
+        first(&first_stream), second(&second_stream) {}
 
     template <typename T>
-    T get_next_arg() {
+    auto get_next_arg() -> T {
         if (!eof(first)) {
             try {
                 return first->template get_next_arg<T>();
             } catch (arg_stream::no_more_args&) {
-                first = 0;
+                first = nullptr;
             }
         }
 
         return second->template get_next_arg<T>();
     }
 
-    bool eof() const { return eof(first) && eof(second); }
+    [[nodiscard]] auto eof() const -> bool { return eof(first) && eof(second); }
 };
 
 template <typename S1, typename S2>
@@ -324,8 +316,8 @@ struct traits<chain<S1, S2>> {
 \brief given 2 arg_streams, returns an arg_stream of the 2 streams chained together
 */
 template <typename ArgStreamFirst, typename ArgStreamSecond>
-chain<ArgStreamFirst, ArgStreamSecond> make_chain(ArgStreamFirst& first_stream,
-                                                  ArgStreamSecond& second_stream) {
+auto make_chain(ArgStreamFirst& first_stream, ArgStreamSecond& second_stream)
+    -> chain<ArgStreamFirst, ArgStreamSecond> {
     return chain<ArgStreamFirst, ArgStreamSecond>(first_stream, second_stream);
 }
 
@@ -333,14 +325,11 @@ chain<ArgStreamFirst, ArgStreamSecond> make_chain(ArgStreamFirst& first_stream,
 \brief the empty-set arg stream has no arguments.  Not sure what this might be useful for.
 */
 struct nonarg {
-    bool eof() { return true; }
+    auto eof() -> bool { return true; }
 
     template <typename R>
-    R get_next_arg() {
+    auto get_next_arg() -> R {
         throw arg_stream::no_more_args();
-
-        return *(R*)32; // some compilers need a return; here's a bad one (but that doesn't require
-                        // default construction)
     }
 };
 
@@ -357,32 +346,29 @@ the front/back of an arg_stream.
 */
 template <typename T>
 struct single {
-    typedef T value_type;
+    using value_type = T;
 
     T value;
     unsigned int repeat; // yep, unsigned.
 
-    single(typename boost::add_reference<T const>::type t, unsigned int count = 1)
-        : value(t), repeat(count) {}
+    // T may itself be a reference type.
+    // NOLINTNEXTLINE(modernize-pass-by-value)
+    single(typename boost::add_reference<T const>::type t, unsigned int count = 1) :
+        value(t), repeat(count) {}
 
-    bool eof() { return repeat == 0; }
+    auto eof() -> bool { return repeat == 0; }
 
-    template <typename R,
-              typename std::enable_if<std::is_convertible_v<value_type, R>>::type* dummy = nullptr>
-    R convert_or_throw(
-        value_type& value) {
+    template <typename R, std::enable_if_t<std::is_convertible_v<value_type, R>>* dummy = nullptr>
+    auto convert_or_throw(value_type& value) -> R {
         return R(value);
     }
-    template <typename R,
-              typename std::enable_if<!std::is_convertible_v<value_type, R>>::type* dummy = nullptr>
-    R convert_or_throw(
-        value_type& value) {
+    template <typename R, std::enable_if_t<!std::is_convertible_v<value_type, R>>* dummy = nullptr>
+    auto convert_or_throw(value_type&) -> R {
         throw adobe::bad_cast();
-        return *(R*)value;
     }
 
     template <typename R>
-    R get_next_arg() {
+    auto get_next_arg() -> R {
         if (repeat) {
             repeat--;
         } else {
@@ -423,41 +409,40 @@ struct with_transform {
             has_entry_if_has_inverse_lookup<Class, R, has_inverse_lookup<Class>::value>::value;
     };
 
-    typedef ArgStream value_type;
-    typedef ArgStream arg_stream_type;
-    typedef Transformer transformer_type;
+    using value_type = ArgStream;
+    using arg_stream_type = ArgStream;
+    using transformer_type = Transformer;
 
     ArgStream& argstream;
     Transformer& transformer;
 
     with_transform(ArgStream& as, Transformer& trans) : argstream(as), transformer(trans) {}
 
-    bool eof() { return detail::eof_check(argstream); }
+    auto eof() -> bool { return detail::eof_check(argstream); }
 
     template <typename R>
-    R transforming_get(std::enable_if<has_transform<Transformer, R>::value>* = nullptr) {
-        typedef typename Transformer::template arg_stream_inverse_lookup<R>::type Rfrom;
+    auto transforming_get(std::enable_if<has_transform<Transformer, R>::value>* = nullptr) -> R {
+        using Rfrom = typename Transformer::template arg_stream_inverse_lookup<R>::type;
         return transformer.template arg_stream_transform<R>(
             arg_stream::get_next_arg<Rfrom>(argstream));
     }
     template <typename R>
-    R transforming_get(std::enable_if<!has_transform<Transformer, R>::value>* = nullptr) {
+    auto transforming_get(std::enable_if<!has_transform<Transformer, R>::value>* = nullptr) -> R {
         return arg_stream::get_next_arg<R>(argstream);
     }
 
     template <typename R>
-    R get_next_arg() {
+    auto get_next_arg() -> R {
         return transforming_get<R>();
     }
 };
 
 template <typename ArgStream, typename Transformer>
-with_transform<ArgStream, Transformer> make_transforming(ArgStream& as, Transformer& transformer) {
+auto make_transforming(ArgStream& as, Transformer& transformer)
+    -> with_transform<ArgStream, Transformer> {
     return with_transform<ArgStream, Transformer>(as, transformer);
 }
 
-} // namespace arg_stream
-} // namespace adobe
-
+} // namespace adobe::arg_stream
 
 #endif // include_guard

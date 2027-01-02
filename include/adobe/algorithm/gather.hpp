@@ -77,7 +77,7 @@ template <typename Iter, // Iter models BidirectionalIterator
           typename Pred>
 // Pred models UnaryPredicate
 [[deprecated("Use stlab::gather")]]
-std::pair<Iter, Iter> gather(Iter first, Iter last, Iter pivot, Pred pred) {
+auto gather(Iter first, Iter last, Iter pivot, Pred pred) -> std::pair<Iter, Iter> {
     return stlab::gather(first, last, pivot, pred);
 }
 
@@ -91,11 +91,10 @@ std::pair<Iter, Iter> gather(Iter first, Iter last, Iter pivot, Pred pred) {
 template <typename BidirectionalRange, //
           typename Pred>               // Pred models UnaryPredicate
 [[deprecated("Use stlab::gather")]]
-std::pair<typename boost::range_iterator<BidirectionalRange>::type,
-          typename boost::range_iterator<BidirectionalRange>::
-              type> gather(BidirectionalRange& range,
-                           typename boost::range_iterator<BidirectionalRange>::type pivot,
-                           Pred pred) {
+auto gather(BidirectionalRange& range,
+            typename boost::range_iterator<BidirectionalRange>::type pivot,
+            Pred pred) -> std::pair<typename boost::range_iterator<BidirectionalRange>::type,
+                                    typename boost::range_iterator<BidirectionalRange>::type> {
     return stlab::gather(boost::begin(range), boost::end(range), pivot, pred);
 }
 

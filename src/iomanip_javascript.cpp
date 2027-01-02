@@ -5,6 +5,14 @@
 */
 /**************************************************************************************************/
 
+#include <adobe/any_regular.hpp>
+#include <adobe/empty.hpp>
+#include <adobe/name.hpp>
+#include <adobe/serializable.hpp>
+#include <cstddef>
+#include <cstdint>
+#include <ios>
+#include <ostream>
 #ifdef ADOBE_STD_SERIALIZATION
 
 /**************************************************************************************************/
@@ -27,14 +35,14 @@ constexpr static_name_t javascript_name_k = "javascript"_name;
 
 /**************************************************************************************************/
 
-std::ostream& begin_javascript(std::ostream& os) {
+auto begin_javascript(std::ostream& os) -> std::ostream& {
     replace_pword<format_base, javascript_format>(os, format_base_idx());
     return os << begin_format;
 }
 
 /**************************************************************************************************/
 
-std::ostream& end_javascript(std::ostream& os) { return os << end_format; }
+auto end_javascript(std::ostream& os) -> std::ostream& { return os << end_format; }
 
 /**************************************************************************************************/
 
@@ -90,8 +98,7 @@ void javascript_format::stack_event(stream_type& os, bool is_push) {
 
             os << '}';
         } else if (self == seq_name_g && parent != bag_name_g) {
-            if (top.num_out_m > 0)
-                os << ' ';
+            if (top.num_out_m > 0) os << ' ';
 
             os << ']';
         }
@@ -124,8 +131,7 @@ void javascript_format::handle_atom(stream_type& os, bool is_push) {
         if (value.type_info() == typeid(string)) {
             os << '\'' << value.cast<string>() << '\'';
         } else if (value.type_info() == typeid(name_t)) {
-            if (!named_argument)
-                os << "new name(\'";
+            if (!named_argument) os << "new name(\'";
 
             os << value.cast<name_t>();
 
@@ -137,9 +143,9 @@ void javascript_format::handle_atom(stream_type& os, bool is_push) {
             os << (value.cast<bool>() ? "true" : "false");
         } else if (value.type_info() == typeid(double)) {
             double dbl_val(value.cast<double>());
-            std::int64_t int_val(static_cast<std::int64_t>(dbl_val));
+            auto int_val(static_cast<std::int64_t>(dbl_val));
 
-            if (dbl_val == int_val) {
+            if (dbl_val == static_cast<double>(int_val)) {
                 os << int_val;
             } else {
                 // For javascript, we want to output floating-point values in decimal-based

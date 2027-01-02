@@ -40,7 +40,7 @@ lexicographical_compare](https://www.boost.org/sgi/stl/lexicographical_compare.h
 template <class InputRange1, class InputRange2>
 [[deprecated(
     "Use std::ranges::lexicographical_compare; adapt its result to the old return type if needed.")]]
-inline bool lexicographical_compare(const InputRange1& range1, const InputRange2& range2) {
+inline auto lexicographical_compare(const InputRange1& range1, const InputRange2& range2) -> bool {
     return adobe::implementation::algorithm_ranges::lexicographical_compare(
         boost::begin(range1), boost::end(range1), boost::begin(range2), boost::end(range2));
 }
@@ -53,11 +53,11 @@ inline bool lexicographical_compare(const InputRange1& range1, const InputRange2
 template <class InputIterator1, class InputIterator2, class Compare>
 [[deprecated(
     "Use std::ranges::lexicographical_compare; adapt its result to the old return type if needed.")]]
-inline bool lexicographical_compare(InputIterator1 first1,
+inline auto lexicographical_compare(InputIterator1 first1,
                                     InputIterator1 last1,
                                     InputIterator2 first2,
                                     InputIterator2 last2,
-                                    Compare comp) {
+                                    Compare comp) -> bool {
     return adobe::implementation::algorithm_ranges::lexicographical_compare(
         first1, last1, first2, last2,
         std::bind(comp, std::placeholders::_1, std::placeholders::_2));
@@ -71,9 +71,9 @@ inline bool lexicographical_compare(InputIterator1 first1,
 template <class InputRange1, class InputRange2, class Compare>
 [[deprecated(
     "Use std::ranges::lexicographical_compare; adapt its result to the old return type if needed.")]]
-inline bool lexicographical_compare(const InputRange1& range1,
+inline auto lexicographical_compare(const InputRange1& range1,
                                     const InputRange2& range2,
-                                    Compare comp) {
+                                    Compare comp) -> bool {
     return adobe::implementation::algorithm_ranges::lexicographical_compare(
         boost::begin(range1), boost::end(range1), boost::begin(range2), boost::end(range2), comp);
 }

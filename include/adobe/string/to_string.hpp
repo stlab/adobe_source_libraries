@@ -10,6 +10,7 @@
 #define ADOBE_STRING_TO_STRING_HPP
 
 #include <algorithm>
+#include <array>
 #include <cfloat>
 #include <cstdio>
 #include <string>
@@ -83,7 +84,7 @@ namespace adobe {
 */
 
 template <typename O> // O models output iterator accepting type char
-O to_string(double x, O out, bool precise = false) {
+auto to_string(double x, O out, bool precise = false) -> O {
     ADOBE_ASSERT((-DBL_MAX <= x && x <= DBL_MAX) &&
                  "WARNING (sparent) : to_string() only supports finite values.");
 
@@ -100,13 +101,13 @@ O to_string(double x, O out, bool precise = false) {
           = 25 characters
         Use 32 as the next power-of-two for some safety with no overhead.
     */
-    char buf[32];
+    std::array<char, 32> buf;
 
 #if defined(_MSC_VER)
-    int size = _snprintf_s(&buf[0], sizeof(buf), sizeof(buf), "%.*g", precise ? 17 : 15, x);
+    int size = _snprintf_s(buf.data(), buf.size(), buf.size(), "%.*g", precise ? 17 : 15, x);
 #else
-    int size = std::snprintf(&buf[0], sizeof(buf), "%.*g", precise ? 17 : 15, x);
-    ADOBE_ASSERT(size < static_cast<int>(sizeof(buf)) && "WARNING (sparent) : snprintf truncated.");
+    int size = std::snprintf(buf.data(), buf.size(), "%.*g", precise ? 17 : 15, x);
+    ADOBE_ASSERT(size < static_cast<int>(buf.size()) && "WARNING (sparent) : snprintf truncated.");
 #endif
     ADOBE_ASSERT(size < (precise ? 25 : 23) &&
                  "WARNING (sparent) : to_string() result larger than expected.");
@@ -148,7 +149,7 @@ O to_string(double x, O out, bool precise = false) {
     are considered to be acceptable tradeoffs in light of the eliminated dependency. Some of those
     differences can be seen in ASL's `to_string` tests.
 */
-std::string to_string(double x);
+auto to_string(double x) -> std::string;
 
 /**************************************************************************************************/
 

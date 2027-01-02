@@ -22,7 +22,7 @@ namespace adobe {
 
 /**************************************************************************************************/
 
-typedef bool(keyword_extension_lookup_proc_signature_t)(const name_t&);
+using keyword_extension_lookup_proc_signature_t = bool(const name_t&);
 using keyword_extension_lookup_proc_t = std::function<keyword_extension_lookup_proc_signature_t>;
 
 /**************************************************************************************************/

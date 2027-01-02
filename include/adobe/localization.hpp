@@ -35,9 +35,9 @@ using localization_lookup_proc_t = std::function<std::string(const std::string&)
 
 void localization_register(const localization_lookup_proc_t& proc);
 
-std::string localization_invoke(const std::string& source);
+auto localization_invoke(const std::string& source) -> std::string;
 
-bool localization_ready();
+auto localization_ready() -> bool;
 
 //! @}
 

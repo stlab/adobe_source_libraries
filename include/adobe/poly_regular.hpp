@@ -36,7 +36,7 @@ namespace adobe {
 */
 
 struct poly_regular_interface : poly_copyable_interface {
-    virtual bool equals(const poly_regular_interface& new_value) const = 0;
+    [[nodiscard]] virtual auto equals(const poly_regular_interface& new_value) const -> bool = 0;
 };
 
 /**************************************************************************************************/
@@ -50,7 +50,7 @@ struct poly_regular_interface : poly_copyable_interface {
 
 template <typename T>
 struct poly_regular_instance : optimized_storage_type<T, poly_regular_interface>::type {
-    typedef typename optimized_storage_type<T, poly_regular_interface>::type base_t;
+    using base_t = typename optimized_storage_type<T, poly_regular_interface>::type;
 
     /*!
         Check that T models appropriate concept for C++ 2003
@@ -65,9 +65,10 @@ struct poly_regular_instance : optimized_storage_type<T, poly_regular_interface>
     /*!
         Move constructor
     */
-    poly_regular_instance(poly_regular_instance&& x) noexcept : base_t(std::move(x)) {}
+    poly_regular_instance(poly_regular_instance&& x) noexcept(
+        std::is_nothrow_move_constructible_v<base_t>) : base_t(std::move(x)) {}
 
-    bool equals(const poly_regular_interface& x) const {
+    [[nodiscard]] auto equals(const poly_regular_interface& x) const -> bool override {
         return this->type_info() == x.type_info() &&
                this->get() == *static_cast<const T*>(x.cast());
     }
@@ -82,7 +83,7 @@ struct poly_regular_instance : optimized_storage_type<T, poly_regular_interface>
 */
 
 struct regular : poly_base<poly_regular_interface, poly_regular_instance> {
-    typedef poly_base<poly_regular_interface, poly_regular_instance> base_t;
+    using base_t = poly_base<poly_regular_interface, poly_regular_instance>;
 
     /*!
         Construct from concrete regular
@@ -98,14 +99,13 @@ struct regular : poly_base<poly_regular_interface, poly_regular_instance> {
     regular(regular&& x) noexcept : base_t(std::move(x)) {}
 };
 
-
 /**************************************************************************************************/
 
 #if !defined(ADOBE_NO_DOCUMENTATION)
 
 /**************************************************************************************************/
 
-typedef poly<regular> poly_regular_t;
+using poly_regular_t = poly<regular>;
 
 /**************************************************************************************************/
 

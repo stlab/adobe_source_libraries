@@ -4,9 +4,11 @@
     or a copy at https://stlab.github.io/adobe_source_libraries/licenses.html)
 */
 
-
 /**************************************************************************************************/
 
+#include <boost/program_options/value_semantic.hpp>
+#include <cstdio>
+#include <exception>
 #include <filesystem>
 #include <fstream>
 #include <iostream>
@@ -23,12 +25,13 @@
 #include <adobe/unicode.hpp>
 
 #include "adam_test_parser.hpp"
+#include <adobe/config.hpp>
 
 /**************************************************************************************************/
 
 namespace {
 
-std::string grammar = "translation_unit       = interaction_list .         \n\
+constexpr auto grammar = "translation_unit       = interaction_list .         \n\
 interaction_list        = interaction [ \";\" ] [ interaction_list ].             \n\
 interaction             = update_decl | reinitialize_decl               \n\
                                       | dump_decl | check_decl | print_decl | assert_decl \n\
@@ -48,7 +51,7 @@ keywords                += \"update\" | \"reinitialize\" | \"check\" | \"dump\" 
 
 namespace po = boost::program_options;
 
-int main(int argc, char* argv[]) {
+auto main(int argc, char* argv[]) -> int try {
     bool success = true;
     try {
         po::options_description cmd_only("Command line only options");
@@ -77,11 +80,11 @@ int main(int argc, char* argv[]) {
         if (vm.count("help")) {
             std::cout << "Usage: pmeval [option]... [file]...\n";
             std::cout << cmd_only;
-            std::cout << "\n\nGrammar:\n" << grammar << std::endl;
+            std::cout << "\n\nGrammar:\n" << grammar << '\n';
         }
 
         if (vm.count("version")) {
-            std::cout << "Property model evaluator, version " << ADOBE_VERSION << std::endl;
+            std::cout << "Property model evaluator, version " << ADOBE_VERSION << '\n';
         }
 
         if (0 == vm.count("input-file")) {
@@ -91,29 +94,32 @@ int main(int argc, char* argv[]) {
         }
         std::vector<std::string> input_files(vm["input-file"].as<std::vector<std::string>>());
 
-        for (std::vector<std::string>::const_iterator i = input_files.begin(),
-                                                      end = input_files.end();
-             i != end; ++i) {
-            std::filesystem::path in_path(*i);
+        for (const auto& input_file : input_files) {
+            std::filesystem::path in_path(input_file);
             const auto& native_path{in_path.native()};
             std::ifstream in_stream(native_path.c_str());
 
             std::string path;
             adobe::copy_utf<char>(native_path.begin(), native_path.end(), std::back_inserter(path));
 
-            if (!in_stream.is_open())
-                std::cerr << "Could not open \"" << path << "\"!\n";
+            if (!in_stream.is_open()) std::cerr << "Could not open \"" << path << "\"!\n";
             if (!adobe::parse(in_stream, adobe::line_position_t(path.c_str()), std::cout))
                 success = false;
         }
     }
 
     catch (adobe::stream_error_t& e) {
-        std::cout << adobe::format_stream_error(e) << std::endl;
+        std::cout << adobe::format_stream_error(e) << '\n';
         success = false;
     }
 
     return success == true ? 0 : 1;
+} catch (const std::exception& error) {
+    (void)std::fprintf(stderr, "Exception: %s\n", error.what());
+    return 1;
+} catch (...) {
+    (void)std::fputs("Unknown exception\n", stderr);
+    return 1;
 }
 
 /**************************************************************************************************/

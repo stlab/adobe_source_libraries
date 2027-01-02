@@ -36,7 +36,7 @@ namespace adobe {
 
 template <typename T>
 struct poly_copyable_instance : optimized_storage_type<T, poly_copyable_interface>::type {
-    typedef typename optimized_storage_type<T, poly_copyable_interface>::type base_t;
+    using base_t = typename optimized_storage_type<T, poly_copyable_interface>::type;
 
     /*!
         Check that T models appropriate concept for C++ 2003
@@ -63,7 +63,7 @@ struct poly_copyable_instance : optimized_storage_type<T, poly_copyable_interfac
 */
 
 struct copyable : poly_base<poly_copyable_interface, poly_copyable_instance> {
-    typedef poly_base<poly_copyable_interface, poly_copyable_instance> base_t;
+    using base_t = poly_base<poly_copyable_interface, poly_copyable_instance>;
 
     /*!
         Construct from concrete copyable
@@ -77,14 +77,13 @@ struct copyable : poly_base<poly_copyable_interface, poly_copyable_instance> {
     copyable(copyable&& x) noexcept : base_t(std::move(x)) {}
 };
 
-
 /**************************************************************************************************/
 
 #if !defined(ADOBE_NO_DOCUMENTATION)
 
 /**************************************************************************************************/
 
-typedef poly<copyable> poly_copyable_t;
+using poly_copyable_t = poly<copyable>;
 
 /**************************************************************************************************/
 

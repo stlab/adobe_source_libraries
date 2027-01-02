@@ -39,9 +39,8 @@ namespace adobe {
 */
 template <class ForwardRange1, class ForwardRange2>
 [[deprecated("Use std::ranges::search; adapt its result to the old return type if needed.")]]
-inline
-    typename boost::range_const_iterator<ForwardRange1>::type search(const ForwardRange1& range1,
-                                                                     const ForwardRange2& range2) {
+inline auto search(const ForwardRange1& range1, const ForwardRange2& range2) ->
+    typename boost::range_const_iterator<ForwardRange1>::type {
     return adobe::implementation::algorithm_ranges::search(
         boost::begin(range1), boost::end(range1), boost::begin(range2), boost::end(range2));
 }
@@ -53,8 +52,8 @@ inline
 */
 template <class ForwardRange1, class ForwardRange2>
 [[deprecated("Use std::ranges::search; adapt its result to the old return type if needed.")]]
-inline typename boost::range_iterator<ForwardRange1>::type search(ForwardRange1& range1,
-                                                                  const ForwardRange2& range2) {
+inline auto search(ForwardRange1& range1, const ForwardRange2& range2) ->
+    typename boost::range_iterator<ForwardRange1>::type {
     return adobe::implementation::algorithm_ranges::search(
         boost::begin(range1), boost::end(range1), boost::begin(range2), boost::end(range2));
 }
@@ -66,11 +65,11 @@ inline typename boost::range_iterator<ForwardRange1>::type search(ForwardRange1&
 */
 template <class ForwardIterator1, class ForwardIterator2, class BinaryPredicate>
 [[deprecated("Use std::ranges::search; adapt its result to the old return type if needed.")]]
-inline ForwardIterator1 search(ForwardIterator1 first1,
-                               ForwardIterator1 last1,
-                               ForwardIterator2 first2,
-                               ForwardIterator2 last2,
-                               BinaryPredicate pred) {
+inline auto search(ForwardIterator1 first1,
+                   ForwardIterator1 last1,
+                   ForwardIterator2 first2,
+                   ForwardIterator2 last2,
+                   BinaryPredicate pred) -> ForwardIterator1 {
     return adobe::implementation::algorithm_ranges::search(
         first1, last1, first2, last2,
         std::bind(pred, std::placeholders::_1, std::placeholders::_2));
@@ -83,9 +82,8 @@ inline ForwardIterator1 search(ForwardIterator1 first1,
 */
 template <class ForwardRange1, class ForwardRange2, class BinaryPredicate>
 [[deprecated("Use std::ranges::search; adapt its result to the old return type if needed.")]]
-inline typename boost::range_iterator<ForwardRange1>::type search(ForwardRange1& range1,
-                                                                  const ForwardRange2& range2,
-                                                                  BinaryPredicate pred) {
+inline auto search(ForwardRange1& range1, const ForwardRange2& range2, BinaryPredicate pred) ->
+    typename boost::range_iterator<ForwardRange1>::type {
     return adobe::implementation::algorithm_ranges::search(
         boost::begin(range1), boost::end(range1), boost::begin(range2), boost::end(range2), pred);
 }
@@ -97,9 +95,8 @@ inline typename boost::range_iterator<ForwardRange1>::type search(ForwardRange1&
 */
 template <class ForwardRange1, class ForwardRange2, class BinaryPredicate>
 [[deprecated("Use std::ranges::search; adapt its result to the old return type if needed.")]]
-inline typename boost::range_const_iterator<ForwardRange1>::type search(const ForwardRange1& range1,
-                                                                        const ForwardRange2& range2,
-                                                                        BinaryPredicate pred) {
+inline auto search(const ForwardRange1& range1, const ForwardRange2& range2, BinaryPredicate pred)
+    -> typename boost::range_const_iterator<ForwardRange1>::type {
     return adobe::implementation::algorithm_ranges::search(
         boost::begin(range1), boost::end(range1), boost::begin(range2), boost::end(range2), pred);
 }
@@ -111,9 +108,8 @@ inline typename boost::range_const_iterator<ForwardRange1>::type search(const Fo
 */
 template <class ForwardRange, class Size, class T>
 [[deprecated("Use std::ranges::search_n; adapt its result to the old return type if needed.")]]
-inline typename boost::range_iterator<ForwardRange>::type search_n(ForwardRange& range,
-                                                                   Size count,
-                                                                   const T& value) {
+inline auto search_n(ForwardRange& range, Size count, const T& value) ->
+    typename boost::range_iterator<ForwardRange>::type {
     return adobe::implementation::algorithm_ranges::search_n(boost::begin(range), boost::end(range),
                                                              count, value);
 }
@@ -125,9 +121,8 @@ inline typename boost::range_iterator<ForwardRange>::type search_n(ForwardRange&
 */
 template <class ForwardRange, class Size, class T>
 [[deprecated("Use std::ranges::search_n; adapt its result to the old return type if needed.")]]
-inline typename boost::range_const_iterator<ForwardRange>::type search_n(const ForwardRange& range,
-                                                                         Size count,
-                                                                         const T& value) {
+inline auto search_n(const ForwardRange& range, Size count, const T& value) ->
+    typename boost::range_const_iterator<ForwardRange>::type {
     return adobe::implementation::algorithm_ranges::search_n(boost::begin(range), boost::end(range),
                                                              count, value);
 }
@@ -139,8 +134,9 @@ inline typename boost::range_const_iterator<ForwardRange>::type search_n(const F
 */
 template <class ForwardIterator, class Size, class T, class BinaryPredicate>
 [[deprecated("Use std::ranges::search_n; adapt its result to the old return type if needed.")]]
-inline ForwardIterator search_n(
-    ForwardIterator first, ForwardIterator last, Size count, const T& value, BinaryPredicate pred) {
+inline auto search_n(
+    ForwardIterator first, ForwardIterator last, Size count, const T& value, BinaryPredicate pred)
+    -> ForwardIterator {
     return adobe::implementation::algorithm_ranges::search_n(
         first, last, count, value, std::bind(pred, std::placeholders::_1, std::placeholders::_2));
 }
@@ -152,10 +148,8 @@ inline ForwardIterator search_n(
 */
 template <class ForwardRange, class Size, class T, class BinaryPredicate>
 [[deprecated("Use std::ranges::search_n; adapt its result to the old return type if needed.")]]
-inline typename boost::range_iterator<ForwardRange>::type search_n(ForwardRange& range,
-                                                                   Size count,
-                                                                   const T& value,
-                                                                   BinaryPredicate pred) {
+inline auto search_n(ForwardRange& range, Size count, const T& value, BinaryPredicate pred) ->
+    typename boost::range_iterator<ForwardRange>::type {
     return adobe::implementation::algorithm_ranges::search_n(boost::begin(range), boost::end(range),
                                                              count, value, pred);
 }
@@ -167,10 +161,8 @@ inline typename boost::range_iterator<ForwardRange>::type search_n(ForwardRange&
 */
 template <class ForwardRange, class Size, class T, class BinaryPredicate>
 [[deprecated("Use std::ranges::search_n; adapt its result to the old return type if needed.")]]
-inline typename boost::range_const_iterator<ForwardRange>::type search_n(const ForwardRange& range,
-                                                                         Size count,
-                                                                         const T& value,
-                                                                         BinaryPredicate pred) {
+inline auto search_n(const ForwardRange& range, Size count, const T& value, BinaryPredicate pred) ->
+    typename boost::range_const_iterator<ForwardRange>::type {
     return adobe::implementation::algorithm_ranges::search_n(boost::begin(range), boost::end(range),
                                                              count, value, pred);
 }

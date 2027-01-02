@@ -40,13 +40,13 @@ an empty_t by default.
 */
 
 struct empty_t : private boost::totally_ordered<empty_t> {
-    friend inline bool operator==(const empty_t&, const empty_t&) { return true; }
-    friend inline bool operator<(const empty_t&, const empty_t&) { return false; }
-    friend inline void swap(empty_t&, empty_t&) {}
+    friend inline auto operator==(const empty_t&, const empty_t&) -> bool { return true; }
+    friend inline auto operator<(const empty_t&, const empty_t&) -> bool { return false; }
+    friend inline void swap(empty_t&, empty_t&) noexcept {}
 };
 
 #if defined(ADOBE_STD_SERIALIZATION)
-std::ostream& operator<<(std::ostream& stream, const empty_t&);
+auto operator<<(std::ostream& stream, const empty_t&) -> std::ostream&;
 #endif
 
 /**************************************************************************************************/
@@ -62,6 +62,8 @@ std::ostream& operator<<(std::ostream& stream, const empty_t&);
 
 //!\ingroup util_misc
 template <typename Derived>
+// Derived is a tag, not a CRTP interface.
+// NOLINTNEXTLINE(bugprone-crtp-constructor-accessibility)
 struct empty_base {};
 
 /**************************************************************************************************/

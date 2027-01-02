@@ -6,6 +6,10 @@
 /**************************************************************************************************/
 
 #include <adobe/eve_parser.hpp>
+#include <adobe/istream.hpp>
+#include <array>
+#include <exception>
+#include <istream>
 #include <stlab/algorithm/binary_search.hpp>
 
 #include <algorithm>
@@ -21,6 +25,8 @@
 #include <string>
 
 #include <adobe/expression_parser.hpp>
+#include <utility>
+#include <vector>
 
 /**************************************************************************************************/
 
@@ -35,21 +41,21 @@ using namespace adobe;
 
 /**************************************************************************************************/
 
-static_name_t constant_k = "constant"_name;
-static_name_t interface_k = "interface"_name;
-static_name_t layout_k = "layout"_name;
-static_name_t logic_k = "logic"_name;
-static_name_t relate_k = "relate"_name;
-static_name_t unlink_k = "unlink"_name;
-static_name_t view_k = "view"_name;
-static_name_t when_k = "when"_name;
+constexpr static_name_t constant_k = "constant"_name;
+constexpr static_name_t interface_k = "interface"_name;
+constexpr static_name_t layout_k = "layout"_name;
+constexpr static_name_t logic_k = "logic"_name;
+constexpr static_name_t relate_k = "relate"_name;
+constexpr static_name_t unlink_k = "unlink"_name;
+constexpr static_name_t view_k = "view"_name;
+constexpr static_name_t when_k = "when"_name;
 
-static_name_t keyword_table[] = {constant_k, interface_k, layout_k, logic_k,
-                                 relate_k,   unlink_k,    view_k,   when_k};
+constexpr auto keyword_table = std::to_array<static_name_t>(
+    {constant_k, interface_k, layout_k, logic_k, relate_k, unlink_k, view_k, when_k});
 
 /**************************************************************************************************/
 
-bool keyword_lookup(const name_t& name) {
+auto keyword_lookup(const name_t& name) -> bool {
     using namespace adobe;
 
 #ifndef NDEBUG
@@ -68,13 +74,12 @@ bool keyword_lookup(const name_t& name) {
 
 class eve_parser : public expression_parser {
 public:
-    typedef eve_callback_suite_t::position_t position_t;
+    using position_t = eve_callback_suite_t::position_t;
 
-    eve_parser(const eve_callback_suite_t& assembler,
-               std::istream& in,
-               const line_position_t& position) :
-        expression_parser(in, position), assembler_m(assembler) {
-        set_keyword_extension_lookup(std::bind(&keyword_lookup, _1));
+    eve_parser(eve_callback_suite_t assembler, std::istream& in, const line_position_t& position) :
+        expression_parser(in, position), assembler_m(std::move(assembler)) {
+        set_keyword_extension_lookup(
+            [](auto&& PH1) -> auto { return keyword_lookup(std::forward<decltype(PH1)>(PH1)); });
 
         ADOBE_ASSERT(assembler_m.add_view_proc_m);
         //  ADOBE_ASSERT(assembler_m.add_cell_proc_m); Only required if you have a sheet state.
@@ -83,38 +88,40 @@ public:
     void parse(const position_t&);
 
 private:
-    typedef eve_callback_suite_t::relation_t relation_t;
-    typedef std::vector<relation_t> relation_set_t;
+    using relation_t = eve_callback_suite_t::relation_t;
+    using relation_set_t = std::vector<relation_t>;
 
-    bool is_layout_specifier(const position_t&);
-    bool is_qualified_cell_decl();
+    auto is_layout_specifier(const position_t&) -> bool;
+    auto is_qualified_cell_decl() -> bool;
 
-    bool is_interface_set_decl();
-    bool is_constant_set_decl();
-    bool is_logic_set_decl();
+    auto is_interface_set_decl() -> bool;
+    auto is_constant_set_decl() -> bool;
+    auto is_logic_set_decl() -> bool;
 
-    bool is_interface_cell_decl(const string& detailed);
-    bool is_constant_cell_decl(const string& detailed);
-    bool is_logic_cell_decl(const string& detailed);
+    auto is_interface_cell_decl(const string& detailed) -> bool;
+    auto is_constant_cell_decl(const string& detailed) -> bool;
+    auto is_logic_cell_decl(const string& detailed) -> bool;
 
-    bool is_relate_decl(line_position_t& position, array_t& expression, relation_set_t&, string&);
-    bool is_relate_expression_decl(relation_t&);
-    bool is_named_decl(name_t& cell_name, line_position_t& position, array_t& expression, string&);
+    auto is_relate_decl(line_position_t& position, array_t& expression, relation_set_t&, string&)
+        -> bool;
+    auto is_relate_expression_decl(relation_t&) -> bool;
+    auto is_named_decl(name_t& cell_name, line_position_t& position, array_t& expression, string&)
+        -> bool;
 
     // bool is_cell_decl(eve_callback_suite_t::cell_type_t);
-    bool is_initializer(line_position_t& position, array_t& expression);
-    bool is_conditional(line_position_t& position, array_t& expression);
+    auto is_initializer(line_position_t& position, array_t& expression) -> bool;
+    auto is_conditional(line_position_t& position, array_t& expression) -> bool;
 
-    bool is_define_expression(line_position_t&, array_t&);
+    auto is_define_expression(line_position_t&, array_t&) -> bool;
 
     void require_end_statement(string&);
-    bool is_view_definition(const position_t&);
-    bool is_view_statement_sequence(const position_t&);
-    bool is_view_class_decl(name_t& class_name, array_t& arguments);
+    auto is_view_definition(const position_t&) -> bool;
+    auto is_view_statement_sequence(const position_t&) -> bool;
+    auto is_view_class_decl(name_t& class_name, array_t& arguments) -> bool;
     void require_view_statement_list(const position_t&);
 
-    typedef bool (eve_parser::*set_decl_t)(const string& detailed);
-    bool is_set_decl(name_t, set_decl_t);
+    using set_decl_t = bool (eve_parser::*)(const string& detailed);
+    auto is_set_decl(name_t, set_decl_t) -> bool;
 
     eve_callback_suite_t assembler_m;
 };
@@ -127,7 +134,7 @@ void eve_parser::parse(const position_t& position) {
 
 /**************************************************************************************************/
 
-bool eve_parser::is_layout_specifier(const position_t& position) {
+auto eve_parser::is_layout_specifier(const position_t& position) -> bool {
     /* REVISIT (sparent) : Top level block is ignored. */
 
     using namespace adobe;
@@ -153,13 +160,13 @@ bool eve_parser::is_layout_specifier(const position_t& position) {
 
 /**************************************************************************************************/
 
-bool eve_parser::is_qualified_cell_decl() {
+auto eve_parser::is_qualified_cell_decl() -> bool {
     return is_interface_set_decl() || is_constant_set_decl() || is_logic_set_decl();
 }
 
 /**************************************************************************************************/
 
-bool eve_parser::is_set_decl(name_t token, set_decl_t set_decl) {
+auto eve_parser::is_set_decl(name_t token, set_decl_t set_decl) -> bool {
     if (!is_keyword(token)) return false;
 
     require_token(colon_k);
@@ -176,28 +183,28 @@ bool eve_parser::is_set_decl(name_t token, set_decl_t set_decl) {
 /**************************************************************************************************/
 
 //  output_set_decl         = "output"      ":" { [lead_comment] output_cell_decl }.
-bool eve_parser::is_interface_set_decl() {
+auto eve_parser::is_interface_set_decl() -> bool {
     return is_set_decl(interface_k, &eve_parser::is_interface_cell_decl);
 }
 
 /**************************************************************************************************/
 
 //  constant_set_decl       = "constant"    ":" { [lead_comment] constant_cell_decl }.
-bool eve_parser::is_constant_set_decl() {
+auto eve_parser::is_constant_set_decl() -> bool {
     return is_set_decl(constant_k, &eve_parser::is_constant_cell_decl);
 }
 
 /**************************************************************************************************/
 
 //  logic_set_decl          = "logic"       ":" { [lead_comment] logic_cell_decl }.
-bool eve_parser::is_logic_set_decl() {
+auto eve_parser::is_logic_set_decl() -> bool {
     return is_set_decl(logic_k, &eve_parser::is_logic_cell_decl);
 }
 
 /**************************************************************************************************/
 
 //  interface_cell_decl     = ["unlink"] identifier [initializer] [define_expression] end_statement.
-bool eve_parser::is_interface_cell_decl(const string& detailed) {
+auto eve_parser::is_interface_cell_decl(const string& detailed) -> bool {
     name_t cell_name;
     array_t initializer, expression;
     line_position_t initializer_position, expression_position;
@@ -222,7 +229,7 @@ bool eve_parser::is_interface_cell_decl(const string& detailed) {
 /**************************************************************************************************/
 
 //  constant_cell_decl      = identifier initializer end_statement.
-bool eve_parser::is_constant_cell_decl(const string& detailed) {
+auto eve_parser::is_constant_cell_decl(const string& detailed) -> bool {
     name_t cell_name;
     line_position_t position;
     array_t initializer;
@@ -266,7 +273,7 @@ bool eve_parser::is_cell_decl(eve_callback_suite_t::cell_type_t type)
 /**************************************************************************************************/
 
 //  logic_cell_decl         = named_decl | relate_decl.
-bool eve_parser::is_logic_cell_decl(const string& detailed) {
+auto eve_parser::is_logic_cell_decl(const string& detailed) -> bool {
     name_t cell_name;
     line_position_t position;
     array_t expression;
@@ -290,10 +297,10 @@ bool eve_parser::is_logic_cell_decl(const string& detailed) {
 
 //  relate_decl             = [conditional] "relate" "{" relate_expression relate_expression {
 // relate_expression } "}" [trail_comment]
-bool eve_parser::is_relate_decl(line_position_t& position,
+auto eve_parser::is_relate_decl(line_position_t& position,
                                 array_t& expression,
                                 relation_set_t& relation_set,
-                                string& brief) {
+                                string& brief) -> bool {
     /*
      REVISIT (sparent) : A relation_set_t needs a position independent of the continitional
      expression in order to report overconstraints. Here we "fudge" and reuse the conditional
@@ -337,7 +344,7 @@ bool eve_parser::is_relate_decl(line_position_t& position,
 
 //  relate_expression       = [lead_comment] identifier { "," identifier } define_expression
 //                              end_statement.
-bool eve_parser::is_relate_expression_decl(relation_t& relation) {
+auto eve_parser::is_relate_expression_decl(relation_t& relation) -> bool {
     (void)is_lead_comment(relation.detailed_m);
 
     name_t cell_name;
@@ -358,10 +365,10 @@ bool eve_parser::is_relate_expression_decl(relation_t& relation) {
 /**************************************************************************************************/
 
 //  named_decl              = identifier define_expression end_statement.
-bool eve_parser::is_named_decl(name_t& cell_name,
+auto eve_parser::is_named_decl(name_t& cell_name,
                                line_position_t& position,
                                array_t& expression,
-                               string& brief) {
+                               string& brief) -> bool {
     if (!is_identifier(cell_name)) return false;
     if (!is_define_expression(position, expression)) throw_exception("define_expression required");
     require_end_statement(brief);
@@ -371,7 +378,7 @@ bool eve_parser::is_named_decl(name_t& cell_name,
 /**************************************************************************************************/
 
 // initializer              = ":" expression.
-bool eve_parser::is_initializer(line_position_t& position, array_t& expression) {
+auto eve_parser::is_initializer(line_position_t& position, array_t& expression) -> bool {
     using namespace adobe;
 
     if (!is_token(colon_k)) return false;
@@ -385,7 +392,7 @@ bool eve_parser::is_initializer(line_position_t& position, array_t& expression) 
 /**************************************************************************************************/
 
 //  define_expression       = "<==" expression.
-bool eve_parser::is_define_expression(line_position_t& position, array_t& expression) {
+auto eve_parser::is_define_expression(line_position_t& position, array_t& expression) -> bool {
     if (!is_token(is_k)) return false;
 
     position = next_position();
@@ -397,7 +404,7 @@ bool eve_parser::is_define_expression(line_position_t& position, array_t& expres
 
 //  conditional = "when" "(" expression ")".
 
-bool eve_parser::is_conditional(line_position_t& position, array_t& expression) {
+auto eve_parser::is_conditional(line_position_t& position, array_t& expression) -> bool {
     if (!is_keyword(when_k)) return false;
 
     require_token(open_parenthesis_k);
@@ -420,7 +427,7 @@ void eve_parser::require_end_statement(string& brief) {
 
 /**************************************************************************************************/
 
-bool eve_parser::is_view_definition(const position_t& location) {
+auto eve_parser::is_view_definition(const position_t& location) -> bool {
     using namespace adobe;
 
     string detailed;
@@ -457,7 +464,7 @@ bool eve_parser::is_view_definition(const position_t& location) {
 
 /**************************************************************************************************/
 
-bool eve_parser::is_view_statement_sequence(const position_t& location) {
+auto eve_parser::is_view_statement_sequence(const position_t& location) -> bool {
     while (is_view_definition(location)) {
     }
     return true;
@@ -465,7 +472,7 @@ bool eve_parser::is_view_statement_sequence(const position_t& location) {
 
 /**************************************************************************************************/
 
-bool eve_parser::is_view_class_decl(name_t& class_name, array_t& arguments) {
+auto eve_parser::is_view_class_decl(name_t& class_name, array_t& arguments) -> bool {
     using namespace adobe;
 
     if (!is_identifier(class_name)) return false;
@@ -495,10 +502,10 @@ namespace adobe {
 
 /**************************************************************************************************/
 
-line_position_t parse(std::istream& in,
-                      const line_position_t& line_position,
-                      const eve_callback_suite_t::position_t& position,
-                      const eve_callback_suite_t& assembler) {
+auto parse(std::istream& in,
+           const line_position_t& line_position,
+           const eve_callback_suite_t::position_t& position,
+           const eve_callback_suite_t& assembler) -> line_position_t {
     eve_parser parser(assembler, in, line_position);
     try {
         parser.parse(position);

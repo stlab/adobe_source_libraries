@@ -7,7 +7,15 @@
 /******************************************************************************/
 
 // stdc++
+#include <boost/multiprecision/cpp_int.hpp> // IWYU pragma: keep
+#ifndef ADOBE_FNV_NO_BIGINTS
+#include <boost/multiprecision/cpp_int/literals.hpp>
+#endif
+#include <cstddef>
+#include <cstdint>
 #include <iostream>
+#include <stdexcept>
+#include <string>
 #include <vector>
 
 // boost
@@ -18,12 +26,12 @@
 
 /******************************************************************************/
 
-typedef std::vector<std::uint8_t> data_t;
+using data_t = std::vector<std::uint8_t>;
 
 /******************************************************************************/
 
 template <typename FNVType>
-bool print_expected_result(const FNVType& expected, const FNVType& result) {
+auto print_expected_result(const FNVType& expected, const FNVType& result) -> bool {
     std::cout << std::hex;
 
     bool match(expected == result);
@@ -46,8 +54,7 @@ bool print_expected_result(const FNVType& expected, const FNVType& result) {
 
 template <typename FNVType>
 void test_expected_result(const FNVType& expected, const FNVType& result) {
-    if (print_expected_result(expected, result))
-        return;
+    if (print_expected_result(expected, result)) return;
 
     throw std::runtime_error("Test failure.");
 }
@@ -85,12 +92,14 @@ void anybit_test(const std::string& data, const adobe::fnvtype<Bits>& expected) 
 
 /******************************************************************************/
 #ifndef ADOBE_FNV_NO_BIGINTS
-void multiprecision_test(const std::string& data, const adobe::fnvtype<32>& expected32,
-                         const adobe::fnvtype<64>& expected64,
-                         const adobe::fnvtype<128>& expected128,
-                         const adobe::fnvtype<256>& expected256,
-                         const adobe::fnvtype<512>& expected512,
-                         const adobe::fnvtype<1024>& expected1024) {
+void multiprecision_test(
+    const std::string& data,
+    const adobe::fnvtype<32>& expected32, // NOLINT(bugprone-easily-swappable-parameters)
+    const adobe::fnvtype<64>& expected64,
+    const adobe::fnvtype<128>& expected128,
+    const adobe::fnvtype<256>& expected256,
+    const adobe::fnvtype<512>& expected512,
+    const adobe::fnvtype<1024>& expected1024) {
     std::cout << "Data: '" << data << "'\n";
 
     test_expected_result(expected32, adobe::fnv1a<32>(data));

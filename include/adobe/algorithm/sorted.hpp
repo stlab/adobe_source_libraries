@@ -17,6 +17,7 @@
 #include <boost/range/end.hpp>
 
 #include <adobe/functional/operator.hpp>
+#include <utility>
 
 /**************************************************************************************************/
 
@@ -38,7 +39,7 @@ template <typename I, // I models ForwardIterator
           typename O>
 // O models StrictWeakOrdering on value_type(I)
 [[deprecated("Use stlab::strictly_sorted_until")]]
-I sorted(I f, I l, O o) {
+auto sorted(I f, I l, O o) -> I {
     return stlab::strictly_sorted_until(f, l, o);
 }
 
@@ -52,8 +53,8 @@ I sorted(I f, I l, O o) {
 /// Example: [1, 1, 2] returns the second 1; the result borrows the input.
 template <typename I> // I models ForwardIterator, value_type(I) models LessThanComparable
 [[deprecated("Use stlab::strictly_sorted_until")]]
-I sorted(I f, I l) {
-    return stlab::strictly_sorted_until(f, l, less());
+auto sorted(I f, I l) -> I {
+    return stlab::strictly_sorted_until(std::move(f), std::move(l), less());
 }
 
 /**************************************************************************************************/
@@ -68,7 +69,7 @@ template <typename I, // I models ForwardIterator
           typename O>
 // O models StrictWeakOrdering on value_type(I)
 [[deprecated("Use stlab::is_strictly_sorted")]]
-inline bool is_sorted(I f, I l, O o) {
+inline auto is_sorted(I f, I l, O o) -> bool {
     return stlab::is_strictly_sorted(f, l, o);
 }
 
@@ -82,8 +83,8 @@ inline bool is_sorted(I f, I l, O o) {
 /// Example: [1, 1, 2] returns false, unlike the no-argument range overload.
 template <typename I> // I models ForwardIterator, value_type(I) models LessThanComparable
 [[deprecated("Use stlab::is_strictly_sorted")]]
-inline bool is_sorted(I f, I l) {
-    return stlab::is_strictly_sorted(f, l, less());
+inline auto is_sorted(I f, I l) -> bool {
+    return stlab::is_strictly_sorted(std::move(f), std::move(l), less());
 }
 
 /**************************************************************************************************/
@@ -99,7 +100,7 @@ template <typename I, // I models ForwardIterator
           typename P>
 // P models UnaryFunction(value_type(I)) -> T
 [[deprecated("Use stlab::is_strictly_sorted")]]
-inline bool is_sorted(I f, I l, C c, P p) {
+inline auto is_sorted(I f, I l, C c, P p) -> bool {
     return stlab::is_strictly_sorted(f, l, c, p);
 }
 
@@ -117,7 +118,7 @@ template <typename I, // I models ForwardRange
           typename P>
 // P models UnaryFunction(value_type(I)) -> T
 [[deprecated("Use stlab::is_strictly_sorted")]]
-inline bool is_sorted(const I& r, C c, P p) {
+inline auto is_sorted(const I& r, C c, P p) -> bool {
     return stlab::is_strictly_sorted(boost::begin(r), boost::end(r), c, p);
 }
 
@@ -133,7 +134,7 @@ template <typename I, // I models ForwardRange
           typename C>
 // C models StrictWeakOrdering(T, T)
 [[deprecated("Use stlab::is_strictly_sorted")]]
-inline bool is_sorted(const I& r, C c) {
+inline auto is_sorted(const I& r, C c) -> bool {
     return stlab::is_strictly_sorted(boost::begin(r), boost::end(r), c);
 }
 
@@ -147,7 +148,7 @@ inline bool is_sorted(const I& r, C c) {
 /// Example: [1, 1, 2] returns true. Boost iterator-pair ranges remain supported.
 template <typename I> // I models ForwardRange
 [[deprecated("Use std::ranges::is_sorted")]]
-inline bool is_sorted(const I& r) {
+inline auto is_sorted(const I& r) -> bool {
     return std::ranges::is_sorted(boost::begin(r), boost::end(r), less());
 }
 

@@ -8,6 +8,8 @@
 
 #include <adobe/md5.hpp>
 
+#include <array>
+#include <bit>
 #include <cstdint>
 #include <cstring>
 
@@ -76,7 +78,7 @@ namespace {
 
 /**************************************************************************************************/
 
-void MD5Transform(std::uint32_t[4], std::uint8_t[64]);
+void MD5Transform(std::uint32_t*, std::uint8_t*);
 void Encode(std::uint8_t*, std::uint32_t*, std::uint16_t);
 void Decode(std::uint32_t*, std::uint8_t*, std::uint16_t);
 
@@ -84,55 +86,56 @@ void Decode(std::uint32_t*, std::uint8_t*, std::uint16_t);
 
 /* F, G, H and I are basic MD5 functions. */
 
-#define F(x, y, z) (((x) & (y)) | ((~x) & (z)))
-#define G(x, y, z) (((x) & (z)) | ((y) & (~z)))
+#define F(x, y, z) (((x) & (y)) | ((~(x)) & (z)))
+#define G(x, y, z) (((x) & (z)) | ((y) & (~(z))))
 #define H(x, y, z) ((x) ^ (y) ^ (z))
-#define I(x, y, z) ((y) ^ ((x) | (~z)))
+#define I(x, y, z) ((y) ^ ((x) | (~(z))))
 
 /**************************************************************************************************/
 
 /* ROTATE_LEFT rotates x left n bits. */
 
-#define ROTATE_LEFT(x, n) (((x) << (n)) | ((x) >> (32 - (n))))
+#define ROTATE_LEFT(x, n) std::rotl((x), (n))
 
 /**************************************************************************************************/
 
 /* FF, GG, HH, and II transformations for rounds 1, 2, 3, and 4.
 Rotation is separate from addition to prevent recomputation. */
 
-#define FF(a, b, c, d, x, s, ac)                                                                   \
-    {                                                                                              \
-        (a) += F((b), (c), (d)) + (x) + (std::uint32_t)(ac);                                       \
-        (a) = ROTATE_LEFT((a), (s));                                                               \
-        (a) += (b);                                                                                \
+#define FF(a, b, c, d, x, s, ac)                             \
+    {                                                        \
+        (a) += F((b), (c), (d)) + (x) + (std::uint32_t)(ac); \
+        (a) = ROTATE_LEFT((a), (s));                         \
+        (a) += (b);                                          \
     }
-#define GG(a, b, c, d, x, s, ac)                                                                   \
-    {                                                                                              \
-        (a) += G((b), (c), (d)) + (x) + (std::uint32_t)(ac);                                       \
-        (a) = ROTATE_LEFT((a), (s));                                                               \
-        (a) += (b);                                                                                \
+#define GG(a, b, c, d, x, s, ac)                             \
+    {                                                        \
+        (a) += G((b), (c), (d)) + (x) + (std::uint32_t)(ac); \
+        (a) = ROTATE_LEFT((a), (s));                         \
+        (a) += (b);                                          \
     }
-#define HH(a, b, c, d, x, s, ac)                                                                   \
-    {                                                                                              \
-        (a) += H((b), (c), (d)) + (x) + (std::uint32_t)(ac);                                       \
-        (a) = ROTATE_LEFT((a), (s));                                                               \
-        (a) += (b);                                                                                \
+#define HH(a, b, c, d, x, s, ac)                             \
+    {                                                        \
+        (a) += H((b), (c), (d)) + (x) + (std::uint32_t)(ac); \
+        (a) = ROTATE_LEFT((a), (s));                         \
+        (a) += (b);                                          \
     }
-#define II(a, b, c, d, x, s, ac)                                                                   \
-    {                                                                                              \
-        (a) += I((b), (c), (d)) + (x) + (std::uint32_t)(ac);                                       \
-        (a) = ROTATE_LEFT((a), (s));                                                               \
-        (a) += (b);                                                                                \
+#define II(a, b, c, d, x, s, ac)                             \
+    {                                                        \
+        (a) += I((b), (c), (d)) + (x) + (std::uint32_t)(ac); \
+        (a) = ROTATE_LEFT((a), (s));                         \
+        (a) += (b);                                          \
     }
 
 /**************************************************************************************************/
 
 /* MD5 basic transformation. Transforms state based on block. */
 
-void MD5Transform(std::uint32_t state[4], std::uint8_t block[64]) {
-    std::uint32_t a = state[0], b = state[1], c = state[2], d = state[3], x[16];
+void MD5Transform(std::uint32_t* state, std::uint8_t* block) {
+    std::uint32_t a = state[0], b = state[1], c = state[2], d = state[3];
+    std::array<std::uint32_t, 16> x;
 
-    Decode(x, block, 64);
+    Decode(x.data(), block, 64);
 
     /* Round 1 */
     FF(a, b, c, d, x[0], S11, 0xd76aa478);  /* 1 */
@@ -212,7 +215,7 @@ void MD5Transform(std::uint32_t state[4], std::uint8_t block[64]) {
     state[3] += d;
 
     /* Zeroize sensitive information. */
-    std::memset(x, 0, sizeof(x));
+    x.fill(0);
 }
 
 /**************************************************************************************************/
@@ -224,10 +227,10 @@ void Encode(std::uint8_t* output, std::uint32_t* input, std::uint16_t len) {
     std::uint16_t i, j;
 
     for (i = 0, j = 0; j < len; i++, j += 4) {
-        output[j] = (std::uint8_t)(input[i] & 0xff);
-        output[j + 1] = (std::uint8_t)((input[i] >> 8) & 0xff);
-        output[j + 2] = (std::uint8_t)((input[i] >> 16) & 0xff);
-        output[j + 3] = (std::uint8_t)((input[i] >> 24) & 0xff);
+        output[j] = static_cast<std::uint8_t>(input[i] & 0xffU);
+        output[j + 1] = static_cast<std::uint8_t>((input[i] >> 8U) & 0xffU);
+        output[j + 2] = static_cast<std::uint8_t>((input[i] >> 16U) & 0xffU);
+        output[j + 3] = static_cast<std::uint8_t>((input[i] >> 24U) & 0xffU);
     }
 }
 
@@ -240,8 +243,10 @@ void Decode(std::uint32_t* output, std::uint8_t* input, std::uint16_t len) {
     std::uint16_t i, j;
 
     for (i = 0, j = 0; j < len; i++, j += 4)
-        output[i] = ((std::uint32_t)input[j]) | (((std::uint32_t)input[j + 1]) << 8) |
-                    (((std::uint32_t)input[j + 2]) << 16) | (((std::uint32_t)input[j + 3]) << 24);
+        output[i] = (static_cast<std::uint32_t>(input[j])) |
+                    ((static_cast<std::uint32_t>(input[j + 1])) << 8U) |
+                    ((static_cast<std::uint32_t>(input[j + 2])) << 16U) |
+                    ((static_cast<std::uint32_t>(input[j + 3])) << 24U);
 }
 
 /**************************************************************************************************/
@@ -276,16 +281,14 @@ void md5_t::reset() {
 */
 
 void md5_t::update(void* input_block, std::size_t input_length) {
-
     /* Compute number of bytes mod 64 */
-    std::size_t index((count_m[0] >> 3) & 0x3f);
+    std::size_t index((count_m[0] >> 3U) & 0x3fU);
 
     /* Update number of bits */
-    std::uint32_t lsb_length(
-        static_cast<std::uint32_t>(input_length << 3)); // low order length in bits
+    auto lsb_length(static_cast<std::uint32_t>(input_length << 3U)); // low order length in bits
     count_m[0] += lsb_length;
-    count_m[1] += count_m[0] < lsb_length;                        // add cary bit
-    count_m[1] += static_cast<std::uint32_t>(input_length >> 29); // high order bits.
+    count_m[1] += count_m[0] < lsb_length;                         // add cary bit
+    count_m[1] += static_cast<std::uint32_t>(input_length >> 29U); // high order bits.
 
     std::size_t partLen(64 - index);
 
@@ -294,19 +297,21 @@ void md5_t::update(void* input_block, std::size_t input_length) {
 
     if (input_length >= partLen) {
         std::memcpy(&buffer_m[index], input_block, partLen);
-        MD5Transform(state_m, buffer_m);
+        MD5Transform(state_m.data(), buffer_m.data());
 
         // input_length is always <= 64 for the padding_s call in final(), so this loop body
         // never executes for that call; clang-analyzer can't correlate that bound across the
         // call boundary and reports a false positive here.
+        // NOLINTBEGIN(clang-analyzer-security.ArrayBound)
         for (i = partLen; i + 63 < input_length; i += 64)
-            MD5Transform(state_m, &static_cast<std::uint8_t*>(input_block)[i]); // NOLINT(clang-analyzer-security.ArrayBound)
+            MD5Transform(state_m.data(), &static_cast<std::uint8_t*>(input_block)[i]);
 
         index = 0;
     }
 
     /* Buffer remaining input */
-    std::memcpy(&buffer_m[index], &static_cast<std::uint8_t*>(input_block)[i], input_length - i); // NOLINT(clang-analyzer-security.ArrayBound)
+    std::memcpy(&buffer_m[index], &static_cast<std::uint8_t*>(input_block)[i], input_length - i);
+    // NOLINTEND(clang-analyzer-security.ArrayBound)
 }
 
 /**************************************************************************************************/
@@ -316,30 +321,27 @@ void md5_t::update(void* input_block, std::size_t input_length) {
     writing the the message digest and resets the context.
 */
 
-md5_t::digest_t md5_t::final() {
-    static std::uint8_t padding_s[64] = {0x80, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-                                         0,    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-                                         0,    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-                                         0,    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
+auto md5_t::final() -> md5_t::digest_t {
+    static std::array<std::uint8_t, 64> padding_s = {0x80};
 
     digest_t digest;
 
-    std::uint8_t bits[8];
+    std::array<std::uint8_t, 8> bits;
 
     /* Save number of bits */
-    Encode(bits, count_m, 8);
+    Encode(bits.data(), count_m.data(), 8);
 
     /* Pad out to 56 mod 64. */
-    std::size_t index((count_m[0] >> 3) & 0x3f);
+    std::size_t index((count_m[0] >> 3U) & 0x3fU);
     std::size_t padLen((index < 56) ? (56 - index) : (120 - index));
 
-    update(padding_s, padLen);
+    update(padding_s.data(), padLen);
 
     /* Append length (before padding) */
-    update(bits, 8);
+    update(bits.data(), 8);
 
     /* Store state in digest */
-    Encode(&digest[0], state_m, 16);
+    Encode(&digest[0], state_m.data(), 16);
 
     /* Reset sensitive information. */
     reset();

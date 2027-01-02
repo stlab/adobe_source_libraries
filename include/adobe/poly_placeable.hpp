@@ -17,7 +17,6 @@
 #include <adobe/placeable_concept.hpp>
 #include <adobe/poly.hpp>
 
-
 /**************************************************************************************************/
 
 namespace adobe {
@@ -50,20 +49,20 @@ struct poly_placeable_interface : poly_copyable_interface {
 
 template <typename T>
 struct poly_placeable_instance : optimized_storage_type<T, poly_placeable_interface>::type {
-    typedef typename optimized_storage_type<T, poly_placeable_interface>::type base_t;
+    using base_t = typename optimized_storage_type<T, poly_placeable_interface>::type;
 
     BOOST_CLASS_REQUIRE(T, adobe, PlaceableConcept);
 
     poly_placeable_instance(const T& x) : base_t(x) {}
-    poly_placeable_instance(poly_placeable_instance&& x) : base_t(std::move(x)) {}
+    poly_placeable_instance(poly_placeable_instance&& x) noexcept(
+        std::is_nothrow_move_constructible_v<base_t>) : base_t(std::move(x)) {}
 
-    void measure(extents_t& result) { PlaceableConcept<T>::measure(this->get(), result); }
+    void measure(extents_t& result) override { PlaceableConcept<T>::measure(this->get(), result); }
 
-    void place(const place_data_t& place_data) {
+    void place(const place_data_t& place_data) override {
         PlaceableConcept<T>::place(this->get(), place_data);
     }
 };
-
 
 /**************************************************************************************************/
 
@@ -75,12 +74,14 @@ models \ref adobe::PlaceableConcept when T does.
 */
 
 struct placeable : public poly_base<poly_placeable_interface, poly_placeable_instance> {
-    typedef poly_base<poly_placeable_interface, poly_placeable_instance> base_t;
+    using base_t = poly_base<poly_placeable_interface, poly_placeable_instance>;
 
     template <typename T>
     explicit placeable(const T& x) : base_t(x) {}
 
-    placeable(placeable&& x) : base_t(std::move(x)) {}
+    // The erased value can have a throwing move.
+    // NOLINTNEXTLINE(bugprone-unsafe-to-allow-exceptions,performance-noexcept-move-constructor)
+    placeable(placeable&& x) noexcept(false) : base_t(std::move(x)) {}
 
     void measure(extents_t& result) { interface_ref().measure(result); }
 
@@ -97,7 +98,7 @@ struct placeable : public poly_base<poly_placeable_interface, poly_placeable_ins
 
 
 */
-typedef poly<placeable> poly_placeable_t;
+using poly_placeable_t = poly<placeable>;
 
 /**************************************************************************************************/
 
@@ -122,12 +123,13 @@ struct poly_placeable_twopass_interface : public poly_placeable_interface {
 template <typename T>
 struct poly_placeable_twopass_instance
     : optimized_storage_type<T, poly_placeable_twopass_interface>::type {
-    typedef typename optimized_storage_type<T, poly_placeable_twopass_interface>::type base_t;
+    using base_t = typename optimized_storage_type<T, poly_placeable_twopass_interface>::type;
 
     BOOST_CLASS_REQUIRE(T, adobe, PlaceableTwoPassConcept);
 
     poly_placeable_twopass_instance(const T& x) : base_t(x) {}
-    poly_placeable_twopass_instance(poly_placeable_twopass_instance&& x) : base_t(std::move(x)) {}
+    poly_placeable_twopass_instance(poly_placeable_twopass_instance&& x) noexcept(
+        std::is_nothrow_move_constructible_v<base_t>) : base_t(std::move(x)) {}
 
     void measure(extents_t& result) { PlaceableTwoPassConcept<T>::measure(this->get(), result); }
 
@@ -148,12 +150,14 @@ struct poly_placeable_twopass_instance
 */
 struct placeable_twopass
     : public poly_base<poly_placeable_twopass_interface, poly_placeable_twopass_instance> {
-    typedef poly_base<poly_placeable_twopass_interface, poly_placeable_twopass_instance> base_t;
+    using base_t = poly_base<poly_placeable_twopass_interface, poly_placeable_twopass_instance>;
 
     template <typename T>
     explicit placeable_twopass(const T& x) : base_t(x) {}
 
-    placeable_twopass(placeable_twopass&& x) : base_t(std::move(x)) {}
+    // The erased value can have a throwing move.
+    // NOLINTNEXTLINE(bugprone-unsafe-to-allow-exceptions,performance-noexcept-move-constructor)
+    placeable_twopass(placeable_twopass&& x) noexcept(false) : base_t(std::move(x)) {}
 
     void measure(extents_t& result) { interface_ref().measure(result); }
 
@@ -175,7 +179,7 @@ struct placeable_twopass
 
 */
 
-typedef poly<placeable_twopass> poly_placeable_twopass_t;
+using poly_placeable_twopass_t = poly<placeable_twopass>;
 
 /**************************************************************************************************/
 

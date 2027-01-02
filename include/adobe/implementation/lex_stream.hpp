@@ -16,10 +16,11 @@
 #include <adobe/istream.hpp>
 
 #include <iosfwd>
+#include <utility>
 
 /**************************************************************************************************/
 
-void swap(adobe::lex_stream_t&, adobe::lex_stream_t&);
+void swap(adobe::lex_stream_t&, adobe::lex_stream_t&) noexcept;
 
 /**************************************************************************************************/
 
@@ -36,14 +37,14 @@ public:
 
     ~lex_stream_t();
 
-    lex_stream_t& operator=(const lex_stream_t& rhs);
+    auto operator=(const lex_stream_t& rhs) -> lex_stream_t&;
 #endif // !defined(ADOBE_NO_DOCUMENTATION)
 
-    const stream_lex_token_t& get();
+    auto get() -> const stream_lex_token_t&;
 
     void putback();
 
-    const line_position_t& next_position();
+    auto next_position() -> const line_position_t&;
 
     void set_keyword_extension_lookup(const keyword_extension_lookup_proc_t& proc);
 
@@ -51,7 +52,7 @@ public:
 
 #if !defined(ADOBE_NO_DOCUMENTATION)
 private:
-    friend void ::swap(adobe::lex_stream_t&, adobe::lex_stream_t&);
+    friend void ::swap(adobe::lex_stream_t&, adobe::lex_stream_t&) noexcept;
 
     struct implementation_t;
 
@@ -65,7 +66,7 @@ private:
 
 /**************************************************************************************************/
 
-inline void swap(adobe::lex_stream_t& x, adobe::lex_stream_t& y) {
+inline void swap(adobe::lex_stream_t& x, adobe::lex_stream_t& y) noexcept {
     std::swap(x.object_m, y.object_m);
 }
 

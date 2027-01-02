@@ -8,6 +8,7 @@
 #include <adobe/localization.hpp>
 
 #include <stdexcept>
+#include <string>
 
 /**************************************************************************************************/
 
@@ -15,7 +16,7 @@ namespace {
 
 /**************************************************************************************************/
 
-adobe::localization_lookup_proc_t& localization_proc() {
+auto localization_proc() -> adobe::localization_lookup_proc_t& {
     static adobe::localization_lookup_proc_t localization_lookup_proc_s;
 
     return localization_lookup_proc_s;
@@ -33,14 +34,14 @@ namespace adobe {
 
 void localization_register(const localization_lookup_proc_t& proc) { localization_proc() = proc; }
 
-std::string localization_invoke(const std::string& source) {
+auto localization_invoke(const std::string& source) -> std::string {
     if (!localization_proc())
         throw std::runtime_error("Attempting to call an unregistered localization routine.");
 
     return localization_proc()(source);
 }
 
-bool localization_ready() { return static_cast<bool>(localization_proc()); }
+auto localization_ready() -> bool { return static_cast<bool>(localization_proc()); }
 
 /**************************************************************************************************/
 

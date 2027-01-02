@@ -5,11 +5,14 @@
 */
 /**************************************************************************************************/
 
+#include <type_traits>
 #define DOCTEST_CONFIG_USE_STD_HEADERS
 #include <doctest/doctest.h>
 
 #include <stlab/enum_ops.hpp>
 
+// Exercise the default enum representation.
+// NOLINTNEXTLINE(performance-enum-size)
 enum Number {
     num_neg_one = -1,
     num_0 = 0,
@@ -22,8 +25,12 @@ enum Number {
     num_7 = 7
 };
 
-enum class Views : int { None = 0, Text = 1 << 0, Icon = 1 << 1, Preview = 1 << 2 };
+// Exercise int-backed bitmask enums.
+// NOLINTNEXTLINE(performance-enum-size)
+enum class Views : int { None = 0, Text = 1U << 0U, Icon = 1U << 1U, Preview = 1U << 2U };
 
+// Exercise int-backed scoped enums.
+// NOLINTNEXTLINE(performance-enum-size)
 enum class Num : int {
     num_0 = 0,
     num_1 = 1,

@@ -5,6 +5,12 @@
 */
 /**************************************************************************************************/
 
+#include <adobe/any_regular.hpp>
+#include <adobe/empty.hpp>
+#include <adobe/name.hpp>
+#include <adobe/serializable.hpp>
+#include <cstddef>
+#include <ostream>
 #ifdef ADOBE_STD_SERIALIZATION
 
 /**************************************************************************************************/
@@ -74,8 +80,7 @@ void asl_cel_format::stack_event(stream_type& os, bool is_push) {
 
             os << '}';
         } else if (self == seq_name_g && parent != bag_name_g) {
-            if (top.num_out_m > 0)
-                os << ' ';
+            if (top.num_out_m > 0) os << ' ';
 
             os << ']';
         }
@@ -91,7 +96,7 @@ void asl_cel_format::handle_atom(stream_type& os, bool is_push) {
     const serializable_t& value(top.value());
     bool outputting_bag(parent == seq_name_g && grandparent == bag_name_g);
     std::size_t& num_out(outputting_bag ? stack_n(2).num_out_m : stack_n(1).num_out_m);
-    bool named_argument(outputting_bag && (num_out & 0x1) == 0);
+    bool named_argument(outputting_bag && (num_out & 0x1U) == 0);
 
     if (is_push) {
         // if this is not the first item in the element, add a comma and set up a newline
@@ -108,23 +113,19 @@ void asl_cel_format::handle_atom(stream_type& os, bool is_push) {
         if (value.type_info() == typeid(string)) {
             bool escape(needs_entity_escape(value.cast<string>()));
 
-            if (escape_m && escape)
-                os << "xml_unescape(";
+            if (escape_m && escape) os << "xml_unescape(";
 
             os << '\"'
                << (escape_m && escape ? entity_escape(value.cast<string>()) : value.cast<string>())
                << '\"';
 
-            if (escape_m && escape)
-                os << ")";
+            if (escape_m && escape) os << ")";
         } else if (value.type_info() == typeid(name_t)) {
-            if (!named_argument)
-                os << '@';
+            if (!named_argument) os << '@';
 
             os << value.cast<name_t>();
 
-            if (outputting_bag && named_argument)
-                os << ": ";
+            if (outputting_bag && named_argument) os << ": ";
         } else if (value.type_info() == typeid(bool)) {
             os << (value.cast<bool>() ? "true" : "false");
         } else if (value.type_info() == typeid(double)) {
@@ -146,7 +147,7 @@ void asl_cel_format::handle_atom(stream_type& os, bool is_push) {
 
 /**************************************************************************************************/
 
-std::ostream& begin_asl_cel(std::ostream& os) {
+auto begin_asl_cel(std::ostream& os) -> std::ostream& {
     replace_pword<format_base, asl_cel_format>(os, format_base_idx(), true);
 
     return os << begin_format;
@@ -154,11 +155,11 @@ std::ostream& begin_asl_cel(std::ostream& os) {
 
 /**************************************************************************************************/
 
-std::ostream& end_asl_cel(std::ostream& os) { return os << end_format; }
+auto end_asl_cel(std::ostream& os) -> std::ostream& { return os << end_format; }
 
 /**************************************************************************************************/
 
-std::ostream& begin_asl_cel_unsafe(std::ostream& os) {
+auto begin_asl_cel_unsafe(std::ostream& os) -> std::ostream& {
     replace_pword<format_base, asl_cel_format>(os, format_base_idx(), false);
 
     return os << begin_format;
@@ -166,7 +167,7 @@ std::ostream& begin_asl_cel_unsafe(std::ostream& os) {
 
 /**************************************************************************************************/
 
-std::ostream& end_asl_cel_unsafe(std::ostream& os) { return os << end_format; }
+auto end_asl_cel_unsafe(std::ostream& os) -> std::ostream& { return os << end_format; }
 
 /**************************************************************************************************/
 

@@ -4,12 +4,14 @@
     (See accompanying file LICENSE_1_0.txt or copy at http://www.boost.org/LICENSE_1_0.txt)
 */
 
+#include <cstddef>
 #include <doctest/doctest.h>
 
 #include <array>
 #include <filesystem>
 #include <fstream>
 #include <iomanip>
+#include <ios>
 #include <sstream>
 
 #include <adobe/md5.hpp>
@@ -20,7 +22,7 @@ TEST_CASE("MD5 matches the binary fixture digest") {
     REQUIRE(stream.is_open());
 
     adobe::md5_t md5;
-    std::array<char, 256 * 1024> buffer;
+    std::array<char, std::size_t{256} * 1024U> buffer;
     while (stream.read(buffer.data(), buffer.size()) || stream.gcount() != 0) {
         md5.update(buffer.data(), static_cast<std::size_t>(stream.gcount()));
     }

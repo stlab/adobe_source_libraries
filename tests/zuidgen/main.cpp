@@ -7,18 +7,21 @@
 
 #include <adobe/config.hpp>
 
-#include <adobe/algorithm/sort.hpp>
 #include <adobe/zuid.hpp>
+#include <algorithm>
 
 #include <cassert>
+#include <cstdio>
+#include <exception>
 #include <iostream>
+#include <string>
 #include <vector>
 
 /**************************************************************************************************/
 
 /**************************************************************************************************/
 
-int main(int argc, char** argv) {
+auto main(int argc, char** argv) -> int try {
     if (argc > 1) {
         if (std::string(argv[1]) == "--test") {
             std::string test_uuid("baadf00d-cafe-1337-d00d-feeddeadbeef");
@@ -27,7 +30,7 @@ int main(int argc, char** argv) {
             adobe::zuid_t zuid1(test_uuid);
             adobe::zuid_t zuid2(test_uuid2.c_str());
 
-            std::cout << "Extended test:" << std::endl;
+            std::cout << "Extended test:" << '\n';
 
             assert(zuid1.str() == test_uuid);
             assert(zuid2.c_str() == test_uuid2);
@@ -46,60 +49,63 @@ int main(int argc, char** argv) {
 
             assert(adobe::zuid_t::null.str() == "00000000-0000-0000-0000-000000000000");
 
-            std::cout << "Default ctor'd zuid: " << adobe::zuid_t().c_str() << std::endl;
+            std::cout << "Default ctor'd zuid: " << adobe::zuid_t().c_str() << '\n';
 
-            std::cout << "Known bad uuid1: " << adobe::zuid_t("").c_str() << std::endl
-                      << "          uuid2: " << adobe::zuid_t("bad").c_str() << std::endl
-                      << "          uuid3: " << adobe::zuid_t("bad-f00d").c_str() << std::endl
-                      << "          uuid4: " << adobe::zuid_t("bad-f00d-badd").c_str() << std::endl
-                      << "          uuid5: " << adobe::zuid_t("bad-f00d-badd-d00d").c_str()
-                      << std::endl
+            std::cout << "Known bad uuid1: " << adobe::zuid_t("").c_str() << '\n'
+                      << "          uuid2: " << adobe::zuid_t("bad").c_str() << '\n'
+                      << "          uuid3: " << adobe::zuid_t("bad-f00d").c_str() << '\n'
+                      << "          uuid4: " << adobe::zuid_t("bad-f00d-badd").c_str() << '\n'
+                      << "          uuid5: " << adobe::zuid_t("bad-f00d-badd-d00d").c_str() << '\n'
                       << "          uuid6: " << adobe::zuid_t("bad-f00d-badd-d00d-deadbeef").c_str()
-                      << std::endl;
+                      << '\n';
 
-            std::cout << "Sort Test:" << std::endl;
+            std::cout << "Sort Test:" << '\n';
 
-            typedef std::vector<adobe::zuid_t> zuid_set_t;
+            using zuid_set_t = std::vector<adobe::zuid_t>;
 
             adobe::zuid_t domain(test_uuid);
 
             zuid_set_t zuid_set;
 
-            zuid_set.push_back(adobe::zuid_t(domain, "Ted,"));
-            zuid_set.push_back(adobe::zuid_t(domain, "Something"));
-            zuid_set.push_back(adobe::zuid_t(domain, "is"));
-            zuid_set.push_back(adobe::zuid_t(domain, "definitely"));
-            zuid_set.push_back(adobe::zuid_t(domain, "afoot"));
-            zuid_set.push_back(adobe::zuid_t(domain, "at"));
-            zuid_set.push_back(adobe::zuid_t(domain, "the"));
-            zuid_set.push_back(adobe::zuid_t(domain, "Circle"));
-            zuid_set.push_back(adobe::zuid_t(domain, "K"));
+            zuid_set.emplace_back(domain, "Ted,");
+            zuid_set.emplace_back(domain, "Something");
+            zuid_set.emplace_back(domain, "is");
+            zuid_set.emplace_back(domain, "definitely");
+            zuid_set.emplace_back(domain, "afoot");
+            zuid_set.emplace_back(domain, "at");
+            zuid_set.emplace_back(domain, "the");
+            zuid_set.emplace_back(domain, "Circle");
+            zuid_set.emplace_back(domain, "K");
 
-            for (zuid_set_t::iterator first(zuid_set.begin()), last(zuid_set.end()); first != last;
-                 ++first)
-                std::cout << ' ' << first->c_str() << std::endl;
+            for (auto& first : zuid_set)
+                std::cout << ' ' << first.c_str() << '\n';
 
-            adobe::sort(zuid_set);
+            std::ranges::sort(zuid_set);
 
-            std::cout << "Sorted:" << std::endl;
+            std::cout << "Sorted:" << '\n';
 
-            for (zuid_set_t::iterator first(zuid_set.begin()), last(zuid_set.end()); first != last;
-                 ++first)
-                std::cout << ' ' << first->c_str() << std::endl;
+            for (auto& first : zuid_set)
+                std::cout << ' ' << first.c_str() << '\n';
         } else {
             std::cout << "Adobe Source Libraries ZUID generator; version " << ADOBE_VERSION_MAJOR
-                      << '.' << ADOBE_VERSION_MINOR << '.' << ADOBE_VERSION_SUBMINOR << std::endl
-                      << "http://stlab.adobe.com" << std::endl
-                      << std::endl;
-            std::cout << "Usage:" << std::endl;
-            std::cout << "  " << argv[0] << std::endl;
-            std::cout << "    > generate a ZUID" << std::endl;
-            std::cout << "  " << argv[0] << " --test" << std::endl;
-            std::cout << "    > Run extended test over adobe::zuid_t API" << std::endl;
+                      << '.' << ADOBE_VERSION_MINOR << '.' << ADOBE_VERSION_SUBMINOR << '\n'
+                      << "http://stlab.adobe.com" << '\n'
+                      << '\n';
+            std::cout << "Usage:" << '\n';
+            std::cout << "  " << argv[0] << '\n';
+            std::cout << "    > generate a ZUID" << '\n';
+            std::cout << "  " << argv[0] << " --test" << '\n';
+            std::cout << "    > Run extended test over adobe::zuid_t API" << '\n';
         }
     } else {
-        std::cout << adobe::zuid_t().c_str() << std::endl;
+        std::cout << adobe::zuid_t().c_str() << '\n';
     }
 
     return 0;
+} catch (const std::exception& error) {
+    (void)std::fprintf(stderr, "Exception: %s\n", error.what());
+    return 1;
+} catch (...) {
+    (void)std::fputs("Unknown exception\n", stderr);
+    return 1;
 }

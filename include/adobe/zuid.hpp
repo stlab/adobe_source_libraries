@@ -81,6 +81,8 @@ struct uuid_t {
     std::uint32_t data1_m;
     std::uint16_t data2_m;
     std::uint16_t data3_m;
+    // Preserve the public UUID wire-format aggregate.
+    // NOLINTNEXTLINE(modernize-avoid-c-arrays)
     std::uint8_t data4_m[8];
 #endif
 };
@@ -97,31 +99,33 @@ public:
 #endif
 
     explicit zuid_t(const uuid_t&);
+    /// Parses a UUID, or yields null if any field is missing.
     explicit zuid_t(const std::string&);
+    /// Parses a UUID, or yields null if any field is missing.
     explicit zuid_t(const char*);
 
     zuid_t(const zuid_t& name_space, const std::string& name);
 
 #if !defined(ADOBE_NO_DOCUMENTATION)
-    zuid_t& operator=(const zuid_t&);
-    zuid_t& operator=(const uuid_t&);
+    auto operator=(const zuid_t&) -> zuid_t&;
+    auto operator=(const uuid_t&) -> zuid_t&;
 #endif
 
-    std::string str() const;
-    char* c_str() const;
+    [[nodiscard]] auto str() const -> std::string;
+    [[nodiscard]] auto c_str() const -> char*;
 
     static const zuid_t null;
 
 #if !defined(ADOBE_NO_DOCUMENTATION)
-    enum { string_size_k = 36 };
+    static constexpr int string_size_k = 36;
 
 private:
-    friend bool operator==(const zuid_t& a, const zuid_t& b);
-    friend bool operator<(const zuid_t& a, const zuid_t& b);
+    friend auto operator==(const zuid_t& a, const zuid_t& b) -> bool;
+    friend auto operator<(const zuid_t& a, const zuid_t& b) -> bool;
 
     struct zeroed {};
 
-    zuid_t(zeroed);
+    zuid_t(zeroed) noexcept;
 
     uuid_t uuid_m;
 #endif
@@ -130,8 +134,8 @@ private:
 /**************************************************************************************************/
 #if !defined(ADOBE_NO_DOCUMENTATION)
 
-bool operator==(const zuid_t& a, const zuid_t& b);
-bool operator<(const zuid_t& a, const zuid_t& b);
+auto operator==(const zuid_t& a, const zuid_t& b) -> bool;
+auto operator<(const zuid_t& a, const zuid_t& b) -> bool;
 
 #endif
 

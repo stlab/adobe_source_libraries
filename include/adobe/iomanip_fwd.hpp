@@ -28,9 +28,9 @@ class format_base;
 
 /**************************************************************************************************/
 
-int format_base_idx();
+auto format_base_idx() -> int;
 
-format_base* get_formatter(std::ostream& os);
+auto get_formatter(std::ostream& os) -> format_base*;
 
 /**************************************************************************************************/
 

@@ -8,6 +8,7 @@
 #ifndef ADOBE_JSON_HPP
 #define ADOBE_JSON_HPP
 
+#include <array>
 #include <cfloat>
 #include <cmath>
 #include <cstddef>
@@ -50,30 +51,28 @@ class json_parser {
     constexpr static double kNaN = std::numeric_limits<double>::quiet_NaN();
 
 public:
-    typedef typename T::object_type object_type;
-    typedef typename T::array_type array_type;
-    typedef typename T::value_type value_type;
-    typedef typename T::string_type string_type;
-    typedef typename T::key_type key_type;
+    using object_type = typename T::object_type;
+    using array_type = typename T::array_type;
+    using value_type = typename T::value_type;
+    using string_type = typename T::string_type;
+    using key_type = typename T::key_type;
 
     /*
     We want both empty and error values to be infinity as it will be an invalid
     JSON value and is something we can check against to assert validity. We also
     allow 'junk' as it is the end of this token and on to the next one.
     */
-    explicit json_parser(const char* p)
-        : p_(p) {}
+    explicit json_parser(const char* p) : p_(p) {}
 
-    value_type parse() {
+    auto parse() -> value_type {
         value_type result;
         require(is_object(result) || is_array(result), "object or array");
         return result;
     }
 
 private:
-    bool is_object(value_type& t) {
-        if (!is_structural_char('{'))
-            return false;
+    auto is_object(value_type& t) -> bool {
+        if (!is_structural_char('{')) return false;
         object_type object;
         key_type string;
         if (is_string(string)) {
@@ -95,9 +94,8 @@ private:
         return true;
     }
 
-    bool is_array(value_type& t) {
-        if (!is_structural_char('['))
-            return false;
+    auto is_array(value_type& t) -> bool {
+        if (!is_structural_char('[')) return false;
         array_type array;
         value_type value;
         if (is_value(value)) {
@@ -115,16 +113,15 @@ private:
 
     // REVISIT (sparent) : should use peek to avoid steping in/out of multiple functions.
 
-    bool is_value(value_type& t) {
+    auto is_value(value_type& t) -> bool {
         return is_string(t) || is_number(t) || is_object(t) || is_array(t) || is_bool(t) ||
                is_null(t);
     }
 
     // requires at least one character
 
-    bool is_sequence(const char* p) {
-        if (!is_char(*p))
-            return false;
+    auto is_sequence(const char* p) -> bool {
+        if (!is_char(*p)) return false;
         ++p;
         while (is_char(*p))
             ++p;
@@ -132,7 +129,7 @@ private:
         return true;
     }
 
-    bool is_bool(value_type& t) {
+    auto is_bool(value_type& t) -> bool {
         if (is_sequence("true")) {
             t = value_type(true);
             return true;
@@ -144,25 +141,22 @@ private:
         return false;
     }
 
-    bool is_null(value_type& t) {
-        if (!is_sequence("null"))
-            return false;
+    auto is_null(value_type& t) -> bool {
+        if (!is_sequence("null")) return false;
         t = value_type();
         return true;
     }
 
     template <typename S> // S is string_type or key_type
-    bool is_string(S& s) {
-        if (!is_char('"'))
-            return false;
+    auto is_string(S& s) -> bool {
+        if (!is_char('"')) return false;
         while (!is_char('"')) {
             const char* f = p_;
             while (!('\x00' <= *p_ && *p_ < '\x20') && *p_ != '"' && *p_ != '\\')
                 ++p_;
             require(!('\x00' <= *p_ && *p_ < '\x20'), "valid character");
             T::append(s, f, p_);
-            if (!is_char('\\'))
-                continue;
+            if (!is_char('\\')) continue;
             char c = escape()[static_cast<unsigned char>(*p_++)];
             require(c, "valid escape character");
             if (c == 'u') {
@@ -172,26 +166,25 @@ private:
                     require(is_char('u'), "trail surrogate");
                     std::uint32_t trailing = get_four_digits();
                     require(0xDC00 <= trailing && trailing <= 0xDFFF, "trail surrogate");
-                    utf = ((utf - 0xD800) << 10) + (trailing - 0xDC00);
+                    utf = ((utf - 0xD800U) << 10U) + (trailing - 0xDC00U);
                 }
-                char buffer[4];
-                auto end = utf8(utf, buffer);
-                T::append(s, buffer, end);
+                std::array<char, 4> buffer;
+                auto end = utf8(utf, buffer.data());
+                T::append(s, buffer.data(), end);
             } else
                 T::append(s, &c, &c + 1);
         }
         return true;
     }
 
-    bool is_string(value_type& t) {
+    auto is_string(value_type& t) -> bool {
         string_type string;
         bool result = is_string(string);
-        if (result)
-            t = value_type(std::move(string));
+        if (result) t = value_type(std::move(string));
         return result;
     }
 
-    bool is_number(value_type& t) {
+    auto is_number(value_type& t) -> bool {
         const char* p = p_;
         bool neg = is_char('-');
         if (!is_int()) {
@@ -212,8 +205,7 @@ private:
     }
 
     void frac() {
-        if (!is_char('.'))
-            return;
+        if (!is_char('.')) return;
         require(is_digit(), "digit");
 
         while (is_digit())
@@ -221,48 +213,40 @@ private:
     }
 
     void exp() {
-        if (!is_char('e') && !is_char('E'))
-            return;
+        if (!is_char('e') && !is_char('E')) return;
         is_char('-') || is_char('+');
         require(is_digit(), "exponent digit");
         while (is_digit())
             ;
     }
 
-    bool is_digit() {
-        if (!('0' <= *p_ && *p_ <= '9'))
-            return false;
+    auto is_digit() -> bool {
+        if (!('0' <= *p_ && *p_ <= '9')) return false;
         ++p_;
         return true;
     }
 
-    bool is_int() {
-        if (is_char('0'))
-            return true;
-        if (!is_digit())
-            return false;
+    auto is_int() -> bool {
+        if (is_char('0')) return true;
+        if (!is_digit()) return false;
         while (is_digit())
             ;
         return true;
     }
 
-    std::uint32_t get_four_digits() {
+    auto get_four_digits() -> std::uint32_t {
         std::uint32_t result;
         char digit = hex_digit()[static_cast<unsigned char>(*p_++)];
-        if (digit == '\xFF')
-            goto fail;
+        if (digit == '\xFF') goto fail;
         result = digit * 0x1000;
         digit = hex_digit()[static_cast<unsigned char>(*p_++)];
-        if (digit == '\xFF')
-            goto fail;
+        if (digit == '\xFF') goto fail;
         result += digit * 0x0100;
         digit = hex_digit()[static_cast<unsigned char>(*p_++)];
-        if (digit == '\xFF')
-            goto fail;
+        if (digit == '\xFF') goto fail;
         result += digit * 0x0010;
         digit = hex_digit()[static_cast<unsigned char>(*p_++)];
-        if (digit == '\xFF')
-            goto fail;
+        if (digit == '\xFF') goto fail;
         result += digit;
         return result;
     fail:
@@ -277,8 +261,7 @@ private:
     void require(bool x, const char* failure) {
         using namespace std;
 
-        if (!x)
-            throw logic_error(failure + string(" is required"));
+        if (!x) throw logic_error(failure + string(" is required"));
     }
 
     /// \todo (sparent) : table is overkill, replace with switch and agnostic line ending counter.
@@ -288,23 +271,21 @@ private:
         }
     }
 
-    bool is_char(char x) {
-        if (*p_ != x)
-            return false;
+    auto is_char(char x) -> bool {
+        if (*p_ != x) return false;
         ++p_;
         return true;
     }
 
-    bool is_structural_char(char x) {
+    auto is_structural_char(char x) -> bool {
         skip_white_space();
-        if (!is_char(x))
-            return false;
+        if (!is_char(x)) return false;
         skip_white_space();
         return true;
     }
 
     /// \pre f points to at least 4 characters.
-    char* utf8(std::uint32_t x, char* f) {
+    auto utf8(std::uint32_t x, char* f) -> char* {
         // Should assert non-surrogate
         std::size_t bytes_to_write(0);
 
@@ -322,25 +303,30 @@ private:
         const std::uint32_t mark = 0x80;
         const std::uint32_t mask = 0xBF;
 
-        static const unsigned char first_mark[] = {0x00, 0x00, 0xC0, 0xE0, 0xF0, 0xF8, 0xFC};
+        static const auto first_mark =
+            std::to_array<unsigned char>({0x00, 0x00, 0xC0, 0xE0, 0xF0, 0xF8, 0xFC});
 
         f += bytes_to_write;
 
         switch (bytes_to_write) { /* note: everything falls through. */
             case 4:
                 *--f = static_cast<char>((x | mark) & mask);
-                x >>= 6;
+                x >>= 6U;
                 [[fallthrough]];
             case 3:
                 *--f = static_cast<char>((x | mark) & mask);
-                x >>= 6;
+                x >>= 6U;
                 [[fallthrough]];
             case 2:
                 *--f = static_cast<char>((x | mark) & mask);
-                x >>= 6;
+                x >>= 6U;
                 [[fallthrough]];
             case 1:
-                *--f = static_cast<char>(x | first_mark[bytes_to_write]);
+                *--f =
+                    static_cast<char>(x | static_cast<std::uint32_t>(first_mark[bytes_to_write]));
+                break;
+            default:
+                require(false, "valid utf-8 byte count");
         }
 
         return f + bytes_to_write;
@@ -348,128 +334,130 @@ private:
 
     const char* p_;
 
-    typedef char table_t_[256];
+    using table_t_ = std::array<char, 256>;
 
-    static const table_t_& hex_digit() {
-        static const char hex_digit_[] = {
-            /*        0       1       2       3       4       5       6       7       8       9 A
-               B       C       D       E       F */
-            /* 0 */ '\xFF', '\xFF', '\xFF', '\xFF', '\xFF', '\xFF', '\xFF', '\xFF',
-            '\xFF',         '\xFF', '\xFF', '\xFF', '\xFF', '\xFF', '\xFF', '\xFF',
-            /* 1 */ '\xFF', '\xFF', '\xFF', '\xFF', '\xFF', '\xFF', '\xFF', '\xFF',
-            '\xFF',         '\xFF', '\xFF', '\xFF', '\xFF', '\xFF', '\xFF', '\xFF',
-            /* 2 */ '\xFF', '\xFF', '\xFF', '\xFF', '\xFF', '\xFF', '\xFF', '\xFF',
-            '\xFF',         '\xFF', '\xFF', '\xFF', '\xFF', '\xFF', '\xFF', '\xFF',
-            /* 3 */ '\x00', '\x01', '\x02', '\x03', '\x04', '\x05', '\x06', '\x07',
-            '\x08',         '\x09', '\xFF', '\xFF', '\xFF', '\xFF', '\xFF', '\xFF',
-            /* 4 */ '\xFF', '\x0A', '\x0B', '\x0C', '\x0D', '\x0E', '\x0F', '\xFF',
-            '\xFF',         '\xFF', '\xFF', '\xFF', '\xFF', '\xFF', '\xFF', '\xFF',
-            /* 5 */ '\xFF', '\xFF', '\xFF', '\xFF', '\xFF', '\xFF', '\xFF', '\xFF',
-            '\xFF',         '\xFF', '\xFF', '\xFF', '\xFF', '\xFF', '\xFF', '\xFF',
-            /* 6 */ '\xFF', '\x0A', '\x0B', '\x0C', '\x0D', '\x0E', '\x0F', '\xFF',
-            '\xFF',         '\xFF', '\xFF', '\xFF', '\xFF', '\xFF', '\xFF', '\xFF',
-            /* 7 */ '\xFF', '\xFF', '\xFF', '\xFF', '\xFF', '\xFF', '\xFF', '\xFF',
-            '\xFF',         '\xFF', '\xFF', '\xFF', '\xFF', '\xFF', '\xFF', '\xFF',
-            /* 8 */ '\xFF', '\xFF', '\xFF', '\xFF', '\xFF', '\xFF', '\xFF', '\xFF',
-            '\xFF',         '\xFF', '\xFF', '\xFF', '\xFF', '\xFF', '\xFF', '\xFF',
-            /* 9 */ '\xFF', '\xFF', '\xFF', '\xFF', '\xFF', '\xFF', '\xFF', '\xFF',
-            '\xFF',         '\xFF', '\xFF', '\xFF', '\xFF', '\xFF', '\xFF', '\xFF',
-            /* A */ '\xFF', '\xFF', '\xFF', '\xFF', '\xFF', '\xFF', '\xFF', '\xFF',
-            '\xFF',         '\xFF', '\xFF', '\xFF', '\xFF', '\xFF', '\xFF', '\xFF',
-            /* B */ '\xFF', '\xFF', '\xFF', '\xFF', '\xFF', '\xFF', '\xFF', '\xFF',
-            '\xFF',         '\xFF', '\xFF', '\xFF', '\xFF', '\xFF', '\xFF', '\xFF',
-            /* C */ '\xFF', '\xFF', '\xFF', '\xFF', '\xFF', '\xFF', '\xFF', '\xFF',
-            '\xFF',         '\xFF', '\xFF', '\xFF', '\xFF', '\xFF', '\xFF', '\xFF',
-            /* D */ '\xFF', '\xFF', '\xFF', '\xFF', '\xFF', '\xFF', '\xFF', '\xFF',
-            '\xFF',         '\xFF', '\xFF', '\xFF', '\xFF', '\xFF', '\xFF', '\xFF',
-            /* E */ '\xFF', '\xFF', '\xFF', '\xFF', '\xFF', '\xFF', '\xFF', '\xFF',
-            '\xFF',         '\xFF', '\xFF', '\xFF', '\xFF', '\xFF', '\xFF', '\xFF',
-            /* F */ '\xFF', '\xFF', '\xFF', '\xFF', '\xFF', '\xFF', '\xFF', '\xFF',
-            '\xFF',         '\xFF', '\xFF', '\xFF', '\xFF', '\xFF', '\xFF', '\xFF'};
+    static auto hex_digit() -> const table_t_& {
+        static const auto hex_digit_ = std::to_array<char>(
+            {/*        0       1       2       3       4       5       6       7       8       9 A
+                B       C       D       E       F */
+             /* 0 */ '\xFF', '\xFF', '\xFF', '\xFF', '\xFF', '\xFF', '\xFF', '\xFF',
+             '\xFF',         '\xFF', '\xFF', '\xFF', '\xFF', '\xFF', '\xFF', '\xFF',
+             /* 1 */ '\xFF', '\xFF', '\xFF', '\xFF', '\xFF', '\xFF', '\xFF', '\xFF',
+             '\xFF',         '\xFF', '\xFF', '\xFF', '\xFF', '\xFF', '\xFF', '\xFF',
+             /* 2 */ '\xFF', '\xFF', '\xFF', '\xFF', '\xFF', '\xFF', '\xFF', '\xFF',
+             '\xFF',         '\xFF', '\xFF', '\xFF', '\xFF', '\xFF', '\xFF', '\xFF',
+             /* 3 */ '\x00', '\x01', '\x02', '\x03', '\x04', '\x05', '\x06', '\x07',
+             '\x08',         '\x09', '\xFF', '\xFF', '\xFF', '\xFF', '\xFF', '\xFF',
+             /* 4 */ '\xFF', '\x0A', '\x0B', '\x0C', '\x0D', '\x0E', '\x0F', '\xFF',
+             '\xFF',         '\xFF', '\xFF', '\xFF', '\xFF', '\xFF', '\xFF', '\xFF',
+             /* 5 */ '\xFF', '\xFF', '\xFF', '\xFF', '\xFF', '\xFF', '\xFF', '\xFF',
+             '\xFF',         '\xFF', '\xFF', '\xFF', '\xFF', '\xFF', '\xFF', '\xFF',
+             /* 6 */ '\xFF', '\x0A', '\x0B', '\x0C', '\x0D', '\x0E', '\x0F', '\xFF',
+             '\xFF',         '\xFF', '\xFF', '\xFF', '\xFF', '\xFF', '\xFF', '\xFF',
+             /* 7 */ '\xFF', '\xFF', '\xFF', '\xFF', '\xFF', '\xFF', '\xFF', '\xFF',
+             '\xFF',         '\xFF', '\xFF', '\xFF', '\xFF', '\xFF', '\xFF', '\xFF',
+             /* 8 */ '\xFF', '\xFF', '\xFF', '\xFF', '\xFF', '\xFF', '\xFF', '\xFF',
+             '\xFF',         '\xFF', '\xFF', '\xFF', '\xFF', '\xFF', '\xFF', '\xFF',
+             /* 9 */ '\xFF', '\xFF', '\xFF', '\xFF', '\xFF', '\xFF', '\xFF', '\xFF',
+             '\xFF',         '\xFF', '\xFF', '\xFF', '\xFF', '\xFF', '\xFF', '\xFF',
+             /* A */ '\xFF', '\xFF', '\xFF', '\xFF', '\xFF', '\xFF', '\xFF', '\xFF',
+             '\xFF',         '\xFF', '\xFF', '\xFF', '\xFF', '\xFF', '\xFF', '\xFF',
+             /* B */ '\xFF', '\xFF', '\xFF', '\xFF', '\xFF', '\xFF', '\xFF', '\xFF',
+             '\xFF',         '\xFF', '\xFF', '\xFF', '\xFF', '\xFF', '\xFF', '\xFF',
+             /* C */ '\xFF', '\xFF', '\xFF', '\xFF', '\xFF', '\xFF', '\xFF', '\xFF',
+             '\xFF',         '\xFF', '\xFF', '\xFF', '\xFF', '\xFF', '\xFF', '\xFF',
+             /* D */ '\xFF', '\xFF', '\xFF', '\xFF', '\xFF', '\xFF', '\xFF', '\xFF',
+             '\xFF',         '\xFF', '\xFF', '\xFF', '\xFF', '\xFF', '\xFF', '\xFF',
+             /* E */ '\xFF', '\xFF', '\xFF', '\xFF', '\xFF', '\xFF', '\xFF', '\xFF',
+             '\xFF',         '\xFF', '\xFF', '\xFF', '\xFF', '\xFF', '\xFF', '\xFF',
+             /* F */ '\xFF', '\xFF', '\xFF', '\xFF', '\xFF', '\xFF', '\xFF', '\xFF',
+             '\xFF',         '\xFF', '\xFF', '\xFF', '\xFF', '\xFF', '\xFF', '\xFF'});
         return hex_digit_;
     }
 
-    static const table_t_& escape() {
-        static const char escape_[] = {
-            /*        0       1       2       3       4       5       6       7       8       9 A
-               B       C       D       E       F */
-            /* 0 */ '\x00', '\x00', '\x00', '\x00', '\x00', '\x00', '\x00', '\x00',
-            '\x00',         '\x00', '\x00', '\x00', '\x00', '\x00', '\x00', '\x00',
-            /* 1 */ '\x00', '\x00', '\x00', '\x00', '\x00', '\x00', '\x00', '\x00',
-            '\x00',         '\x00', '\x00', '\x00', '\x00', '\x00', '\x00', '\x00',
-            /* 2 */ '\x00', '\x00', '\x22', '\x00', '\x00', '\x00', '\x00', '\x00',
-            '\x00',         '\x00', '\x00', '\x00', '\x00', '\x00', '\x00', '\x2F',
-            /* 3 */ '\x00', '\x00', '\x00', '\x00', '\x00', '\x00', '\x00', '\x00',
-            '\x00',         '\x00', '\x00', '\x00', '\x00', '\x00', '\x00', '\x00',
-            /* 4 */ '\x00', '\x00', '\x00', '\x00', '\x00', '\x00', '\x00', '\x00',
-            '\x00',         '\x00', '\x00', '\x00', '\x00', '\x00', '\x00', '\x00',
-            /* 5 */ '\x00', '\x00', '\x00', '\x00', '\x00', '\x00', '\x00', '\x00',
-            '\x00',         '\x00', '\x00', '\x00', '\x5C', '\x00', '\x00', '\x00',
-            /* 6 */ '\x00', '\x00', '\x08', '\x00', '\x00', '\x00', '\x0C', '\x00',
-            '\x00',         '\x00', '\x00', '\x00', '\x00', '\x00', '\x0A', '\x00',
-            /* 7 */ '\x00', '\x00', '\x0D', '\x00', '\x09', '\x75', '\x00', '\x00',
-            '\x00',         '\x00', '\x00', '\x00', '\x00', '\x00', '\x00', '\x00',
-            /* 8 */ '\x00', '\x00', '\x00', '\x00', '\x00', '\x00', '\x00', '\x00',
-            '\x00',         '\x00', '\x00', '\x00', '\x00', '\x00', '\x00', '\x00',
-            /* 9 */ '\x00', '\x00', '\x00', '\x00', '\x00', '\x00', '\x00', '\x00',
-            '\x00',         '\x00', '\x00', '\x00', '\x00', '\x00', '\x00', '\x00',
-            /* A */ '\x00', '\x00', '\x00', '\x00', '\x00', '\x00', '\x00', '\x00',
-            '\x00',         '\x00', '\x00', '\x00', '\x00', '\x00', '\x00', '\x00',
-            /* B */ '\x00', '\x00', '\x00', '\x00', '\x00', '\x00', '\x00', '\x00',
-            '\x00',         '\x00', '\x00', '\x00', '\x00', '\x00', '\x00', '\x00',
-            /* C */ '\x00', '\x00', '\x00', '\x00', '\x00', '\x00', '\x00', '\x00',
-            '\x00',         '\x00', '\x00', '\x00', '\x00', '\x00', '\x00', '\x00',
-            /* D */ '\x00', '\x00', '\x00', '\x00', '\x00', '\x00', '\x00', '\x00',
-            '\x00',         '\x00', '\x00', '\x00', '\x00', '\x00', '\x00', '\x00',
-            /* E */ '\x00', '\x00', '\x00', '\x00', '\x00', '\x00', '\x00', '\x00',
-            '\x00',         '\x00', '\x00', '\x00', '\x00', '\x00', '\x00', '\x00',
-            /* F */ '\x00', '\x00', '\x00', '\x00', '\x00', '\x00', '\x00', '\x00',
-            '\x00',         '\x00', '\x00', '\x00', '\x00', '\x00', '\x00', '\x00'};
+    static auto escape() -> const table_t_& {
+        static const auto escape_ = std::to_array<char>(
+            {/*        0       1       2       3       4       5       6       7       8       9 A
+                B       C       D       E       F */
+             /* 0 */ '\x00', '\x00', '\x00', '\x00', '\x00', '\x00', '\x00', '\x00',
+             '\x00',         '\x00', '\x00', '\x00', '\x00', '\x00', '\x00', '\x00',
+             /* 1 */ '\x00', '\x00', '\x00', '\x00', '\x00', '\x00', '\x00', '\x00',
+             '\x00',         '\x00', '\x00', '\x00', '\x00', '\x00', '\x00', '\x00',
+             /* 2 */ '\x00', '\x00', '\x22', '\x00', '\x00', '\x00', '\x00', '\x00',
+             '\x00',         '\x00', '\x00', '\x00', '\x00', '\x00', '\x00', '\x2F',
+             /* 3 */ '\x00', '\x00', '\x00', '\x00', '\x00', '\x00', '\x00', '\x00',
+             '\x00',         '\x00', '\x00', '\x00', '\x00', '\x00', '\x00', '\x00',
+             /* 4 */ '\x00', '\x00', '\x00', '\x00', '\x00', '\x00', '\x00', '\x00',
+             '\x00',         '\x00', '\x00', '\x00', '\x00', '\x00', '\x00', '\x00',
+             /* 5 */ '\x00', '\x00', '\x00', '\x00', '\x00', '\x00', '\x00', '\x00',
+             '\x00',         '\x00', '\x00', '\x00', '\x5C', '\x00', '\x00', '\x00',
+             /* 6 */ '\x00', '\x00', '\x08', '\x00', '\x00', '\x00', '\x0C', '\x00',
+             '\x00',         '\x00', '\x00', '\x00', '\x00', '\x00', '\x0A', '\x00',
+             /* 7 */ '\x00', '\x00', '\x0D', '\x00', '\x09', '\x75', '\x00', '\x00',
+             '\x00',         '\x00', '\x00', '\x00', '\x00', '\x00', '\x00', '\x00',
+             /* 8 */ '\x00', '\x00', '\x00', '\x00', '\x00', '\x00', '\x00', '\x00',
+             '\x00',         '\x00', '\x00', '\x00', '\x00', '\x00', '\x00', '\x00',
+             /* 9 */ '\x00', '\x00', '\x00', '\x00', '\x00', '\x00', '\x00', '\x00',
+             '\x00',         '\x00', '\x00', '\x00', '\x00', '\x00', '\x00', '\x00',
+             /* A */ '\x00', '\x00', '\x00', '\x00', '\x00', '\x00', '\x00', '\x00',
+             '\x00',         '\x00', '\x00', '\x00', '\x00', '\x00', '\x00', '\x00',
+             /* B */ '\x00', '\x00', '\x00', '\x00', '\x00', '\x00', '\x00', '\x00',
+             '\x00',         '\x00', '\x00', '\x00', '\x00', '\x00', '\x00', '\x00',
+             /* C */ '\x00', '\x00', '\x00', '\x00', '\x00', '\x00', '\x00', '\x00',
+             '\x00',         '\x00', '\x00', '\x00', '\x00', '\x00', '\x00', '\x00',
+             /* D */ '\x00', '\x00', '\x00', '\x00', '\x00', '\x00', '\x00', '\x00',
+             '\x00',         '\x00', '\x00', '\x00', '\x00', '\x00', '\x00', '\x00',
+             /* E */ '\x00', '\x00', '\x00', '\x00', '\x00', '\x00', '\x00', '\x00',
+             '\x00',         '\x00', '\x00', '\x00', '\x00', '\x00', '\x00', '\x00',
+             /* F */ '\x00', '\x00', '\x00', '\x00', '\x00', '\x00', '\x00', '\x00',
+             '\x00',         '\x00', '\x00', '\x00', '\x00', '\x00', '\x00', '\x00'});
         return escape_;
     }
 
-    static const table_t_& ws() {
-        static const char ws_[] = {
-            /*        0       1       2       3       4       5       6       7       8       9 A
-               B       C       D       E       F */
-            /* 0 */ '\x00', '\x00', '\x00', '\x00', '\x00', '\x00', '\x00', '\x00',
-            '\x00',         '\x01', '\x01', '\x00', '\x00', '\x01', '\x00', '\x00',
-            /* 1 */ '\x00', '\x00', '\x00', '\x00', '\x00', '\x00', '\x00', '\x00',
-            '\x00',         '\x00', '\x00', '\x00', '\x00', '\x00', '\x00', '\x00',
-            /* 2 */ '\x01', '\x00', '\x00', '\x00', '\x00', '\x00', '\x00', '\x00',
-            '\x00',         '\x00', '\x00', '\x00', '\x00', '\x00', '\x00', '\x00',
-            /* 3 */ '\x00', '\x00', '\x00', '\x00', '\x00', '\x00', '\x00', '\x00',
-            '\x00',         '\x00', '\x00', '\x00', '\x00', '\x00', '\x00', '\x00',
-            /* 4 */ '\x00', '\x00', '\x00', '\x00', '\x00', '\x00', '\x00', '\x00',
-            '\x00',         '\x00', '\x00', '\x00', '\x00', '\x00', '\x00', '\x00',
-            /* 5 */ '\x00', '\x00', '\x00', '\x00', '\x00', '\x00', '\x00', '\x00',
-            '\x00',         '\x00', '\x00', '\x00', '\x00', '\x00', '\x00', '\x00',
-            /* 6 */ '\x00', '\x00', '\x00', '\x00', '\x00', '\x00', '\x00', '\x00',
-            '\x00',         '\x00', '\x00', '\x00', '\x00', '\x00', '\x00', '\x00',
-            /* 7 */ '\x00', '\x00', '\x00', '\x00', '\x00', '\x00', '\x00', '\x00',
-            '\x00',         '\x00', '\x00', '\x00', '\x00', '\x00', '\x00', '\x00',
-            /* 8 */ '\x00', '\x00', '\x00', '\x00', '\x00', '\x00', '\x00', '\x00',
-            '\x00',         '\x00', '\x00', '\x00', '\x00', '\x00', '\x00', '\x00',
-            /* 9 */ '\x00', '\x00', '\x00', '\x00', '\x00', '\x00', '\x00', '\x00',
-            '\x00',         '\x00', '\x00', '\x00', '\x00', '\x00', '\x00', '\x00',
-            /* A */ '\x00', '\x00', '\x00', '\x00', '\x00', '\x00', '\x00', '\x00',
-            '\x00',         '\x00', '\x00', '\x00', '\x00', '\x00', '\x00', '\x00',
-            /* B */ '\x00', '\x00', '\x00', '\x00', '\x00', '\x00', '\x00', '\x00',
-            '\x00',         '\x00', '\x00', '\x00', '\x00', '\x00', '\x00', '\x00',
-            /* C */ '\x00', '\x00', '\x00', '\x00', '\x00', '\x00', '\x00', '\x00',
-            '\x00',         '\x00', '\x00', '\x00', '\x00', '\x00', '\x00', '\x00',
-            /* D */ '\x00', '\x00', '\x00', '\x00', '\x00', '\x00', '\x00', '\x00',
-            '\x00',         '\x00', '\x00', '\x00', '\x00', '\x00', '\x00', '\x00',
-            /* E */ '\x00', '\x00', '\x00', '\x00', '\x00', '\x00', '\x00', '\x00',
-            '\x00',         '\x00', '\x00', '\x00', '\x00', '\x00', '\x00', '\x00',
-            /* F */ '\x00', '\x00', '\x00', '\x00', '\x00', '\x00', '\x00', '\x00',
-            '\x00',         '\x00', '\x00', '\x00', '\x00', '\x00', '\x00', '\x00'};
+    static auto ws() -> const table_t_& {
+        static const auto ws_ = std::to_array<char>(
+            {/*        0       1       2       3       4       5       6       7       8       9 A
+                B       C       D       E       F */
+             /* 0 */ '\x00', '\x00', '\x00', '\x00', '\x00', '\x00', '\x00', '\x00',
+             '\x00',         '\x01', '\x01', '\x00', '\x00', '\x01', '\x00', '\x00',
+             /* 1 */ '\x00', '\x00', '\x00', '\x00', '\x00', '\x00', '\x00', '\x00',
+             '\x00',         '\x00', '\x00', '\x00', '\x00', '\x00', '\x00', '\x00',
+             /* 2 */ '\x01', '\x00', '\x00', '\x00', '\x00', '\x00', '\x00', '\x00',
+             '\x00',         '\x00', '\x00', '\x00', '\x00', '\x00', '\x00', '\x00',
+             /* 3 */ '\x00', '\x00', '\x00', '\x00', '\x00', '\x00', '\x00', '\x00',
+             '\x00',         '\x00', '\x00', '\x00', '\x00', '\x00', '\x00', '\x00',
+             /* 4 */ '\x00', '\x00', '\x00', '\x00', '\x00', '\x00', '\x00', '\x00',
+             '\x00',         '\x00', '\x00', '\x00', '\x00', '\x00', '\x00', '\x00',
+             /* 5 */ '\x00', '\x00', '\x00', '\x00', '\x00', '\x00', '\x00', '\x00',
+             '\x00',         '\x00', '\x00', '\x00', '\x00', '\x00', '\x00', '\x00',
+             /* 6 */ '\x00', '\x00', '\x00', '\x00', '\x00', '\x00', '\x00', '\x00',
+             '\x00',         '\x00', '\x00', '\x00', '\x00', '\x00', '\x00', '\x00',
+             /* 7 */ '\x00', '\x00', '\x00', '\x00', '\x00', '\x00', '\x00', '\x00',
+             '\x00',         '\x00', '\x00', '\x00', '\x00', '\x00', '\x00', '\x00',
+             /* 8 */ '\x00', '\x00', '\x00', '\x00', '\x00', '\x00', '\x00', '\x00',
+             '\x00',         '\x00', '\x00', '\x00', '\x00', '\x00', '\x00', '\x00',
+             /* 9 */ '\x00', '\x00', '\x00', '\x00', '\x00', '\x00', '\x00', '\x00',
+             '\x00',         '\x00', '\x00', '\x00', '\x00', '\x00', '\x00', '\x00',
+             /* A */ '\x00', '\x00', '\x00', '\x00', '\x00', '\x00', '\x00', '\x00',
+             '\x00',         '\x00', '\x00', '\x00', '\x00', '\x00', '\x00', '\x00',
+             /* B */ '\x00', '\x00', '\x00', '\x00', '\x00', '\x00', '\x00', '\x00',
+             '\x00',         '\x00', '\x00', '\x00', '\x00', '\x00', '\x00', '\x00',
+             /* C */ '\x00', '\x00', '\x00', '\x00', '\x00', '\x00', '\x00', '\x00',
+             '\x00',         '\x00', '\x00', '\x00', '\x00', '\x00', '\x00', '\x00',
+             /* D */ '\x00', '\x00', '\x00', '\x00', '\x00', '\x00', '\x00', '\x00',
+             '\x00',         '\x00', '\x00', '\x00', '\x00', '\x00', '\x00', '\x00',
+             /* E */ '\x00', '\x00', '\x00', '\x00', '\x00', '\x00', '\x00', '\x00',
+             '\x00',         '\x00', '\x00', '\x00', '\x00', '\x00', '\x00', '\x00',
+             /* F */ '\x00', '\x00', '\x00', '\x00', '\x00', '\x00', '\x00', '\x00',
+             '\x00',         '\x00', '\x00', '\x00', '\x00', '\x00', '\x00', '\x00'});
         return ws_;
     }
 };
 
 /**************************************************************************************************/
 
+// Preserve the public enum ABI.
+// NOLINTNEXTLINE(performance-enum-size)
 enum class json_type { object, array, string, number, boolean, null };
 
 /**************************************************************************************************/
@@ -485,67 +473,66 @@ enum class json_type { object, array, string, number, boolean, null };
 template <typename T, typename O>
 class json_generator {
 public:
-    typedef typename T::object_type object_type;
-    typedef typename T::pair_type pair_type; // type returned for *begin(object_type)
-    typedef typename T::array_type array_type;
-    typedef typename T::value_type value_type;
-    typedef typename T::string_type string_type;
-    typedef typename T::key_type key_type;
+    using object_type = typename T::object_type;
+    using pair_type = typename T::pair_type; // type returned for *begin(object_type)
+    using array_type = typename T::array_type;
+    using value_type = typename T::value_type;
+    using string_type = typename T::string_type;
+    using key_type = typename T::key_type;
 
-    json_generator(O out) : out_(out){};
+    json_generator(O out) : out_(out) {};
 
-    O generate(const value_type& value, std::size_t indent = 0) {
+    auto generate(const value_type& value, std::size_t indent = 0) -> O {
         switch (T::type(value)) {
-        case json_type::object:
-        case json_type::array:
-            generate_(value, indent);
-            break;
-        default:
-            require(false, "object or array");
+            case json_type::object:
+            case json_type::array:
+                generate_(value, indent);
+                break;
+            default:
+                require(false, "object or array");
         }
         return out_;
     }
 
 private:
     void require(bool x, const char* message) {
-        if (!x)
-            throw std::logic_error(message);
+        if (!x) throw std::logic_error(message);
     }
 
     void generate_(const value_type& value, std::size_t indent) {
         switch (T::type(value)) {
-        case json_type::object:
-            generate_(as<object_type>(value), indent);
-            break;
-        case json_type::array:
-            generate_(as<array_type>(value), indent);
-            break;
-        case json_type::string:
-            generate_string(as<string_type>(value));
-            break;
-        case json_type::number:
-            generate_(as<double>(value));
-            break;
-        case json_type::boolean:
-            generate_(as<bool>(value));
-            break;
-        case json_type::null:
-            generate_();
-            break;
-        default:
-            require(false, "valid type");
-            break;
+            case json_type::object:
+                generate_(as<object_type>(value), indent);
+                break;
+            case json_type::array:
+                generate_(as<array_type>(value), indent);
+                break;
+            case json_type::string:
+                generate_string(as<string_type>(value));
+                break;
+            case json_type::number:
+                generate_(as<double>(value));
+                break;
+            case json_type::boolean:
+                generate_(as<bool>(value));
+                break;
+            case json_type::null:
+                generate_();
+                break;
+            default:
+                require(false, "valid type");
+                break;
         }
     }
 
     void generate_() {
-        static const char null_[] = "null";
+        static constexpr auto null_ = std::to_array("null");
         out_ = std::copy(std::begin(null_), std::end(null_) - 1, out_);
     }
 
     void generate_(bool x) {
-        static const char true_[] = "true";
-        static const char false_[] = "false";
+        static constexpr auto true_ = std::to_array("true");
+        static constexpr auto false_ = std::to_array("false");
         if (x)
             out_ = std::copy(std::begin(true_), std::end(true_) - 1, out_);
         else
@@ -558,7 +545,7 @@ private:
     }
 
     template <typename U>
-    static const U& as(const value_type& x) {
+    static auto as(const value_type& x) -> const U& {
         return T::template as<U>(x);
     }
 
@@ -571,8 +558,8 @@ private:
 
     template <typename S>
     void generate_string(const S& x) {
-        static const char hex_digits[] = {'0', '1', '2', '3', '4', '5', '6', '7',
-                                          '8', '9', 'A', 'B', 'C', 'D', 'E', 'F'};
+        static const auto hex_digits = std::to_array<char>(
+            {'0', '1', '2', '3', '4', '5', '6', '7', '8', '9', 'A', 'B', 'C', 'D', 'E', 'F'});
 
         *out_++ = '"';
         // REVISIT (sparent) : do escape handling here
@@ -580,34 +567,34 @@ private:
             if (('\x00' <= e && e <= '\x1F') || e == '"' || e == '\\') {
                 *out_++ = '\\';
                 switch (e) {
-                case '"':
-                    *out_++ = '"';
-                    break;
-                case '\\':
-                    *out_++ = '\\';
-                    break;
-                case '\b':
-                    *out_++ = 'b';
-                    break;
-                case '\f':
-                    *out_++ = 'f';
-                    break;
-                case '\n':
-                    *out_++ = 'n';
-                    break;
-                case '\r':
-                    *out_++ = 'r';
-                    break;
-                case '\t':
-                    *out_++ = 't';
-                    break;
-                default:
-                    *out_++ = 'u';
-                    *out_++ = '0';
-                    *out_++ = '0';
-                    *out_++ = hex_digits[static_cast<unsigned char>((e >> 4) & '\x0F')];
-                    *out_++ = hex_digits[static_cast<unsigned char>(e & '\x0F')];
-                    break;
+                    case '"':
+                        *out_++ = '"';
+                        break;
+                    case '\\':
+                        *out_++ = '\\';
+                        break;
+                    case '\b':
+                        *out_++ = 'b';
+                        break;
+                    case '\f':
+                        *out_++ = 'f';
+                        break;
+                    case '\n':
+                        *out_++ = 'n';
+                        break;
+                    case '\r':
+                        *out_++ = 'r';
+                        break;
+                    case '\t':
+                        *out_++ = 't';
+                        break;
+                    default:
+                        *out_++ = 'u';
+                        *out_++ = '0';
+                        *out_++ = '0';
+                        *out_++ = hex_digits[(static_cast<unsigned int>(e) >> 4U) & 0x0FU];
+                        *out_++ = hex_digits[static_cast<unsigned char>(e) & 0x0FU];
+                        break;
                 }
             } else
                 *out_++ = e;
@@ -623,9 +610,8 @@ private:
     }
 
     template <typename I> // I models forward iterator
-    bool list(I f, I l, std::size_t n) {
-        if (f == l)
-            return false;
+    auto list(I f, const I& l, std::size_t n) -> bool {
+        if (f == l) return false;
         I next = f;
         ++next;
 

@@ -51,7 +51,8 @@ inline auto unique(ForwardRange& range) {
 */
 template <class ForwardIterator, class BinaryPredicate>
 [[deprecated("Use std::ranges::unique; adapt its result to the old return type if needed.")]]
-inline ForwardIterator unique(ForwardIterator first, ForwardIterator last, BinaryPredicate pred) {
+inline auto unique(ForwardIterator first, ForwardIterator last, BinaryPredicate pred)
+    -> ForwardIterator {
     return adobe::implementation::algorithm_ranges::unique(
         first, last, std::bind(pred, std::placeholders::_1, std::placeholders::_2));
 }
@@ -75,7 +76,7 @@ inline auto unique(ForwardRange& range, BinaryPredicate pred) {
 */
 template <class InputRange, class OutputIterator>
 [[deprecated("Use std::ranges::unique_copy; adapt its result to the old return type if needed.")]]
-inline OutputIterator unique_copy(InputRange& range, OutputIterator result) {
+inline auto unique_copy(InputRange& range, OutputIterator result) -> OutputIterator {
     return adobe::implementation::algorithm_ranges::unique_copy(std::begin(range), std::end(range),
                                                                 result);
 }
@@ -87,7 +88,7 @@ inline OutputIterator unique_copy(InputRange& range, OutputIterator result) {
 */
 template <class InputRange, class OutputIterator>
 [[deprecated("Use std::ranges::unique_copy; adapt its result to the old return type if needed.")]]
-inline OutputIterator unique_copy(const InputRange& range, OutputIterator result) {
+inline auto unique_copy(const InputRange& range, OutputIterator result) -> OutputIterator {
     return adobe::implementation::algorithm_ranges::unique_copy(std::begin(range), std::end(range),
                                                                 result);
 }
@@ -99,10 +100,10 @@ inline OutputIterator unique_copy(const InputRange& range, OutputIterator result
 */
 template <class InputIterator, class OutputIterator, class BinaryPredicate>
 [[deprecated("Use std::ranges::unique_copy; adapt its result to the old return type if needed.")]]
-inline OutputIterator unique_copy(InputIterator first,
-                                  InputIterator last,
-                                  OutputIterator result,
-                                  BinaryPredicate pred) {
+inline auto unique_copy(InputIterator first,
+                        InputIterator last,
+                        OutputIterator result,
+                        BinaryPredicate pred) -> OutputIterator {
     return adobe::implementation::algorithm_ranges::unique_copy(
         first, last, result, std::bind(pred, std::placeholders::_1, std::placeholders::_2));
 }
@@ -114,7 +115,8 @@ inline OutputIterator unique_copy(InputIterator first,
 */
 template <class InputRange, class OutputIterator, class BinaryPredicate>
 [[deprecated("Use std::ranges::unique_copy; adapt its result to the old return type if needed.")]]
-inline OutputIterator unique_copy(InputRange& range, OutputIterator result, BinaryPredicate pred) {
+inline auto unique_copy(InputRange& range, OutputIterator result, BinaryPredicate pred)
+    -> OutputIterator {
     return adobe::implementation::algorithm_ranges::unique_copy(std::begin(range), std::end(range),
                                                                 result, pred);
 }
@@ -126,9 +128,8 @@ inline OutputIterator unique_copy(InputRange& range, OutputIterator result, Bina
 */
 template <class InputRange, class OutputIterator, class BinaryPredicate>
 [[deprecated("Use std::ranges::unique_copy; adapt its result to the old return type if needed.")]]
-inline OutputIterator unique_copy(const InputRange& range,
-                                  OutputIterator result,
-                                  BinaryPredicate pred) {
+inline auto unique_copy(const InputRange& range, OutputIterator result, BinaryPredicate pred)
+    -> OutputIterator {
     return adobe::implementation::algorithm_ranges::unique_copy(std::begin(range), std::end(range),
                                                                 result, pred);
 }

@@ -24,9 +24,9 @@ namespace adobe_test {
 // This is the "abstract" measurable interface, modeling the MeasurableConcept
 
 struct poly_measurable_interface : adobe::poly_copyable_interface {
-    virtual double size() const = 0;
+    [[nodiscard]] virtual auto size() const -> double = 0;
 
-    virtual ~poly_measurable_interface() {}
+    ~poly_measurable_interface() override = default;
 };
 
 /**************************************************************************************************/
@@ -36,7 +36,7 @@ struct poly_measurable_interface : adobe::poly_copyable_interface {
 template <typename T>
 struct poly_measurable_instance
     : adobe::optimized_storage_type<T, poly_measurable_interface>::type {
-    typedef typename adobe::optimized_storage_type<T, poly_measurable_interface>::type base_t;
+    using base_t = typename adobe::optimized_storage_type<T, poly_measurable_interface>::type;
 
     BOOST_CLASS_REQUIRE(T, adobe_test, MeasurableConcept);
 
@@ -44,7 +44,9 @@ struct poly_measurable_instance
 
     poly_measurable_instance(poly_measurable_instance&& x) noexcept : base_t(std::move(x)) {}
 
-    double size() const { return MeasurableConcept<T>::size(this->get()); }
+    [[nodiscard]] auto size() const -> double override {
+        return MeasurableConcept<T>::size(this->get());
+    }
 };
 
 /**************************************************************************************************/
@@ -52,7 +54,7 @@ struct poly_measurable_instance
 // tying together the interface and implementation above.
 
 struct measurable : adobe::poly_base<poly_measurable_interface, poly_measurable_instance> {
-    typedef adobe::poly_base<poly_measurable_interface, poly_measurable_instance> base_t;
+    using base_t = adobe::poly_base<poly_measurable_interface, poly_measurable_instance>;
 
     // No delegating constructors (yet), so we call base constructor manually
     template <typename T>
@@ -61,10 +63,10 @@ struct measurable : adobe::poly_base<poly_measurable_interface, poly_measurable_
     measurable(measurable&& x) noexcept : base_t(std::move(x)) {}
 
     // No forwarding in C++, so we do it manually
-    double size() const { return interface_ref().size(); }
+    [[nodiscard]] auto size() const -> double { return interface_ref().size(); }
 };
 
-typedef adobe::poly<measurable> poly_measurable;
+using poly_measurable = adobe::poly<measurable>;
 
 } // namespace adobe_test
 

@@ -18,7 +18,6 @@
 \ingroup layout_library
 */
 
-
 namespace adobe {
 
 /**************************************************************************************************/
@@ -27,14 +26,16 @@ namespace adobe {
 \ingroup layout_attributes
 */
 struct layout_attributes_alignment_t {
+    // Preserve the public enum ABI.
+    // NOLINTNEXTLINE(performance-enum-size)
     enum alignment_t {
         align_forward = 0, // Used as index for guide array.
         align_reverse = 1, // Used as index for guide array.
-        align_center,
-        align_proportional,
-        align_forward_fill,
-        align_reverse_fill,
-        align_default,
+        align_center = 2,
+        align_proportional = 3,
+        align_forward_fill = 4,
+        align_reverse_fill = 5,
+        align_default = 6,
         align_fill = align_forward_fill,
         align_left_fill = align_forward_fill,
         align_right_fill = align_reverse_fill,
@@ -51,6 +52,8 @@ struct layout_attributes_alignment_t {
 \ingroup layout_attributes
 */
 struct layout_attributes_placement_t {
+    // Preserve the public enum ABI.
+    // NOLINTNEXTLINE(performance-enum-size)
     enum placement_t { place_leaf, place_column, place_row, place_overlay };
 };
 
@@ -64,47 +67,50 @@ struct layout_attributes_t
       public layout_attributes_placement_t
 #endif
 {
-    layout_attributes_t() : indent_m(0), create_m(true), spacing_m(2, 0), placement_m(place_leaf) {
+    layout_attributes_t() : spacing_m(2, 0) {
         spacing_m[1] = 10; /* REVISIT FIXED VALUE container_spacing */
     }
 
-    typedef std::vector<int> spacing_t;
+    using spacing_t = std::vector<int>;
 
     struct slice_t {
         slice_t()
-            : alignment_m(align_default), suppress_m(false), balance_m(false),
-              child_alignment_m(align_forward) {}
 
-        alignment_t alignment_m;
-        bool suppress_m;
-        bool balance_m;
+            = default;
+
+        alignment_t alignment_m{align_default};
+        bool suppress_m{false};
+        bool balance_m{false};
 
         // containers only
         pair_long_t margin_m;
-        alignment_t child_alignment_m;
+        alignment_t child_alignment_m{align_forward};
     };
 
     extents_t extents_m;
-    int indent_m;
-    bool create_m;
+    int indent_m{0};
+    bool create_m{true};
     spacing_t spacing_m;
     std::array<slice_t, 2> slice_m;
 
     // containers only
-    placement_t placement_m;
+    placement_t placement_m{place_leaf};
 
-    slice_t& vertical() { return slice_m[extents_slices_t::vertical]; }
-    slice_t& horizontal() { return slice_m[extents_slices_t::horizontal]; }
+    auto vertical() -> slice_t& { return slice_m[extents_slices_t::vertical]; }
+    auto horizontal() -> slice_t& { return slice_m[extents_slices_t::horizontal]; }
 
-    const slice_t& vertical() const { return slice_m[extents_slices_t::vertical]; }
-    const slice_t& horizontal() const { return slice_m[extents_slices_t::horizontal]; }
+    [[nodiscard]] auto vertical() const -> const slice_t& {
+        return slice_m[extents_slices_t::vertical];
+    }
+    [[nodiscard]] auto horizontal() const -> const slice_t& {
+        return slice_m[extents_slices_t::horizontal];
+    }
 
+    auto height() -> int& { return extents_m.height(); }
+    auto width() -> int& { return extents_m.width(); }
 
-    int& height() { return extents_m.height(); }
-    int& width() { return extents_m.width(); }
-
-    const int& height() const { return extents_m.height(); }
-    const int& width() const { return extents_m.width(); }
+    [[nodiscard]] auto height() const -> const int& { return extents_m.height(); }
+    [[nodiscard]] auto width() const -> const int& { return extents_m.width(); }
 };
 
 /**************************************************************************************************/
@@ -122,74 +128,84 @@ struct place_data_t
         slice_t();
 #endif
 
-        int length_m;
-        int position_m;
+        int length_m = 0;
+        int position_m = 0;
         pair_long_t outset_m;
         guide_set_t guide_set_m;
     };
 
     std::array<slice_t, 2> slice_m;
 
-    slice_t& vertical() { return slice_m[extents_slices_t::vertical]; }
-    slice_t& horizontal() { return slice_m[extents_slices_t::horizontal]; }
+    auto vertical() -> slice_t& { return slice_m[extents_slices_t::vertical]; }
+    auto horizontal() -> slice_t& { return slice_m[extents_slices_t::horizontal]; }
 
-    const slice_t& vertical() const { return slice_m[extents_slices_t::vertical]; }
-    const slice_t& horizontal() const { return slice_m[extents_slices_t::horizontal]; }
+    [[nodiscard]] auto vertical() const -> const slice_t& {
+        return slice_m[extents_slices_t::vertical];
+    }
+    [[nodiscard]] auto horizontal() const -> const slice_t& {
+        return slice_m[extents_slices_t::horizontal];
+    }
 };
 
+/*!
+\ingroup layout_attributes
+*/
+inline auto top(const place_data_t& place_data) -> int { return place_data.vertical().position_m; }
 
 /*!
 \ingroup layout_attributes
 */
-inline int top(const place_data_t& place_data) { return place_data.vertical().position_m; }
+inline auto left(const place_data_t& place_data) -> int {
+    return place_data.horizontal().position_m;
+}
 
 /*!
 \ingroup layout_attributes
 */
-inline int left(const place_data_t& place_data) { return place_data.horizontal().position_m; }
+inline auto top(place_data_t& place_data) -> int& { return place_data.vertical().position_m; }
 
 /*!
 \ingroup layout_attributes
 */
-inline int& top(place_data_t& place_data) { return place_data.vertical().position_m; }
+inline auto left(place_data_t& place_data) -> int& { return place_data.horizontal().position_m; }
 
 /*!
 \ingroup layout_attributes
 */
-inline int& left(place_data_t& place_data) { return place_data.horizontal().position_m; }
+inline auto height(const place_data_t& place_data) -> int { return place_data.vertical().length_m; }
 
 /*!
 \ingroup layout_attributes
 */
-inline int height(const place_data_t& place_data) { return place_data.vertical().length_m; }
+inline auto width(const place_data_t& place_data) -> int {
+    return place_data.horizontal().length_m;
+}
 
 /*!
 \ingroup layout_attributes
 */
-inline int width(const place_data_t& place_data) { return place_data.horizontal().length_m; }
+inline auto height(place_data_t& place_data) -> int& { return place_data.vertical().length_m; }
 
 /*!
 \ingroup layout_attributes
 */
-inline int& height(place_data_t& place_data) { return place_data.vertical().length_m; }
+inline auto width(place_data_t& place_data) -> int& { return place_data.horizontal().length_m; }
 
 /*!
 \ingroup layout_attributes
 */
-inline int& width(place_data_t& place_data) { return place_data.horizontal().length_m; }
+inline auto bottom(const place_data_t& place_data) -> int {
+    return top(place_data) + height(place_data);
+}
 
 /*!
 \ingroup layout_attributes
 */
-inline int bottom(const place_data_t& place_data) { return top(place_data) + height(place_data); }
-
-/*!
-\ingroup layout_attributes
-*/
-inline int right(const place_data_t& place_data) { return left(place_data) + width(place_data); }
+inline auto right(const place_data_t& place_data) -> int {
+    return left(place_data) + width(place_data);
+}
 
 /**************************************************************************************************/
 } // namespace adobe
-
 
 #endif

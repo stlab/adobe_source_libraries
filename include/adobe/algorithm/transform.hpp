@@ -38,10 +38,10 @@ namespace adobe {
 */
 template <class InputIterator, class OutputIterator, class UnaryOperation>
 [[deprecated("Use std::ranges::transform; adapt its result to the old return type if needed.")]]
-inline OutputIterator transform(InputIterator first,
-                                InputIterator last,
-                                OutputIterator result,
-                                UnaryOperation op) {
+inline auto transform(InputIterator first,
+                      InputIterator last,
+                      OutputIterator result,
+                      UnaryOperation op) -> OutputIterator {
     return adobe::implementation::algorithm_ranges::transform(first, last, result,
                                                               std::bind(op, std::placeholders::_1));
 }
@@ -53,7 +53,8 @@ inline OutputIterator transform(InputIterator first,
 */
 template <class InputRange, class OutputIterator, class UnaryOperation>
 [[deprecated("Use std::ranges::transform; adapt its result to the old return type if needed.")]]
-inline OutputIterator transform(InputRange& range, OutputIterator result, UnaryOperation op) {
+inline auto transform(InputRange& range, OutputIterator result, UnaryOperation op)
+    -> OutputIterator {
     return adobe::implementation::algorithm_ranges::transform(boost::begin(range),
                                                               boost::end(range), result, op);
 }
@@ -65,7 +66,8 @@ inline OutputIterator transform(InputRange& range, OutputIterator result, UnaryO
 */
 template <class InputRange, class OutputIterator, class UnaryOperation>
 [[deprecated("Use std::ranges::transform; adapt its result to the old return type if needed.")]]
-inline OutputIterator transform(const InputRange& range, OutputIterator result, UnaryOperation op) {
+inline auto transform(const InputRange& range, OutputIterator result, UnaryOperation op)
+    -> OutputIterator {
     return adobe::implementation::algorithm_ranges::transform(boost::begin(range),
                                                               boost::end(range), result, op);
 }
@@ -77,11 +79,11 @@ inline OutputIterator transform(const InputRange& range, OutputIterator result, 
 */
 template <class InputIterator1, class InputIterator2, class OutputIterator, class BinaryOperation>
 [[deprecated("Use std::ranges::transform; adapt its result to the old return type if needed.")]]
-inline OutputIterator transform(InputIterator1 first1,
-                                InputIterator1 last1,
-                                InputIterator2 first2,
-                                OutputIterator result,
-                                BinaryOperation binary_op) {
+inline auto transform(InputIterator1 first1,
+                      InputIterator1 last1,
+                      InputIterator2 first2,
+                      OutputIterator result,
+                      BinaryOperation binary_op) -> OutputIterator {
     return adobe::implementation::algorithm_ranges::transform(
         first1, last1, first2, result,
         std::bind(binary_op, std::placeholders::_1, std::placeholders::_2));
@@ -94,10 +96,10 @@ inline OutputIterator transform(InputIterator1 first1,
 */
 template <class InputRange1, class InputIterator2, class OutputIterator, class BinaryOperation>
 [[deprecated("Use std::ranges::transform; adapt its result to the old return type if needed.")]]
-inline OutputIterator transform(InputRange1& range1,
-                                InputIterator2 first2,
-                                OutputIterator result,
-                                BinaryOperation binary_op) {
+inline auto transform(InputRange1& range1,
+                      InputIterator2 first2,
+                      OutputIterator result,
+                      BinaryOperation binary_op) -> OutputIterator {
     return adobe::implementation::algorithm_ranges::transform(
         boost::begin(range1), boost::end(range1), first2, result, binary_op);
 }
@@ -109,10 +111,10 @@ inline OutputIterator transform(InputRange1& range1,
 */
 template <class InputRange1, class InputIterator2, class OutputIterator, class BinaryOperation>
 [[deprecated("Use std::ranges::transform; adapt its result to the old return type if needed.")]]
-inline OutputIterator transform(const InputRange1& range1,
-                                InputIterator2 first2,
-                                OutputIterator result,
-                                BinaryOperation binary_op) {
+inline auto transform(const InputRange1& range1,
+                      InputIterator2 first2,
+                      OutputIterator result,
+                      BinaryOperation binary_op) -> OutputIterator {
     return adobe::implementation::algorithm_ranges::transform(
         boost::begin(range1), boost::end(range1), first2, result, binary_op);
 }

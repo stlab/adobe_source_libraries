@@ -13,13 +13,12 @@
 
 /**************************************************************************************************/
 
-namespace adobe {
-inline namespace version_1 {
+namespace adobe::inline version_1 {
 
 /**************************************************************************************************/
 
 #if defined(ADOBE_STD_SERIALIZATION)
-std::ostream& operator<<(std::ostream& stream, const empty_t&) {
+auto operator<<(std::ostream& stream, const empty_t&) -> std::ostream& {
     stream << "empty"; // REVISIT (sparent) : Go through formatter.
     return stream;
 }
@@ -27,7 +26,6 @@ std::ostream& operator<<(std::ostream& stream, const empty_t&) {
 
 /**************************************************************************************************/
 
-} // namespace version_1
-} // namespace adobe
+} // namespace adobe::inline version_1
 
 /**************************************************************************************************/

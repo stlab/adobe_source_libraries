@@ -5,8 +5,14 @@
 */
 /**************************************************************************************************/
 
+#include <array>
+#include <cassert>
 #include <cctype>
+#include <cstddef>
+#include <cstdint>
+#include <cstring>
 #include <iostream>
+#include <string>
 #include <vector>
 
 // boost
@@ -46,13 +52,13 @@ namespace {
 
 /**************************************************************************************************/
 
-typedef std::vector<std::uint8_t> message_t;
+using message_t = std::vector<std::uint8_t>;
 
 /**************************************************************************************************/
 
-message_t to_binary(const char* str) {
-    constexpr std::uint8_t lut_k[] = {0, 1, 2, 3, 4, 5,  6,  7,  8,  9,  0, 0,
-                                      0, 0, 0, 0, 0, 10, 11, 12, 13, 14, 15};
+auto to_binary(const char* str) -> message_t {
+    constexpr auto lut_k = std::to_array<std::uint8_t>(
+        {0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 0, 0, 0, 0, 0, 0, 0, 10, 11, 12, 13, 14, 15});
 
     std::size_t len(std::strlen(str));
     message_t result;
@@ -63,12 +69,12 @@ message_t to_binary(const char* str) {
 
     for (std::size_t i(0); i < len; ++i) {
         char c(static_cast<char>(std::toupper(str[i])));
-        std::uint8_t v(static_cast<std::uint8_t>(std::toupper(c) - '0'));
+        auto v(static_cast<std::uint8_t>(std::toupper(c) - '0'));
 
         assert(v <= sizeof(lut_k));
 
         if (hi)
-            result.push_back(static_cast<std::uint8_t>(lut_k[v] << 4));
+            result.push_back(static_cast<std::uint8_t>(static_cast<unsigned int>(lut_k[v]) << 4U));
         else
             result.back() |= lut_k[v];
 
@@ -81,8 +87,10 @@ message_t to_binary(const char* str) {
 /**************************************************************************************************/
 
 struct unit_test_t {
-    unit_test_t(std::uint64_t bitsize, const char* message, const char* digest)
-        : bitsize_m(bitsize), message_m(message), digest_m(digest) {}
+    // Fixture fields follow message/digest order.
+    // NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
+    unit_test_t(std::uint64_t bitsize, const char* message, const char* digest) :
+        bitsize_m(bitsize), message_m(message), digest_m(digest) {}
 
     std::uint64_t bitsize_m;
     const char* message_m;
@@ -93,7 +101,7 @@ struct unit_test_t {
 Get the digest using the iterator + num_bits method
 */
 template <typename HashT>
-std::string get_digest_iterator_n(message_t const& message, std::uint64_t bitsize) {
+auto get_digest_iterator_n(message_t const& message, std::uint64_t bitsize) -> std::string {
     std::uint8_t const* message_first(&message[0]);
     typename HashT::digest_type digest(HashT::digest(message_first, bitsize));
     std::string digest_string(HashT::to_string(digest, false));
@@ -106,7 +114,7 @@ Get the digest using the range expressed as iterators method (and account for
 any remaining bits using iterators + num_bits)
 */
 template <typename HashT>
-std::string get_digest_iterators(message_t const& message, std::uint64_t bitsize) {
+auto get_digest_iterators(message_t const& message, std::uint64_t bitsize) -> std::string {
     std::uint8_t const* message_first(&message[0]);
 
     std::uint64_t num_bytes(bitsize / 8);
@@ -127,13 +135,14 @@ Get the digest using two update statements - i.e. split the input and
 process it in two steps. Tests that update really does update.
 */
 template <typename HashT>
-std::string get_digest_split(message_t const& message, std::uint64_t bitsize) {
+auto get_digest_split(message_t const& message, std::uint64_t bitsize) -> std::string {
     // Currently the split must happen on a byte boundary
     std::uint64_t const split_at_byte(2u * bitsize / 3u / 8u);
 
     HashT h;
-    h.update(message.begin(), message.begin() + static_cast<std::size_t>(split_at_byte));
-    h.update(message.begin() + static_cast<std::size_t>(split_at_byte),
+    h.update(message.begin(),
+             message.begin() + static_cast<message_t::difference_type>(split_at_byte));
+    h.update(message.begin() + static_cast<message_t::difference_type>(split_at_byte),
              bitsize - (split_at_byte * 8u));
 
     typename HashT::digest_type iterator_digest(h.finalize());
@@ -146,7 +155,7 @@ std::string get_digest_split(message_t const& message, std::uint64_t bitsize) {
 
 template <typename HashT, typename C>
 void test_hash(const C& container) {
-    typedef HashT hash_type;
+    using hash_type = HashT;
 
     for (auto& cur_test : container) {
         std::string good_digest(cur_test.digest_m);
@@ -184,8 +193,30 @@ void test_hash(const C& container) {
 
 /**************************************************************************************************/
 
+TEST_CASE("SHA direct update accepts an array range") {
+    const auto& message = "abc";
+    adobe::sha256_t hash;
+    hash.update(message, message + 3);
+    CHECK(hash.to_string() == "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad");
+}
+
+TEST_CASE("SHA direct update accepts bit-count inputs") {
+    adobe::sha256_t hash;
+
+    SUBCASE("string literal") { hash.update("abc", 24); }
+
+    SUBCASE("byte array") {
+        // Built-in arrays exercise iterator deduction.
+        // NOLINTNEXTLINE(cppcoreguidelines-avoid-c-arrays,modernize-avoid-c-arrays)
+        const std::uint8_t message[]{0x61, 0x62, 0x63};
+        hash.update(message, 24);
+    }
+
+    CHECK(hash.to_string() == "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad");
+}
+
 TEST_CASE("sha_1_test_suite") {
-    unit_test_t unit_test_vector[] = {
+    auto unit_test_vector = std::to_array<unit_test_t>({
         {0, "00", "da39a3ee5e6b4b0d3255bfef95601890afd80709"},
         {1, "00", "bb6b3e18f0115b57925241676f5b1ae88747b08a"},
         {2, "40", "ec6b39952e1a3ec3ab3507185cf756181c84bbe2"},
@@ -45820,7 +45851,7 @@ TEST_CASE("sha_1_test_suite") {
          "da0f338ddfe1a3ca3759e3c44f33f43aa8c569d0779c3f4686126b98dd852c6f826fe414449be"
          "c3b83d32b91c7a7d0b",
          "6d0a1b4d04da57623316505d95bb503857a69f47"},
-    };
+    });
 
     test_hash<adobe::sha1_t>(unit_test_vector);
 }
@@ -45828,7 +45859,7 @@ TEST_CASE("sha_1_test_suite") {
 /**************************************************************************************************/
 
 TEST_CASE("sha_256_test_suite") {
-    unit_test_t unit_test_vector[] = {
+    auto unit_test_vector = std::to_array<unit_test_t>({
         {0, "00", "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"},
         {1, "00", "bd4f9e98beb68c6ead3243b1b4c7fed75fa4feaab1f84795cbd8a98676a2a375"},
         {2, "80", "18f331f626210ff9bad6995d8cff6e891adba50eb2fdbddcaa921221cdc333ae"},
@@ -91559,7 +91590,7 @@ TEST_CASE("sha_256_test_suite") {
          "92c6f105f89b758651c51d83fc9d9c90ac80129a40e34c76e08799a508f9956fe1984417a2cf1"
          "43db19453d4ce6b69c",
          "fe98c4790e0e15bec4e12c006bacef77450b349bc83233bf31c4cba710c97866"},
-    };
+    });
 
     test_hash<adobe::sha256_t>(unit_test_vector);
 }
@@ -91567,7 +91598,7 @@ TEST_CASE("sha_256_test_suite") {
 /**************************************************************************************************/
 
 TEST_CASE("sha_512_test_suite") {
-    unit_test_t unit_test_vector[] = {
+    auto unit_test_vector = std::to_array<unit_test_t>({
         {0, "00",
          "cf83e1357eefb8bdf1542850d66d8007d620e4050b5715dc83f4a921d36ce9ce47d0d13c5d85f2b0f"
          "f8318d2877eec2f63b931bd47417a81a538327af927da3e"},
@@ -263630,7 +263661,7 @@ TEST_CASE("sha_512_test_suite") {
          "ef57d192d714987743a41006119d8343320f4aeec9fee050d505756627061ebf9812a9413b5477674"
          "faae0eecd3b72dae4b3e1fbce930287c85e7177462179d8"},
 #endif // ADOBE_PLATFORM_WIN
-    };
+    });
 
     test_hash<adobe::sha512_t>(unit_test_vector);
 }

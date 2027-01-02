@@ -28,8 +28,8 @@ public:
 
     ~unique_string_pool_t();
 
-    const char* add(const char* str);
-    const char* add(const char* str, std::size_t hash, bool is_static);
+    auto add(const char* str) -> const char*;
+    auto add(const char* str, std::size_t hash, bool is_static) -> const char*;
 
 private:
     struct implementation_t;
@@ -43,7 +43,7 @@ namespace detail {
 
 /**************************************************************************************************/
 
-constexpr const char* empty_string_s() { return ""; }
+constexpr auto empty_string_s() -> const char* { return ""; }
 
 /**************************************************************************************************/
 

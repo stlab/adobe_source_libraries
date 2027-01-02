@@ -38,7 +38,7 @@ inline void push_back(array_t& v, any_regular_t x) { v.push_back(std::move(x)); 
 // To be findable by ADL, the operator must be in the same namespace as `any_regular_t.`
 inline namespace version_1 {
 
-inline std::ostream& operator<<(std::ostream& out, const array_t& x) {
+inline auto operator<<(std::ostream& out, const array_t& x) -> std::ostream& {
     out << begin_sequence;
 
     for (const auto& e : x)

@@ -52,45 +52,41 @@ struct toroid_header_t : public toroid_node_t {
 
 class byte_toroid_t : boost::noncopyable {
 private:
-    enum { block_size_k = 512 };
+    static constexpr std::size_t block_size_k = 512;
 
-    typedef std::array<toroid_node_t, block_size_k> node_block_t;
-    typedef std::list<node_block_t> data_set_t;
-    typedef std::vector<toroid_header_t> row_header_set_t;
-    typedef std::vector<toroid_header_t> col_header_set_t;
-    typedef row_header_set_t::iterator row_header_set_iterator_t;
-    typedef col_header_set_t::iterator col_header_set_iterator_t;
+    using node_block_t = std::array<toroid_node_t, block_size_k>;
+    using data_set_t = std::list<node_block_t>;
+    using row_header_set_t = std::vector<toroid_header_t>;
+    using col_header_set_t = std::vector<toroid_header_t>;
+    using row_header_set_iterator_t = row_header_set_t::iterator;
+    using col_header_set_iterator_t = col_header_set_t::iterator;
 
 public:
-    byte_toroid_t(std::size_t row_count, std::size_t column_count)
-        : data_set_m(1, node_block_t()), row_header_set_m(row_count, toroid_header_t()),
-          col_header_set_m(column_count, toroid_header_t()), node_block_count_m(0),
-          finalized_m(false) {
-        for (row_header_set_iterator_t first(row_header_set_m.begin()),
-             last(row_header_set_m.end());
-             first != last; ++first) {
-            toroid_header_t* this_row(&(*first));
+    // Standard row/column ordering.
+    // NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
+    byte_toroid_t(std::size_t row_count, std::size_t column_count) :
+        data_set_m(1, node_block_t()), row_header_set_m(row_count, toroid_header_t()),
+        col_header_set_m(column_count, toroid_header_t()) {
+        for (auto& first : row_header_set_m) {
+            toroid_header_t* this_row(&first);
 
-            first->left_m = this_row;
-            first->right_m = this_row;
+            first.left_m = this_row;
+            first.right_m = this_row;
         }
 
-        col_header_set_iterator_t front_i(col_header_set_m.begin());
-        col_header_set_iterator_t back_i(col_header_set_m.end() - 1);
+        auto front_i(col_header_set_m.begin());
+        auto back_i(col_header_set_m.end() - 1);
 
-        for (col_header_set_iterator_t first(col_header_set_m.begin()),
-             last(col_header_set_m.end());
-             first != last; ++first) {
+        for (auto first(col_header_set_m.begin()), last(col_header_set_m.end()); first != last;
+             ++first) {
             toroid_header_t* this_col(&(*first));
 
             first->up_m = this_col;
             first->down_m = this_col;
 
-            if (first != front_i)
-                first->left_m = &(*(first - 1));
+            if (first != front_i) first->left_m = &(*(first - 1));
 
-            if (first != back_i)
-                first->right_m = &(*(first + 1));
+            if (first != back_i) first->right_m = &(*(first + 1));
 
             first->size_m = 0;
         }
@@ -106,6 +102,8 @@ public:
         header_m.covered_m = false;
     }
 
+    // Standard row/column/value ordering.
+    // NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
     void set(std::size_t row, std::size_t col, char color = 0) {
         // prerequisite: no other node can be set to the right or below this one.
         // i.e., you must start with the top-left node and work to the right, then
@@ -118,7 +116,7 @@ public:
         toroid_header_t& col_h(col_header_set_m[col]);
 
         if (node_block_count_m == block_size_k) {
-            data_set_m.push_back(node_block_t());
+            data_set_m.emplace_back();
             node_block_count_m = 0;
         }
 
@@ -175,11 +173,9 @@ public:
         // This "covers" the row headers in the toroid, leaving a data
         // structure as described by Knuth's Dancing Links Algorithm.
 
-        for (row_header_set_iterator_t first(row_header_set_m.begin()),
-             last(row_header_set_m.end());
-             first != last; ++first) {
-            first->left_m->right_m = first->right_m;
-            first->right_m->left_m = first->left_m;
+        for (auto& first : row_header_set_m) {
+            first.left_m->right_m = first.right_m;
+            first.right_m->left_m = first.left_m;
         }
 
         finalized_m = true;
@@ -269,82 +265,82 @@ public:
         c->color_m = 0;
     }
 
-    std::size_t column_size() const { return col_header_set_m.size(); }
-    std::size_t row_size() const { return row_header_set_m.size(); }
+    [[nodiscard]] auto column_size() const -> std::size_t { return col_header_set_m.size(); }
+    [[nodiscard]] auto row_size() const -> std::size_t { return row_header_set_m.size(); }
 
     // This leverages the row headers used to initialize the data structure by
     // taking the distance from the start of the row header list to the row
     // header referenced by this node.
 
-    std::size_t row_index_of(toroid_node_t* node) {
+    auto row_index_of(toroid_node_t* node) -> std::size_t {
         return static_cast<std::size_t>(std::distance(&(*(row_header_set_m.begin())), node->row_m));
     }
 
-    std::size_t column_index_of(toroid_node_t* node) {
+    auto column_index_of(toroid_node_t* node) -> std::size_t {
         return static_cast<std::size_t>(
             std::distance(&(*(col_header_set_m.begin())), node->column_m));
     }
 
     template <typename ToroidDataPointer>
-    static inline ToroidDataPointer left_of(ToroidDataPointer node) {
-        assert(node->left_m != 0);
+    static inline auto left_of(ToroidDataPointer node) -> ToroidDataPointer {
+        assert(node->left_m != nullptr);
         return reinterpret_cast<ToroidDataPointer>(node->left_m);
     }
 
     template <typename ToroidDataPointer>
-    static inline ToroidDataPointer right_of(ToroidDataPointer node) {
-        assert(node->right_m != 0);
+    static inline auto right_of(ToroidDataPointer node) -> ToroidDataPointer {
+        assert(node->right_m != nullptr);
         return reinterpret_cast<ToroidDataPointer>(node->right_m);
     }
 
-    static inline toroid_node_t* up_of(toroid_node_t* node) {
-        assert(node->up_m != 0);
+    static inline auto up_of(toroid_node_t* node) -> toroid_node_t* {
+        assert(node->up_m != nullptr);
         return node->up_m;
     }
 
-    static inline toroid_node_t* down_of(toroid_node_t* node) {
-        assert(node->down_m != 0);
+    static inline auto down_of(toroid_node_t* node) -> toroid_node_t* {
+        assert(node->down_m != nullptr);
         return node->down_m;
     }
 
-    static inline toroid_header_t* column_of(toroid_node_t* node) {
-        assert(node->column_m != 0);
+    static inline auto column_of(toroid_node_t* node) -> toroid_header_t* {
+        assert(node->column_m != nullptr);
         return node->column_m;
     }
 
     toroid_header_t header_m;
 
 #if ADOBE_STD_SERIALIZATION
-    friend std::ostream& operator<<(std::ostream& s, const byte_toroid_t& toroid);
+    friend auto operator<<(std::ostream& s, const byte_toroid_t& toroid) -> std::ostream&;
 #endif
 
 private:
     data_set_t data_set_m;
     row_header_set_t row_header_set_m;
     col_header_set_t col_header_set_m;
-    std::size_t node_block_count_m;
-    bool finalized_m;
+    std::size_t node_block_count_m{0};
+    bool finalized_m{false};
 };
 
 #if ADOBE_STD_SERIALIZATION
-std::ostream& operator<<(std::ostream& s, const byte_toroid_t& toroid) {
+auto operator<<(std::ostream& s, const byte_toroid_t& toroid) -> std::ostream& {
     const std::size_t cols_k(toroid.column_size());
     const std::size_t rows_k(toroid.row_size());
 
-    byte_toroid_t& nctoroid(const_cast<byte_toroid_t&>(toroid));
+    auto& nctoroid(const_cast<byte_toroid_t&>(toroid));
 
     s << "    |";
 
     for (std::size_t i(0); i < cols_k; ++i) {
         s << i / 10 << "|";
     }
-    s << std::endl << "    |";
+    s << '\n' << "    |";
     for (std::size_t i(0); i < cols_k; ++i) {
         s.width(1);
         s << i % 10 << "|";
     }
 
-    s << std::endl << "    |";
+    s << '\n' << "    |";
 
     for (std::size_t i(0); i < cols_k; ++i) {
         const toroid_header_t* col(&toroid.col_header_set_m[i]);
@@ -358,7 +354,7 @@ std::ostream& operator<<(std::ostream& s, const byte_toroid_t& toroid) {
         }
     }
 
-    s << std::endl << "----|";
+    s << '\n' << "----|";
     for (std::size_t i(0); i < cols_k; ++i)
         s << "-|";
 
@@ -367,7 +363,7 @@ std::ostream& operator<<(std::ostream& s, const byte_toroid_t& toroid) {
 
         s.width(4);
 
-        s << std::endl << i << "|";
+        s << '\n' << i << "|";
 
         std::size_t cur_col(0);
 

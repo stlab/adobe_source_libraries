@@ -11,8 +11,8 @@
 #include <doctest/doctest.h>
 
 #include <algorithm>
+#include <string>
 #include <vector>
-
 
 /**************************************************************************************************/
 
@@ -50,12 +50,20 @@ TEST_CASE("ZUID name-based identifiers are deterministic and sortable") {
     CHECK(values.front() == adobe::zuid_t(domain, "Ted,"));
     CHECK(values.front() != values.back());
     adobe::sort(values);
-    CHECK(std::is_sorted(values.begin(), values.end()));
-    CHECK(std::is_permutation(values.begin(), values.end(), original.begin(), original.end()));
+    CHECK(std::ranges::is_sorted(values));
+    CHECK(std::ranges::is_permutation(values, original));
 }
 
 TEST_CASE("ZUID generator returns a non-null identifier") {
     const adobe::zuid_t value;
     CHECK(value != adobe::zuid_t::null);
     CHECK(value.str().size() == 36);
+}
+
+TEST_CASE("ZUID parsing returns null when fields are missing") {
+    for (const char* text : {"", "not-a-uuid", "baadf00d", "baadf00d-cafe-1337",
+                             "baadf00d-cafe-1337-d00d-feeddeadbe"}) {
+        CHECK(adobe::zuid_t(text) == adobe::zuid_t::null);
+        CHECK(adobe::zuid_t(std::string(text)) == adobe::zuid_t::null);
+    }
 }

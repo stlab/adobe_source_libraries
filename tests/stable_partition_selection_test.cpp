@@ -7,6 +7,7 @@
 
 #include <adobe/selection.hpp>
 
+#include <cstddef>
 #include <doctest/doctest.h>
 
 #include <algorithm>
@@ -30,13 +31,10 @@ namespace {
 
 template <typename ForwardRange>
 void print_selection(const ForwardRange& range, const adobe::selection_t& selection) {
-    typedef typename ForwardRange::const_iterator set_const_iterator;
-    typedef typename adobe::selection_t::const_iterator selection_const_iterator;
-
-    set_const_iterator iter(boost::begin(range));
-    set_const_iterator last(boost::end(range));
-    selection_const_iterator s_iter(boost::begin(selection));
-    selection_const_iterator s_last(boost::end(selection));
+    auto iter(boost::begin(range));
+    auto last(boost::end(range));
+    auto s_iter(boost::begin(selection));
+    auto s_last(boost::end(selection));
     bool inside(selection.start_selected());
     std::stringstream selection_output;
 
@@ -60,7 +58,7 @@ void print_selection(const ForwardRange& range, const adobe::selection_t& select
         ++iter;
     }
 
-    std::cout << std::endl << selection_output.str().c_str() << std::endl;
+    std::cout << '\n' << selection_output.str().c_str() << '\n';
 
     std::cout << adobe::size(selection) << " boundaries, " << adobe::size(selection, range)
               << " items: [ ";
@@ -68,24 +66,25 @@ void print_selection(const ForwardRange& range, const adobe::selection_t& select
     selection_copy(selection, range,
                    std::ostream_iterator<typename ForwardRange::value_type>(std::cout, " "));
 
-    std::cout << ']' << std::endl;
+    std::cout << ']' << '\n';
 }
 
 /**************************************************************************************************/
 
-typedef std::vector<int> set_type;
-typedef set_type::iterator iterator;
-typedef adobe::selection_t selection_type;
-typedef selection_type::const_iterator selection_iterator;
+using set_type = std::vector<int>;
+using iterator = set_type::iterator;
+using selection_type = adobe::selection_t;
+using selection_iterator = selection_type::const_iterator;
 
 /**************************************************************************************************/
 
 template <typename IteratorCategory>
-void do_split_selection(const adobe::selection_t& selection, std::size_t p,
+void do_split_selection(const adobe::selection_t& selection,
+                        std::size_t p,
                         IteratorCategory iterator_category) {
     std::pair<selection_iterator, adobe::selection_t::difference_type> result =
         adobe::selection_find_boundary(selection, p, iterator_category);
-    const auto expected = std::lower_bound(selection.begin(), selection.end(), p);
+    const auto expected = std::ranges::lower_bound(selection, p);
     CHECK(result.first == expected);
     CHECK(result.second == std::distance(selection.begin(), expected));
 
@@ -96,7 +95,7 @@ void do_split_selection(const adobe::selection_t& selection, std::size_t p,
     else
         std::cout << "returned selection split is " << *result.first;
 
-    std::cout << std::endl;
+    std::cout << '\n';
 }
 
 /**************************************************************************************************/
@@ -116,13 +115,13 @@ TEST_CASE("selection boundaries agree for forward and random-access iterators") 
     selection.push_back(17);
 
     print_selection(set, selection);
-    std::cout << std::endl;
+    std::cout << '\n';
 
-    std::cout << "forward case:" << std::endl;
+    std::cout << "forward case:" << '\n';
     for (std::size_t p(0), last(set.size()); p != last; ++p)
         do_split_selection(selection, p, std::forward_iterator_tag());
 
-    std::cout << "random_access case:" << std::endl;
+    std::cout << "random_access case:" << '\n';
     for (std::size_t p(0), last(set.size()); p != last; ++p)
         do_split_selection(selection, p, std::random_access_iterator_tag());
 }
@@ -144,9 +143,9 @@ TEST_CASE("selection stable partition retains both groups in order") {
     selection.push_back(17);
 
     print_selection(set, selection);
-    std::cout << std::endl;
+    std::cout << '\n';
 
-    set_type::iterator middle(selection_stable_partition(selection, set));
+    auto middle(selection_stable_partition(selection, set));
     CHECK(std::distance(set.begin(), middle) == 11);
     CHECK(set == set_type{0, 1, 5, 6, 7, 8, 12, 13, 17, 18, 19, 2, 3, 4, 9, 10, 11, 14, 15, 16});
 
@@ -156,7 +155,7 @@ TEST_CASE("selection stable partition retains both groups in order") {
         static_cast<selection_type::size_type>(std::distance(set.begin(), middle)));
 
     print_selection(set, selection2);
-    std::cout << std::endl;
+    std::cout << '\n';
 }
 
 /**************************************************************************************************/
@@ -181,7 +180,7 @@ TEST_CASE("selection stable partition about each position preserves selected val
 
         std::pair<iterator, iterator> p_range =
             adobe::selection_stable_partition_about(selection, set, i);
-        const auto split = std::lower_bound(unselected.begin(), unselected.end(), i);
+        const auto split = std::ranges::lower_bound(unselected, i);
         set_type expected(unselected.begin(), split);
         expected.insert(expected.end(), selected.begin(), selected.end());
         expected.insert(expected.end(), split, unselected.end());
@@ -196,7 +195,7 @@ TEST_CASE("selection stable partition about each position preserves selected val
         new_selection.push_back(std::distance(set.begin(), p_range.second));
 
         print_selection(set, new_selection);
-        std::cout << std::endl;
+        std::cout << '\n';
     }
 }
 
@@ -224,7 +223,7 @@ TEST_CASE("selection partition copy separates selected and unselected values") {
     CHECK(selected == set_type{2, 3, 4, 9, 10, 11, 14, 15, 16});
     CHECK(set == set_type{0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19});
 
-    std::cout << std::endl;
+    std::cout << '\n';
 }
 
 /**************************************************************************************************/

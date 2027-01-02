@@ -11,6 +11,7 @@
 #include <adobe/config.hpp>
 
 #include <functional>
+#include <utility>
 #include <vector>
 
 #include <boost/signals2/signal.hpp>
@@ -74,7 +75,7 @@ public:
       prevent communication between objects being destroyed.
     */
 
-    typedef boost::signals2::connection connection_t;
+    using connection_t = boost::signals2::connection;
 
 #if !defined(ADOBE_NO_DOCUMENTATION)
     sheet_t();
@@ -88,7 +89,7 @@ public:
 
       \return The value evaluated out of the expression.
     */
-    any_regular_t inspect(const array_t& expression);
+    auto inspect(const array_t& expression) -> any_regular_t;
 
     /*!
 
@@ -130,14 +131,14 @@ public:
     */
 
     // REVISIT (sparent) : get() is likely a bad name giving the pairing with set.
-    any_regular_t get(name_t cell);
+    auto get(name_t cell) -> any_regular_t;
 
     /*!
         Returns the most recent ouput value of the cell cashed from the last call to update().
 
         \param cell name of cell to lookup.
     */
-    const any_regular_t& operator[](name_t cell) const;
+    auto operator[](name_t cell) const -> const any_regular_t&;
 
     /*!
 
@@ -166,7 +167,6 @@ public:
 
     void add_output(name_t name, const line_position_t& position, const array_t& expression);
 
-
     /*!
 
       Add a constant cell to the sheet.
@@ -181,7 +181,6 @@ public:
       from the sheet.
     */
     void add_constant(name_t name, const line_position_t& position, const array_t& initializer);
-
 
     /*!
       Add a constant cell to the sheet.
@@ -238,8 +237,11 @@ public:
 
       \param expression expression to be evaluated for the cell's output value.
     */
-    void add_interface(name_t name, bool linked, const line_position_t& position1,
-                       const array_t& initializer, const line_position_t& position2,
+    void add_interface(name_t name,
+                       bool linked,
+                       const line_position_t& position1,
+                       const array_t& initializer,
+                       const line_position_t& position2,
                        const array_t& expression);
 
     /*!
@@ -276,9 +278,10 @@ public:
 
       \param last one-past-the last relation in the relation set.
     */
-    void add_relation(const line_position_t& position, const array_t& conditional,
-                      const relation_t* first, const relation_t* last);
-
+    void add_relation(const line_position_t& position,
+                      const array_t& conditional,
+                      const relation_t* first,
+                      const relation_t* last);
 
     /*!
 
@@ -294,7 +297,7 @@ public:
       link. This link should be broken before the sheet or the client code
       are destroyed to prevent communication between destructing objects.
     */
-    connection_t monitor_value(name_t name, const monitor_value_t& proc);
+    auto monitor_value(name_t name, const monitor_value_t& proc) -> connection_t;
 
     /*!
 
@@ -317,8 +320,9 @@ public:
       code are destroyed to prevent communication between destructing
       objects.
     */
-    connection_t monitor_contributing(name_t cell, const dictionary_t& mark,
-                                      const monitor_contributing_t& proc);
+    auto monitor_contributing(name_t cell,
+                              const dictionary_t& mark,
+                              const monitor_contributing_t& proc) -> connection_t;
     // output only
 
     /*!
@@ -373,8 +377,10 @@ public:
       link. This link should be broken before the sheet or the client code
       are destroyed to prevent communication between destructing objects.
     */
-    connection_t monitor_enabled(name_t cell, const name_t* first, const name_t* last,
-                                 const monitor_enabled_t& proc); // input only
+    auto monitor_enabled(name_t cell,
+                         const name_t* first,
+                         const name_t* last,
+                         const monitor_enabled_t& proc) -> connection_t; // input only
 
 #if 0
     connection_t monitor_invariant_contributing(name_t input, const monitor_invariant_t&);
@@ -396,8 +402,8 @@ public:
       code are destroyed to prevent communication between destructing
       objects.
     */
-    connection_t monitor_invariant_dependent(name_t output, const monitor_invariant_t& proc);
-
+    auto monitor_invariant_dependent(name_t output, const monitor_invariant_t& proc)
+        -> connection_t;
 
     /*!
 
@@ -409,7 +415,7 @@ public:
       \return Whether an input (or interface) cell with the given name
       exists.
     */
-    bool has_input(name_t name) const;
+    [[nodiscard]] auto has_input(name_t name) const -> bool;
 
     /*!
 
@@ -421,7 +427,7 @@ public:
       \return Whether an output (or interface) cell with the given name
       exists.
     */
-    bool has_output(name_t name) const;
+    [[nodiscard]] auto has_output(name_t name) const -> bool;
 
     /*!
         REVISIT (sparent) This interface is provided for compatibility with
@@ -433,8 +439,9 @@ public:
         \returns 1 if the cell exists, 0 otherwise.
     */
 
-    std::size_t count_interface(name_t name) const { return has_input(name) && has_output(name); }
-
+    [[nodiscard]] auto count_interface(name_t name) const -> std::size_t {
+        return has_input(name) && has_output(name);
+    }
 
     /*!
 
@@ -455,7 +462,6 @@ public:
     */
     void reinitialize();
 
-
     /*!
 
       Sets various cells in the sheet to various values.
@@ -470,7 +476,6 @@ public:
     dictionary_t current_mark() const;
 #endif
 
-
     /*!
       \param mark A previous result from sheet_t::contributing().
 
@@ -478,7 +483,7 @@ public:
       were to call set(mark), followed by set(result), the output state of
       the sheet would be restored.
     */
-    dictionary_t contributing(const dictionary_t& mark) const;
+    [[nodiscard]] auto contributing(const dictionary_t& mark) const -> dictionary_t;
 
     /*!
       \return A dictionary of the currently contributing cells and their
@@ -486,12 +491,12 @@ public:
       will ensure that the output of the sheet is restored.
     */
 
-    dictionary_t contributing() const;
+    [[nodiscard]] auto contributing() const -> dictionary_t;
 
     /*!
         \return A dictionary of the currently contributing cells and their values to the named cell.
     */
-    dictionary_t contributing_to_cell(name_t) const;
+    [[nodiscard]] auto contributing_to_cell(name_t) const -> dictionary_t;
 
     /*
         REVISIT (fbrereto) : From a note from sparent 2007/04/13:
@@ -543,27 +548,27 @@ private:
 \brief Adam support class for related relationships.
 */
 struct sheet_t::relation_t {
-    relation_t() {}
-    relation_t(std::vector<name_t> n, line_position_t p, array_t e)
-        : name_set_m(std::begin(n), std::end(n)), position_m(p), expression_m(std::move(e)) {}
+    relation_t() = default;
+    relation_t(std::vector<name_t> n, line_position_t p, array_t e) :
+        name_set_m(std::begin(n), std::end(n)), position_m(std::move(p)),
+        expression_m(std::move(e)) {}
 
-    friend void swap(relation_t& x, relation_t& y) {
+    friend void swap(relation_t& x, relation_t& y) noexcept {
         swap(x.name_set_m, y.name_set_m);
         swap(x.position_m, y.position_m);
         swap(x.expression_m, y.expression_m);
     }
 
-    relation_t(relation_t&& x) noexcept
-        : name_set_m(x.name_set_m), position_m(x.position_m),
-          expression_m(std::move(x.expression_m)) {}
+    relation_t(relation_t&& x) noexcept :
+        name_set_m(std::move(x.name_set_m)), position_m(std::move(x.position_m)),
+        expression_m(std::move(x.expression_m)) {}
 
     relation_t(const relation_t&) = default;
 
-    relation_t& operator=(relation_t x) {
+    auto operator=(relation_t x) -> relation_t& {
         swap(*this, x);
         return *this;
     }
-
 
     std::vector<name_t> name_set_m;
     line_position_t position_m;

@@ -7,6 +7,7 @@
 
 #include <adobe/selection.hpp>
 
+#include <cstddef>
 #include <doctest/doctest.h>
 
 #include <iterator>
@@ -32,10 +33,10 @@ void check_selection(const ForwardRange& range,
 
 /**************************************************************************************************/
 
-typedef std::vector<std::size_t> set_type;
-typedef set_type::iterator iterator;
-typedef adobe::selection_t selection_type;
-typedef selection_type::const_iterator selection_iterator;
+using set_type = std::vector<std::size_t>;
+using iterator = set_type::iterator;
+using selection_type = adobe::selection_t;
+using selection_iterator = selection_type::const_iterator;
 
 /**************************************************************************************************/
 #if 0

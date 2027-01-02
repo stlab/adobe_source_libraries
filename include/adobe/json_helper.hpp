@@ -35,14 +35,14 @@ struct asl_json_helper_t {
     first. This is a better route to take than building out name_t to behave
     more like a string type, which it is not intended to be.
     */
-    typedef adobe::any_regular_t value_type;
-    typedef std::string string_type;
-    typedef string_type key_type;
-    typedef adobe::dictionary_t object_type;
-    typedef adobe::array_t array_type;
-    typedef object_type::value_type pair_type;
+    using value_type = adobe::any_regular_t;
+    using string_type = std::string;
+    using key_type = string_type;
+    using object_type = adobe::dictionary_t;
+    using array_type = adobe::array_t;
+    using pair_type = object_type::value_type;
 
-    static json_type type(const value_type& x) {
+    static auto type(const value_type& x) -> json_type {
         const std::type_info& type(x.type_info());
 
         if (type == typeid(object_type))
@@ -62,7 +62,7 @@ struct asl_json_helper_t {
     }
 
     template <typename T>
-    static const T& as(const value_type& x) {
+    static auto as(const value_type& x) -> const T& {
         return x.cast<T>();
     }
 
@@ -89,7 +89,7 @@ struct asl_json_helper_t {
     \return Either a \ref adobe::array_t or a \ref adobe::dictionary_t representing the
             raw data parsed, wrapped in an `any_regular_t`.
 */
-inline adobe::any_regular_t json_parse(const char* data) {
+inline auto json_parse(const char* data) -> adobe::any_regular_t {
     return json_parser<asl_json_helper_t>(data).parse();
 }
 
@@ -114,7 +114,7 @@ inline adobe::any_regular_t json_parse(const char* data) {
     \return The output iterator passed in.
 */
 template <typename O>
-inline O json_generate(const adobe::any_regular_t& x, O out) {
+inline auto json_generate(const adobe::any_regular_t& x, O out) -> O {
     return json_generator<asl_json_helper_t, O>(out).generate(x);
 }
 

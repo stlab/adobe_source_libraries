@@ -30,7 +30,7 @@ namespace adobe {
 template <typename C>
 // C models AssociativeContainer
 [[deprecated("Use the container's contains member, or compare find with end.")]]
-bool exists(const C& c, const typename C::key_type& k) {
+auto exists(const C& c, const typename C::key_type& k) -> bool {
     return c.find(k) != c.end();
 }
 

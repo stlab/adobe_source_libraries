@@ -35,8 +35,8 @@ public:
     bad_cast();
     bad_cast(const std::type_info& from, const std::type_info& to);
     bad_cast(const bad_cast&);
-    bad_cast& operator=(const bad_cast&);
-    virtual ~bad_cast() throw();
+    auto operator=(const bad_cast&) -> bad_cast&;
+    ~bad_cast() noexcept override;
     /*!
     \return
         Either:
@@ -44,7 +44,7 @@ public:
             - A string detailing the source and destination types that could not be cast
     successfully.
     */
-    const char* what() const throw();
+    [[nodiscard]] auto what() const noexcept -> const char* override;
 
 private:
     std::string what_m;
@@ -55,7 +55,6 @@ private:
 } // namespace adobe
 
 /**************************************************************************************************/
-
 
 #endif
 

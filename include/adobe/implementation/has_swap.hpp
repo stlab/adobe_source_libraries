@@ -16,10 +16,11 @@
 #ifndef ADOBE_IMPLEMENTATION_HAS_SWAP_HPP
 #define ADOBE_IMPLEMENTATION_HAS_SWAP_HPP
 
+#include <array>
+
 #include <boost/mpl/bool.hpp>
 
 namespace adobe {
-
 
 namespace has_swap_ {
 // any soaks up implicit conversions and makes the following
@@ -30,9 +31,9 @@ struct anything {
     anything(T const&);
 };
 struct no_swap {
-    char (&operator,(char))[2];
+    auto operator,(char) -> std::array<char, 2>;
 };
-no_swap swap(anything, anything);
+auto swap(anything, anything) -> no_swap;
 
 #if defined(BOOST_MSVC)
 #pragma warning(push)
@@ -42,9 +43,9 @@ template <class T>
 struct has_swap_impl {
     static T& x;
 
-    BOOST_STATIC_CONSTANT(bool, value = sizeof(swap(x, x), 'x') == 1);
+    static constexpr bool value = sizeof(decltype((swap(x, x), 'x'))) == 1;
 
-    typedef boost::mpl::bool_<value> type;
+    using type = boost::mpl::bool_<value>;
 };
 } // namespace has_swap_
 template <class T>

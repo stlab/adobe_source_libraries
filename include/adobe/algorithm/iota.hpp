@@ -10,6 +10,7 @@
 
 #include <adobe/config.hpp>
 #include <stlab/algorithm/iota.hpp>
+#include <utility>
 
 #include <adobe/functional.hpp>
 
@@ -50,8 +51,8 @@ iterator \c i in the range <code>[first, last)</code> is assigned
 */
 template <class ForwardIterator, class T>
 [[deprecated("Use stlab::iota")]]
-T iota(ForwardIterator first, ForwardIterator last, const T& value) {
-    return stlab::iota(first, last, value);
+auto iota(ForwardIterator first, ForwardIterator last, const T& value) -> T {
+    return stlab::iota(std::move(first), std::move(last), value);
 }
 
 /*!
@@ -61,7 +62,7 @@ T iota(ForwardIterator first, ForwardIterator last, const T& value) {
 */
 template <class ForwardRange, class T>
 [[deprecated("Use stlab::iota")]]
-T iota(ForwardRange& range, const T& value) {
+auto iota(ForwardRange& range, const T& value) -> T {
     return stlab::iota(boost::begin(range), boost::end(range), value);
 }
 

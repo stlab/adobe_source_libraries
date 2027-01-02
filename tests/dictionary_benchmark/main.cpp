@@ -5,15 +5,30 @@
 */
 /**************************************************************************************************/
 
+#include <adobe/any_regular.hpp>
+#include <adobe/name.hpp>
+#include <algorithm>
+#include <array>
+#include <cassert>
+#include <cstddef>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <exception>
 #include <fstream>
+#include <functional>
 #include <iostream>
 #include <map>
 #include <random>
+#include <stdexcept>
+#include <string>
 #include <unordered_map>
 
 #include <adobe/dictionary.hpp>
 #include <adobe/timer.hpp>
 #include <adobe/zuid.hpp>
+#include <utility>
+#include <vector>
 
 /**************************************************************************************************/
 
@@ -24,37 +39,37 @@ namespace {
 template <std::size_t N = 4>
 struct large // : boost::totally_ordered< large<N> >
 {
-    large() {}
+    large() = default;
 
-    double a[N];
+    std::array<double, N> a;
 };
 
 template <std::size_t N>
-bool operator==(const large<N>&, const large<N>&) {
+auto operator==(const large<N>&, const large<N>&) -> bool {
     return true;
 }
 
 // GCC isn't happy without this operator
 template <std::size_t N>
-bool operator!=(const large<N>&, const large<N>&) {
+auto operator!=(const large<N>&, const large<N>&) -> bool {
     return false;
 }
 
 template <std::size_t N>
-bool operator<(const large<N>&, const large<N>&) {
+auto operator<(const large<N>&, const large<N>&) -> bool {
     return false;
 }
 
 template <std::size_t N>
-std::ostream& operator<<(std::ostream& s, const large<N>&) {
+auto operator<<(std::ostream& s, const large<N>&) -> std::ostream& {
     return s;
 }
 
-typedef large<> large_t;
+using large_t = large<>;
 
 /**************************************************************************************************/
 
-adobe::name_t random_key() {
+auto random_key() -> adobe::name_t {
 #if 0
 
     // random low ASCII string -- faster than a zuid, more randomness to the characters (less aliasing by the hash function)
@@ -62,7 +77,7 @@ adobe::name_t random_key() {
     // unfortunately, I can't guarantee that this will not cycle and give 2 identical keys (which it may have done)
 
     const int keyLength = 36;
-    char keyBuffer[ keyLength+1 ];
+    std::array<char,  keyLength+1 > keyBuffer;
     const char allowedChars[] = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ1234567890`~!@#$%^&*()-_=+[{]}\\|;:'\",<.>/? ";
     const int maxIndex = sizeof(allowedChars) / sizeof(char);
 
@@ -106,8 +121,8 @@ adobe::name_t random_key() {
 
 /**************************************************************************************************/
 
-inline const adobe::any_regular_t& get_regular(int type) {
-    static const large_t large;
+inline auto get_regular(int type) -> const adobe::any_regular_t& {
+    static const large_t large{};
     static const adobe::any_regular_t small_s(42);
     static const adobe::any_regular_t large_s(large);
 
@@ -122,13 +137,16 @@ inline const adobe::any_regular_t& get_regular(int type) {
 /**************************************************************************************************/
 
 struct less_str {
-    bool operator()(const char* x, const char* y) const { return (strcmp(x, y) < 0); }
+    auto operator()(const char* x, const char* y) const -> bool { return (strcmp(x, y) < 0); }
 };
 
-typedef std::map<const char*, adobe::any_regular_t, less_str> std_map_dictionary_t;
+using std_map_dictionary_t = std::map<const char*, adobe::any_regular_t, less_str>;
 
-std::pair<double, double> test_std_map(std::size_t n, int type, const std::string label,
-                                       std::size_t Repeat) {
+// Shared benchmark size/type/label/repeat
+// order.
+// NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
+auto test_std_map(std::size_t n, int type, const std::string& label, std::size_t Repeat)
+    -> std::pair<double, double> {
     std_map_dictionary_t d;
 
     // initialize the dictionary with semi-random keys
@@ -138,24 +156,24 @@ std::pair<double, double> test_std_map(std::size_t n, int type, const std::strin
     // sanity check the dictionary size
     assert(d.size() == n);
 
-
     // time the dictionary constructor overhead
     adobe::timer_t timer;
 
     timer.reset();
     for (std::size_t i(0); i < Repeat; ++i) {
-        std_map_dictionary_t cctor_test(d);
+        // Measure copy construction.
+        // NOLINTNEXTLINE(performance-unnecessary-copy-initialization)
+        const std_map_dictionary_t cctor_test(d);
 
         // sanity check!
         assert(cctor_test.size() == n);
     }
 
-    double cctor_avg(timer.split() / Repeat);
-
+    double cctor_avg(timer.split() / static_cast<double>(Repeat));
 
     // create a random lookup order table to prevent order bias in the searches
     // that could be a huge problem with a binary search or tree structure search
-    std_map_dictionary_t::iterator iter(d.begin());
+    auto iter(d.begin());
     std::vector<const char*> randomKeyList;
 
     while (iter != d.end()) {
@@ -167,44 +185,42 @@ std::pair<double, double> test_std_map(std::size_t n, int type, const std::strin
 
     std::shuffle(randomKeyList.begin(), randomKeyList.end(), std::mt19937{std::random_device{}()});
 
-
     // time the dictionary lookup (vector iterator should have VERY little overhead)
     timer.reset();
     for (std::size_t i(0); i < Repeat; ++i) {
-        for (std::vector<const char*>::iterator j(randomKeyList.begin()); j != randomKeyList.end();
-             ++j) {
-            std_map_dictionary_t::iterator found(d.find(*j));
+        for (const auto& key : randomKeyList) {
+            auto found(d.find(key));
 
             // sanity check!  (if this is optimized out, then the search may be optimized out)
-            if (found->first != *j)
-                throw -1;
+            if (found->first != key) throw std::logic_error("benchmark lookup failed");
         }
     }
 
-    double find_avg(timer.split() / (n * Repeat));
+    double find_avg(timer.split() / static_cast<double>(n * Repeat));
 
     // report quick results to stdout
     std::cout << n << "/" << label << ":"
               << " cctor: " << cctor_avg << "ms"
-              << " lookup: " << find_avg << "ms" << std::endl;
+              << " lookup: " << find_avg << "ms" << '\n';
 
     // and return a pair of results
     return std::make_pair(cctor_avg, find_avg);
 }
 
-
 /**************************************************************************************************/
 
 struct equal_str {
-    bool operator()(const char* x, const char* y) const { return std::strcmp(x, y) == 0; }
+    auto operator()(const char* x, const char* y) const -> bool { return std::strcmp(x, y) == 0; }
 };
 
-typedef std::unordered_map<const char*, adobe::any_regular_t, std::hash<const char*>,
-                            equal_str>
-    hash_map_dictionary_t;
+using hash_map_dictionary_t =
+    std::unordered_map<const char*, adobe::any_regular_t, std::hash<const char*>, equal_str>;
 
-std::pair<double, double> test_hash_map(std::size_t n, int type, const std::string label,
-                                        std::size_t Repeat) {
+// Shared benchmark size/type/label/repeat
+// order.
+// NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
+auto test_hash_map(std::size_t n, int type, const std::string& label, std::size_t Repeat)
+    -> std::pair<double, double> {
     hash_map_dictionary_t d;
 
     // initialize the dictionary with semi-random keys
@@ -214,24 +230,24 @@ std::pair<double, double> test_hash_map(std::size_t n, int type, const std::stri
     // sanity check the dictionary size
     assert(d.size() == n);
 
-
     // time the dictionary constructor overhead
     adobe::timer_t timer;
 
     timer.reset();
     for (std::size_t i(0); i < Repeat; ++i) {
-        hash_map_dictionary_t cctor_test(d);
+        // Measure copy construction.
+        // NOLINTNEXTLINE(performance-unnecessary-copy-initialization)
+        const hash_map_dictionary_t cctor_test(d);
 
         // sanity check!
         assert(cctor_test.size() == n);
     }
 
-    double cctor_avg(timer.split() / Repeat);
-
+    double cctor_avg(timer.split() / static_cast<double>(Repeat));
 
     // create a random lookup order table to prevent order bias in the searches
     // that could be a huge problem with a binary search or tree structure search
-    hash_map_dictionary_t::iterator iter(d.begin());
+    auto iter(d.begin());
     std::vector<const char*> randomKeyList;
 
     while (iter != d.end()) {
@@ -242,26 +258,23 @@ std::pair<double, double> test_hash_map(std::size_t n, int type, const std::stri
     // randomize the key list
     std::shuffle(randomKeyList.begin(), randomKeyList.end(), std::mt19937{std::random_device{}()});
 
-
     // time the dictionary lookup (vector iterator should have VERY little overhead)
     timer.reset();
     for (std::size_t i(0); i < Repeat; ++i) {
-        for (std::vector<const char*>::iterator j(randomKeyList.begin()); j != randomKeyList.end();
-             ++j) {
-            hash_map_dictionary_t::iterator found(d.find(*j));
+        for (const auto& key : randomKeyList) {
+            auto found(d.find(key));
 
             // sanity check!  (if this is optimized out, then the search may be optimized out)
-            if (found->first != *j)
-                throw -1;
+            if (found->first != key) throw std::logic_error("benchmark lookup failed");
         }
     }
 
-    double find_avg(timer.split() / (n * Repeat));
+    double find_avg(timer.split() / static_cast<double>(n * Repeat));
 
     // report quick results to stdout
     std::cout << n << "/" << label << ":"
               << " cctor: " << cctor_avg << "ms"
-              << " lookup: " << find_avg << "ms" << std::endl;
+              << " lookup: " << find_avg << "ms" << '\n';
 
     // and return a pair of results
     return std::make_pair(cctor_avg, find_avg);
@@ -269,8 +282,11 @@ std::pair<double, double> test_hash_map(std::size_t n, int type, const std::stri
 
 /**************************************************************************************************/
 
-std::pair<double, double> test_adobe_dictionary(std::size_t n, int type, const std::string label,
-                                                std::size_t Repeat) {
+// Shared benchmark size/type/label/repeat
+// order.
+// NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
+auto test_adobe_dictionary(std::size_t n, int type, const std::string& label, std::size_t Repeat)
+    -> std::pair<double, double> {
     adobe::dictionary_t d;
 
     // initialize the dictionary with semi-random keys
@@ -280,20 +296,20 @@ std::pair<double, double> test_adobe_dictionary(std::size_t n, int type, const s
     // sanity check the dictionary size
     assert(d.size() == n);
 
-
     // time the dictionary constructor overhead
     adobe::timer_t timer;
 
     timer.reset();
     for (std::size_t i(0); i < Repeat; ++i) {
-        adobe::dictionary_t cctor_test(d);
+        // Measure copy construction.
+        // NOLINTNEXTLINE(performance-unnecessary-copy-initialization)
+        const adobe::dictionary_t cctor_test(d);
 
         // sanity check!
         assert(cctor_test.size() == n);
     }
 
-    double cctor_avg(timer.split() / Repeat);
-
+    double cctor_avg(timer.split() / static_cast<double>(Repeat));
 
     // create a random lookup order table to prevent order bias in the searches
     // that could be a huge problem with a binary search or tree structure search
@@ -308,26 +324,23 @@ std::pair<double, double> test_adobe_dictionary(std::size_t n, int type, const s
     // randomize the key list
     std::shuffle(randomKeyList.begin(), randomKeyList.end(), std::mt19937{std::random_device{}()});
 
-
     // time the dictionary lookup (vector iterator should have VERY little overhead)
     timer.reset();
     for (std::size_t i(0); i < Repeat; ++i) {
-        for (std::vector<adobe::name_t>::iterator j(randomKeyList.begin());
-             j != randomKeyList.end(); ++j) {
-            adobe::dictionary_t::iterator found(d.find(*j));
+        for (const auto& key : randomKeyList) {
+            adobe::dictionary_t::iterator found(d.find(key));
 
             // sanity check!  (if this is optimized out, then the search may be optimized out)
-            if (found->first != *j)
-                throw -1;
+            if (found->first != key) throw std::logic_error("benchmark lookup failed");
         }
     }
 
-    double find_avg(timer.split() / (n * Repeat));
+    double find_avg(timer.split() / static_cast<double>(n * Repeat));
 
     // report quick results to stdout
     std::cout << n << "/" << label << ":"
               << " cctor: " << cctor_avg << "ms"
-              << " lookup: " << find_avg << "ms" << std::endl;
+              << " lookup: " << find_avg << "ms" << '\n';
 
     // and return a pair of results
     return std::make_pair(cctor_avg, find_avg);
@@ -348,8 +361,7 @@ void do_test(std::size_t n, std::ofstream& results, std::size_t Repeat) {
     results << n << "," << small_v.first << "," << large.first << "," << small_v.second << ","
             << large.second << "," << hashed_small.first << "," << hashed_large.first << ","
             << hashed_small.second << "," << hashed_large.second << "," << std_small.first << ","
-            << std_large.first << "," << std_small.second << "," << std_large.second << ","
-            << std::endl;
+            << std_large.first << "," << std_small.second << "," << std_large.second << "," << '\n';
 }
 
 /**************************************************************************************************/
@@ -358,11 +370,13 @@ void do_test(std::size_t n, std::ofstream& results, std::size_t Repeat) {
 
 /**************************************************************************************************/
 
-int main() {
-    std::cerr << "dictionary_benchmark compiled " << __DATE__ << " " << __TIME__ << std::endl;
+auto main() -> int try {
+    std::cerr << "dictionary_benchmark compiled " << __DATE__ << " " << __TIME__ << '\n';
 
     // std::srand(std::time(0));
-    std::srand(4242); // we need repeatable results
+    // Benchmark runs must use the same corpus.
+    // NOLINTNEXTLINE(bugprone-random-generator-seed,cert-msc32-c,cert-msc51-cpp)
+    std::srand(4242);
 
 #ifndef NDEBUG
     std::ofstream output("results_debug.csv");
@@ -373,7 +387,7 @@ int main() {
     output << "elements,small cctor,large cctor,small find,large find,"
            << "hash_map small cctor,hash_map large cctor,hash_map small find,hash_map large find,"
            << "std::map small cctor,std::map large cctor,std::map small find,std::map large find"
-           << std::endl;
+           << '\n';
 
 #if 0
     for (int i(0); i < 20; ++i)
@@ -389,12 +403,18 @@ int main() {
         // person running and debugging this code :-)
         std::size_t iterations = repeatMaximum / (i + 1);
 
-        if (iterations < 2)
-            iterations = 2;
+        if (iterations < 2) iterations = 2;
 
         do_test(i, output, iterations);
     }
 #endif
+    return 0;
+} catch (const std::exception& error) {
+    (void)std::fprintf(stderr, "Exception: %s\n", error.what());
+    return 1;
+} catch (...) {
+    (void)std::fputs("Unknown exception\n", stderr);
+    return 1;
 }
 
 /**************************************************************************************************/

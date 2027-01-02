@@ -21,8 +21,7 @@
 
 /**************************************************************************************************/
 
-namespace adobe {
-namespace implementation {
+namespace adobe::implementation {
 
 /**************************************************************************************************/
 
@@ -30,15 +29,13 @@ struct view_proxy_t;
 
 /**************************************************************************************************/
 
-} // namespace implementation
-} // namespace adobe
+} // namespace adobe::implementation
 
 /**************************************************************************************************/
 
 namespace adobe {
 
 /**************************************************************************************************/
-
 
 /*!
 
@@ -56,16 +53,16 @@ class eve_t
 {
 public:
 #if !defined(ADOBE_NO_DOCUMENTATION)
-    typedef forest<implementation::view_proxy_t> proxy_tree_t;
-    typedef proxy_tree_t::iterator iterator;
+    using proxy_tree_t = forest<implementation::view_proxy_t>;
+    using iterator = proxy_tree_t::iterator;
 #endif
-
 
     /*!
     Specifies the coordinate system origin for the place_data_t of a given view.
     */
 
-
+    // Preserve the public enum ABI.
+    // NOLINTNEXTLINE(performance-enum-size)
     enum evaluate_options_t {
         evaluate_nested, /*!< Specifies the origin of the
                           * coordinate system to be the top left point of the parent
@@ -83,7 +80,6 @@ public:
         * rename calculate to calculate_horizontal - all calculation passes are optional (initial
        should often suffice).
     */
-
 
 #if !defined(ADOBE_NO_DOCUMENTATION)
     explicit eve_t();
@@ -177,9 +173,11 @@ public:
     place subviews inside this one.
     */
 
-    iterator add_placeable(iterator parent, const layout_attributes_t& initial,
-                           bool is_container_type, poly_placeable_t& placeable,
-                           bool reverse = false);
+    auto add_placeable(iterator parent,
+                       const layout_attributes_t& initial,
+                       bool is_container_type,
+                       poly_placeable_t& placeable,
+                       bool reverse = false) -> iterator;
 
     /*!
     \brief set_visible
@@ -209,8 +207,7 @@ public:
         \ref adobe::eve_t::evaluate_options_t
     */
 
-    std::pair<int, int> evaluate(evaluate_options_t options, int width = 0, int height = 0);
-
+    auto evaluate(evaluate_options_t options, int width = 0, int height = 0) -> std::pair<int, int>;
 
     /*!
 
@@ -228,7 +225,7 @@ public:
         \ref adobe::eve_t::evaluate_options_t
     */
 
-    std::pair<int, int> adjust(evaluate_options_t options, int width, int height);
+    auto adjust(evaluate_options_t options, int width, int height) -> std::pair<int, int>;
 
     /*!
     \brief Print the current state of the view proxy forest to stderr.
@@ -245,7 +242,6 @@ private:
     class implementation_t;
     implementation_t* object_m;
 };
-
 
 /**************************************************************************************************/
 

@@ -5,6 +5,7 @@
 */
 /**************************************************************************************************/
 
+#include <iostream>
 #if defined(ADOBE_STD_SERIALIZATION)
 
 #include <adobe/any_regular.hpp>
@@ -42,8 +43,8 @@ namespace adobe {
 
 inline namespace version_1 {
 
-std::ostream& operator<<(std::ostream& out, const dictionary_t& x) {
-    typedef table_index<const name_t, const dictionary_t::value_type> index_type;
+auto operator<<(std::ostream& out, const dictionary_t& x) -> std::ostream& {
+    using index_type = table_index<const name_t, const dictionary_t::value_type>;
 
     index_type index(x.begin(), x.end(), &dictionary_t::value_type::first);
     index.sort();
@@ -71,7 +72,7 @@ std::ostream& operator<<(std::ostream& out, const dictionary_t& x) {
 
 void print(const any_regular_t& x) {
     ostream out(cout.rdbuf());
-    out << begin_asl_cel << x << end_asl_cel << std::endl;
+    out << begin_asl_cel << x << end_asl_cel << '\n';
 }
 
 #endif

@@ -5,12 +5,23 @@
 */
 /**************************************************************************************************/
 
+#include <adobe/config.hpp>
 #include <adobe/implementation/algorithm_ranges.hpp>
+#include <adobe/implementation/lex_shared_fwd.hpp>
+#include <adobe/xml_parser.hpp>
 #include <algorithm>
 #include <boost/range/begin.hpp>
+#include <boost/range/const_iterator.hpp>
 #include <boost/range/end.hpp>
-#include <functional>
+#include <boost/range/iterator.hpp>
+#include <cassert>
+#include <cstddef>
+#include <iterator>
 #include <mutex>
+#include <ostream>
+#include <sstream>
+#include <stdexcept>
+#include <string>
 #include <tuple>
 
 #include <adobe/xstring.hpp>
@@ -21,6 +32,8 @@
 #include <adobe/once.hpp>
 
 #include <boost/iterator/transform_iterator.hpp>
+#include <utility>
+#include <vector>
 
 #if !defined(NDEBUG) && defined(ADOBE_SERIALIZATION)
 #define ADOBE_DOING_SERIALIZATION 1
@@ -40,11 +53,11 @@ namespace {
 
 /**************************************************************************************************/
 
-adobe::token_range_t* xstr_tag_g = 0;
-adobe::token_range_t* marker_tag_g = 0;
-adobe::token_range_t* attribute_id_g = 0;
-adobe::token_range_t* attribute_lang_g = 0;
-adobe::token_range_t* attribute_platform_g = 0;
+adobe::token_range_t* xstr_tag_g = nullptr;
+adobe::token_range_t* marker_tag_g = nullptr;
+adobe::token_range_t* attribute_id_g = nullptr;
+adobe::token_range_t* attribute_lang_g = nullptr;
+adobe::token_range_t* attribute_platform_g = nullptr;
 
 /**************************************************************************************************/
 
@@ -140,7 +153,7 @@ namespace implementation {
 
 /**************************************************************************************************/
 
-adobe::implementation::context_frame_t& top_frame() {
+auto top_frame() -> adobe::implementation::context_frame_t& {
     xstr_once();
     return ADOBE_THREAD_LOCAL_STORAGE_ACCESS(thread_context);
 }
@@ -164,8 +177,9 @@ std::ostream& operator<<(std::ostream& s, const context_frame_t::element_t& elem
 
 /**************************************************************************************************/
 
-inline std::pair<bool, context_frame_t::store_iterator> context_frame_t::exact_match_exists(
-    const adobe::attribute_set_t& attribute_set, const adobe::token_range_t& value) {
+inline auto context_frame_t::exact_match_exists(const adobe::attribute_set_t& attribute_set,
+                                                const adobe::token_range_t& value)
+    -> std::pair<bool, context_frame_t::store_iterator> {
     xstr_once();
 
     store_range_pair_t the_range(range_for_key(attribute_set[*attribute_id_g]));
@@ -173,8 +187,9 @@ inline std::pair<bool, context_frame_t::store_iterator> context_frame_t::exact_m
 
     result.second = std::ranges::find_if(
         boost::begin(the_range), boost::end(the_range),
-        std::bind(adobe::compare_members(&store_value_type::second, std::equal_to<element_t>()),
-                  element_t(attribute_set, value), std::placeholders::_1));
+        [expected = element_t(attribute_set, value)](const store_value_type& candidate) -> bool {
+            return expected == candidate.second;
+        });
 
     result.first = result.second != the_range.second;
 
@@ -183,21 +198,20 @@ inline std::pair<bool, context_frame_t::store_iterator> context_frame_t::exact_m
 
 /**************************************************************************************************/
 
-token_range_t context_frame_t::clone(const token_range_t& range) {
+auto context_frame_t::clone(const token_range_t& range) -> token_range_t {
     std::string str(boost::begin(range), boost::end(range));
     const char* added(pool_m.add(str.c_str()));
 
-    return token_range_t(reinterpret_cast<uchar_ptr_t>(added),
-                         reinterpret_cast<uchar_ptr_t>(added) + str.length());
+    return {reinterpret_cast<uchar_ptr_t>(added),
+            reinterpret_cast<uchar_ptr_t>(added) + str.length()};
 }
 
 /**************************************************************************************************/
 
-context_frame_t::store_t::mapped_type* context_frame_t::store(
-    const store_t::key_type& key,
-    const adobe::attribute_set_t& attribute_set,
-    const adobe::token_range_t& value,
-    bool copy) {
+auto context_frame_t::store(const store_t::key_type& key,
+                            const adobe::attribute_set_t& attribute_set,
+                            const adobe::token_range_t& value,
+                            bool copy) -> context_frame_t::store_t::mapped_type* {
     assert(std::distance(boost::begin(key), boost::end(key)));
 
     store_t::key_type to_key(key);
@@ -222,13 +236,11 @@ context_frame_t::store_t::mapped_type* context_frame_t::store(
         to_key = clone(key);
         to_mapped_value = clone(value);
 
-        for (adobe::attribute_set_t::const_iterator first(attribute_set.begin()),
-             last(attribute_set.end());
-             first != last; ++first)
-            to_mapped_attribute_set.insert(clone(first->first), clone(first->second));
+        for (const auto& first : attribute_set)
+            to_mapped_attribute_set.insert(clone(first.first), clone(first.second));
     }
 
-    store_iterator result(glossary_m.insert(
+    auto result(glossary_m.insert(
         store_value_type(to_key, element_t(to_mapped_attribute_set, to_mapped_value))));
 
     assert(result != glossary_m.end());
@@ -257,10 +269,10 @@ context_frame_t::store_t::mapped_type* context_frame_t::store(
 /**************************************************************************************************/
 
 struct store_count_same_t {
-    typedef std::size_t result_type;
+    using result_type = std::size_t;
 
-    result_type operator()(const context_frame_t::store_value_type& x,
-                           const adobe::attribute_set_t& y) const {
+    auto operator()(const context_frame_t::store_value_type& x,
+                    const adobe::attribute_set_t& y) const -> result_type {
         const adobe::attribute_set_t& lhs(x.second.first);
 
         return lhs.has_collisions(y) ? 0 : lhs.count_same(y);
@@ -271,20 +283,20 @@ struct store_count_same_t {
 
 template <typename UnaryFunction, typename Range>
 struct transform_range {
-    typedef typename boost::range_iterator<Range>::type base_iterator;
-    typedef typename boost::range_const_iterator<Range>::type base_const_iterator;
-    typedef typename boost::transform_iterator<UnaryFunction, base_iterator> iterator;
-    typedef typename boost::transform_iterator<UnaryFunction, base_const_iterator> const_iterator;
-    typedef typename std::iterator_traits<base_iterator>::value_type value_type;
-    typedef typename std::iterator_traits<base_iterator>::reference reference;
-    typedef typename std::iterator_traits<base_iterator>::pointer pointer;
-    typedef typename std::iterator_traits<base_iterator>::difference_type difference_type;
+    using base_iterator = typename boost::range_iterator<Range>::type;
+    using base_const_iterator = typename boost::range_const_iterator<Range>::type;
+    using iterator = typename boost::transform_iterator<UnaryFunction, base_iterator>;
+    using const_iterator = typename boost::transform_iterator<UnaryFunction, base_const_iterator>;
+    using value_type = typename std::iterator_traits<base_iterator>::value_type;
+    using reference = typename std::iterator_traits<base_iterator>::reference;
+    using pointer = typename std::iterator_traits<base_iterator>::pointer;
+    using difference_type = typename std::iterator_traits<base_iterator>::difference_type;
 
     transform_range(Range& range, UnaryFunction f) : range_m(range), f_m(f) {}
 
-    iterator begin() { return iterator(boost::begin(range_m), f_m); }
+    auto begin() -> iterator { return iterator(boost::begin(range_m), f_m); }
 
-    iterator end() { return iterator(boost::end(range_m), f_m); }
+    auto end() -> iterator { return iterator(boost::end(range_m), f_m); }
 #if 0
     const_iterator begin() const
         { return const_iterator(boost::begin(range_m), f_m); }
@@ -300,9 +312,9 @@ private:
 /**************************************************************************************************/
 
 template <typename Range, typename UnaryFunction>
-std::tuple<std::size_t, std::size_t, typename boost::range_iterator<Range>::type>
-    count_max_element_tuple(Range& x, UnaryFunction f) {
-    typedef transform_range<UnaryFunction, Range> transform_range_t;
+auto count_max_element_tuple(Range& x, UnaryFunction f)
+    -> std::tuple<std::size_t, std::size_t, typename boost::range_iterator<Range>::type> {
+    using transform_range_t = transform_range<UnaryFunction, Range>;
 
     transform_range_t container(x, f);
 
@@ -315,8 +327,9 @@ std::tuple<std::size_t, std::size_t, typename boost::range_iterator<Range>::type
 
 /**************************************************************************************************/
 
-context_frame_t::store_iterator context_frame_t::closest_match(
-    store_range_pair_t /* range */, const adobe::attribute_set_t& /* searching */) {
+auto context_frame_t::closest_match(const store_range_pair_t& /* range */,
+                                    const adobe::attribute_set_t& /* searching */)
+    -> context_frame_t::store_iterator {
     // REVISIT: (fbrereto) This function fails to compile because `store_range_pair_t range`'s
     // iterators fail to evaluate as modeling the ForwardIterator concept, so the
     // count_max_element_tuple call below emits an error. I am disabling this routine instead
@@ -361,10 +374,10 @@ context_frame_t::store_iterator context_frame_t::closest_match(
 
 /**************************************************************************************************/
 
-adobe::token_range_t xml_xstr_store(const adobe::token_range_t& entire_element_range,
-                                    const adobe::token_range_t& name,
-                                    const adobe::attribute_set_t& attribute_set,
-                                    const adobe::token_range_t& value) {
+auto xml_xstr_store(const adobe::token_range_t& entire_element_range,
+                    const adobe::token_range_t& name,
+                    const adobe::attribute_set_t& attribute_set,
+                    const adobe::token_range_t& value) -> adobe::token_range_t {
     xstr_once();
 
     if (token_range_equal(name, *xstr_tag_g)) {
@@ -382,10 +395,10 @@ adobe::token_range_t xml_xstr_store(const adobe::token_range_t& entire_element_r
 
 /**************************************************************************************************/
 
-adobe::token_range_t xml_xstr_lookup(const adobe::token_range_t& entire_element_range,
-                                     const adobe::token_range_t& name,
-                                     const adobe::attribute_set_t& attribute_set,
-                                     const adobe::token_range_t& value) {
+auto xml_xstr_lookup(const adobe::token_range_t& entire_element_range,
+                     const adobe::token_range_t& name,
+                     const adobe::attribute_set_t& attribute_set,
+                     const adobe::token_range_t& value) -> adobe::token_range_t {
     xstr_once();
 
     if (token_range_equal(name, *xstr_tag_g)) {
@@ -396,9 +409,8 @@ adobe::token_range_t xml_xstr_lookup(const adobe::token_range_t& entire_element_
         context_frame_t& context(top_frame());
         adobe::attribute_set_t merged(attribute_set.merge(context.attribute_set_m));
         adobe::token_range_t id(merged[*attribute_id_g]);
-        context_frame_t::store_iterator closest(
-            context.closest_match(context.range_for_key(id), merged));
-        context_frame_t::store_iterator last(context.glossary_m.end());
+        auto closest(context.closest_match(context.range_for_key(id), merged));
+        auto last(context.glossary_m.end());
 
         if (closest == last) {
 #if 0 && ADOBE_DOING_SERIALIZATION
@@ -456,8 +468,8 @@ namespace anonymous_xstring_cpp { // can't instantiate templates on types from r
 /**************************************************************************************************/
 
 struct marker_t {
-    marker_t(const adobe::attribute_set_t& attribute_set, const adobe::token_range_t& value) :
-        attribute_set_m(attribute_set), value_m(value) {}
+    marker_t(adobe::attribute_set_t attribute_set, const adobe::token_range_t& value) :
+        attribute_set_m(std::move(attribute_set)), value_m(value.first, value.second) {}
 
     adobe::attribute_set_t attribute_set_m;
     adobe::token_range_t value_m;
@@ -465,7 +477,7 @@ struct marker_t {
 
 /**************************************************************************************************/
 
-bool operator==(const marker_t& x, const marker_t& y) {
+auto operator==(const marker_t& x, const marker_t& y) -> bool {
     // value is noncritical data
 
     return x.attribute_set_m == y.attribute_set_m;
@@ -486,7 +498,7 @@ namespace adobe {
 /**************************************************************************************************/
 
 struct replacement_engine_t {
-    typedef std::vector<marker_t> marker_set_t;
+    using marker_set_t = std::vector<marker_t>;
 
     replacement_engine_t(const adobe::name_t& id) :
         score_m(-1), xstring_id_m(adobe::static_token_range(id.c_str())) {}
@@ -499,7 +511,11 @@ struct replacement_engine_t {
             reinterpret_cast<uchar_ptr_t>(&xstr[0]) + xstr.size(),
             adobe::line_position_t("replacement_engine_t"),
             adobe::implementation::xstring_preorder_predicate,
-            std::bind(&replacement_engine_t::xstr_id_harvest, std::ref(*this), _1, _2, _3, _4),
+            [&capture0 = *this](auto&& PH1, auto&& PH2, auto&& PH3, auto&& PH4) -> auto {
+                return capture0.xstr_id_harvest(
+                    std::forward<decltype(PH1)>(PH1), std::forward<decltype(PH2)>(PH2),
+                    std::forward<decltype(PH3)>(PH3), std::forward<decltype(PH4)>(PH4));
+            },
             adobe::implementation::null_output_t())
             .parse_content();
     }
@@ -510,12 +526,16 @@ struct replacement_engine_t {
             reinterpret_cast<uchar_ptr_t>(&marker[0]),
             reinterpret_cast<uchar_ptr_t>(&marker[0]) + marker.size(),
             adobe::line_position_t("add_marker"), adobe::implementation::xstring_preorder_predicate,
-            std::bind(&replacement_engine_t::marker_parse, std::ref(*this), _1, _2, _3, _4),
+            [&capture0 = *this](auto&& PH1, auto&& PH2, auto&& PH3, auto&& PH4) -> auto {
+                return capture0.marker_parse(
+                    std::forward<decltype(PH1)>(PH1), std::forward<decltype(PH2)>(PH2),
+                    std::forward<decltype(PH3)>(PH3), std::forward<decltype(PH4)>(PH4));
+            },
             adobe::implementation::null_output_t())
             .parse_content();
     }
 
-    std::string run() {
+    auto run() -> std::string {
         using namespace std::placeholders;
 
         implementation::context_frame_t::store_range_pair_t range(
@@ -532,11 +552,16 @@ struct replacement_engine_t {
             uchar_ptr_t last(cur_token_range.second);
             std::string temp_result;
 
-            adobe::make_xml_parser(first, last, adobe::line_position_t("replacement_engine_t::run"),
-                                   adobe::implementation::xstring_preorder_predicate,
-                                   std::bind(&replacement_engine_t::candidate_parse,
-                                             std::ref(*this), _1, _2, _3, _4, std::ref(score)),
-                                   std::back_inserter(temp_result))
+            adobe::make_xml_parser(
+                first, last, adobe::line_position_t("replacement_engine_t::run"),
+                adobe::implementation::xstring_preorder_predicate,
+                [&capture0 = *this, &score](auto&& PH1, auto&& PH2, auto&& PH3,
+                                            auto&& PH4) -> auto {
+                    return capture0.candidate_parse(
+                        std::forward<decltype(PH1)>(PH1), std::forward<decltype(PH2)>(PH2),
+                        std::forward<decltype(PH3)>(PH3), std::forward<decltype(PH4)>(PH4), score);
+                },
+                std::back_inserter(temp_result))
                 .parse_content();
 
             if (score > score_m) {
@@ -551,7 +576,7 @@ struct replacement_engine_t {
             std::stringstream err;
 
             err << "xstring: string replacement: no viable candidates of "
-                << static_cast<unsigned int>(range_size) << " possibilities" << std::endl;
+                << static_cast<unsigned int>(range_size) << " possibilities" << '\n';
 
             throw std::runtime_error(err.str());
 #else
@@ -562,27 +587,27 @@ struct replacement_engine_t {
     }
 
 private:
-    adobe::token_range_t xstr_id_harvest(const adobe::token_range_t& /*entire_element_range*/,
-                                         const adobe::token_range_t& name,
-                                         const adobe::attribute_set_t& attribute_set,
-                                         const adobe::token_range_t& /*value*/) {
+    auto xstr_id_harvest(const adobe::token_range_t& /*entire_element_range*/,
+                         const adobe::token_range_t& name,
+                         const adobe::attribute_set_t& attribute_set,
+                         const adobe::token_range_t& /*value*/) -> adobe::token_range_t {
         xstr_once();
 
         if (token_range_equal(name, *xstr_tag_g) &&
             !std::distance(boost::begin(xstring_id_m), boost::begin(xstring_id_m)))
             xstring_id_m = attribute_set[*attribute_id_g];
 
-        return adobe::token_range_t();
+        return {};
     }
 
-    adobe::token_range_t marker_parse(const adobe::token_range_t& entire_element_range,
-                                      const adobe::token_range_t& name,
-                                      const adobe::attribute_set_t& attribute_set,
-                                      const adobe::token_range_t& value) {
+    auto marker_parse(const adobe::token_range_t& entire_element_range,
+                      const adobe::token_range_t& name,
+                      const adobe::attribute_set_t& attribute_set,
+                      const adobe::token_range_t& value) -> adobe::token_range_t {
         if (token_range_equal(name, *marker_tag_g)) {
-            marker_set_m.push_back(marker_t(attribute_set, value));
+            marker_set_m.emplace_back(attribute_set, value);
 
-            return adobe::token_range_t();
+            return {};
         } else {
 #if 0
             std::cerr   << " Echoing ``" << entire_element_range
@@ -593,17 +618,17 @@ private:
         }
     }
 
-    adobe::token_range_t candidate_parse(const adobe::token_range_t& /*entire_element_range*/,
-                                         const adobe::token_range_t& name,
-                                         const adobe::attribute_set_t& attribute_set,
-                                         const adobe::token_range_t& /*value*/,
-                                         int& score) {
+    auto candidate_parse(const adobe::token_range_t& /*entire_element_range*/,
+                         const adobe::token_range_t& name,
+                         const adobe::attribute_set_t& attribute_set,
+                         const adobe::token_range_t& /*value*/,
+                         int& score) -> adobe::token_range_t {
         xstr_once();
 
         if (token_range_equal(name, *marker_tag_g)) {
-            if (score == -1) return adobe::token_range_t(); // short-circuit on error
+            if (score == -1) return {}; // short-circuit on error
 
-            marker_set_t::iterator result(adobe::implementation::algorithm_ranges::find(
+            auto result(adobe::implementation::algorithm_ranges::find(
                 boost::begin(marker_set_m), boost::end(marker_set_m),
                 marker_t(attribute_set, adobe::token_range_t())));
 
@@ -623,7 +648,7 @@ private:
         }
 #endif
 
-        return adobe::token_range_t();
+        return {};
     }
 
     marker_set_t marker_set_m;
@@ -634,7 +659,9 @@ private:
 
 /**************************************************************************************************/
 
-std::string xstring_replace(const std::string& xstr, const std::string& marker) {
+// Preserve the established text/marker API.
+// NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
+auto xstring_replace(const std::string& xstr, const std::string& marker) -> std::string {
     replacement_engine_t engine(xstr);
 
     engine.add_marker(marker);
@@ -644,9 +671,8 @@ std::string xstring_replace(const std::string& xstr, const std::string& marker) 
 
 /**************************************************************************************************/
 
-std::string xstring_replace(const std::string& xstr,
-                            const std::string* first,
-                            const std::string* last) {
+auto xstring_replace(const std::string& xstr, const std::string* first, const std::string* last)
+    -> std::string {
     replacement_engine_t engine(xstr);
 
     for (; first != last; ++first)
@@ -657,7 +683,7 @@ std::string xstring_replace(const std::string& xstr,
 
 /**************************************************************************************************/
 
-std::string xstring_replace(const adobe::name_t& xstr_id, const std::string& marker) {
+auto xstring_replace(const adobe::name_t& xstr_id, const std::string& marker) -> std::string {
     replacement_engine_t engine(xstr_id);
 
     engine.add_marker(marker);
@@ -667,9 +693,9 @@ std::string xstring_replace(const adobe::name_t& xstr_id, const std::string& mar
 
 /**************************************************************************************************/
 
-std::string xstring_replace(const adobe::name_t& xstr_id,
-                            const std::string* first,
-                            const std::string* last) {
+auto xstring_replace(const adobe::name_t& xstr_id,
+                     const std::string* first,
+                     const std::string* last) -> std::string {
     replacement_engine_t engine(xstr_id);
 
     for (; first != last; ++first)

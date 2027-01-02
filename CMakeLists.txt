@@ -11,14 +11,6 @@ project(asl CXX)
 
 include(CTest)
 
-if((CPP_LIBRARY_CXX_CLANG_TIDY OR CMAKE_CXX_CLANG_TIDY) AND
-    CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
-    # GCC module-scan flags passed by CMake are rejected by clang-tidy:
-    # https://github.com/llvm/llvm-project/issues/108455
-    # Remove this after verifying the clang-tidy build with scanning enabled.
-    set(CMAKE_CXX_SCAN_FOR_MODULES OFF)
-endif()
-
 file(GLOB_RECURSE HEADERS CONFIGURE_DEPENDS
     RELATIVE "${CMAKE_CURRENT_SOURCE_DIR}/include/adobe"
     "${CMAKE_CURRENT_SOURCE_DIR}/include/adobe/*.hpp"
@@ -52,6 +44,7 @@ set(ASL_TESTS
     forest_smoke_test.cpp
     forest_test.cpp
     functional_test.cpp
+    future_test.cpp
     json_percentage_tolerance_test.cpp
     json/json_test.cpp
     lex_stream_test.cpp
@@ -110,6 +103,7 @@ cpp_library_setup(
 set(ASL_STLAB_ALGORITHM_VERSION 4.0.1)
 CPMAddPackage(
     NAME stlab-algorithm
+    SYSTEM YES
     GITHUB_REPOSITORY stlab/stlab-algorithm
     VERSION ${ASL_STLAB_ALGORITHM_VERSION}
     GIT_TAG 04501237fd5bdc87b4fb14524dcc1163e0276eea
@@ -120,6 +114,7 @@ CPMAddPackage(
 set(ASL_FOREST_VERSION 4.0.1)
 CPMAddPackage(
     NAME stlab-forest
+    SYSTEM YES
     VERSION ${ASL_FOREST_VERSION}
     GITHUB_REPOSITORY stlab/stlab-forest
     GIT_TAG be2b03e5bc176f6abdaa4f6d71854dc710110cb1
@@ -146,25 +141,14 @@ CPMAddPackage(
     URL_HASH SHA256=94592361d0d88ee0f623d273369e7dfaab9eb635febbc132ba86ac9ecced4553
 )
 
-function(target_link_boost target)
-    foreach(component IN LISTS ASL_BOOST_COMPONENTS)
-        set(install_link "$<INSTALL_INTERFACE:$<1:Boost::${component}>>")
-        cpp_library_map_dependency("${install_link}"
-            "Boost 1.93.0 CONFIG COMPONENTS ${component}")
-        target_link_libraries(${target} PUBLIC
-            "$<BUILD_INTERFACE:Boost::${component}>" "${install_link}")
-    endforeach()
-    cpp_library_map_dependency("$<INSTALL_INTERFACE:stlab::$<1:algorithm>>"
-        "stlab-algorithm ${ASL_STLAB_ALGORITHM_VERSION}")
-    cpp_library_map_dependency("$<INSTALL_INTERFACE:stlab::$<1:forest>>"
-        "stlab-forest ${ASL_FOREST_VERSION}")
-    target_link_libraries(${target} PUBLIC
-        stlab::copy-on-write stlab::enum-ops
-        $<BUILD_INTERFACE:stlab::algorithm>
-        $<INSTALL_INTERFACE:stlab::$<1:algorithm>>
-        $<BUILD_INTERFACE:stlab::forest>
-        $<INSTALL_INTERFACE:stlab::$<1:forest>>)
-endfunction(target_link_boost)
+list(TRANSFORM ASL_BOOST_COMPONENTS PREPEND "Boost::" OUTPUT_VARIABLE ASL_BOOST_TARGETS)
+target_link_libraries(asl PUBLIC
+    ${ASL_BOOST_TARGETS}
+    stlab::copy-on-write
+    stlab::enum-ops
+    stlab::algorithm
+    stlab::forest
+)
 
 file(MAKE_DIRECTORY "${PROJECT_BINARY_DIR}/include/adobe")
 configure_file(
@@ -183,7 +167,6 @@ target_include_directories(asl BEFORE PUBLIC
     "$<BUILD_INTERFACE:${PROJECT_BINARY_DIR}/include>"
 )
 
-target_link_boost(asl)
 target_compile_definitions(asl PUBLIC
     ADOBE_STD_SERIALIZATION
     BOOST_RANGE_ENABLE_CONCEPT_ASSERT=0
@@ -215,6 +198,11 @@ if(PROJECT_IS_TOP_LEVEL AND BUILD_TESTING)
             target_compile_options("${test_target}" PRIVATE
                 $<$<CXX_COMPILER_ID:MSVC>:/wd4996>
                 $<$<NOT:$<CXX_COMPILER_ID:MSVC>>:-Wno-deprecated-declarations>)
+            get_target_property(test_clang_tidy "${test_target}" CXX_CLANG_TIDY)
+            if(test_clang_tidy)
+                list(APPEND test_clang_tidy "--extra-arg=-Wno-deprecated-declarations")
+                set_property(TARGET "${test_target}" PROPERTY CXX_CLANG_TIDY "${test_clang_tidy}")
+            endif()
             target_include_directories("${test_target}" PRIVATE "${PROJECT_SOURCE_DIR}/tests/support")
         endif()
     endforeach()

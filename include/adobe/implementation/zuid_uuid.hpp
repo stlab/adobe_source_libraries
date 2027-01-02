@@ -45,7 +45,6 @@ namespace adobe {
 
 /**************************************************************************************************/
 
-
 // REVISIT(mmarcus) Boost 1.35.0 seems to pull in an MS system header
 // that #defines uuid_t. For now we #undef it here.
 
@@ -54,7 +53,7 @@ namespace adobe {
 #endif
 
 /* uuid_create -- generate a UUID */
-std::int16_t uuid_create(uuid_t* uuid);
+auto uuid_create(uuid_t* uuid) -> std::int16_t;
 
 /* uuid_create_from_name -- create a UUID using a "name" from a "name space" */
 void uuid_create_from_name(uuid_t* uuid,           /*  resulting UUID */
@@ -72,7 +71,7 @@ uuid_compare --  Compare two UUID's "lexically" and return
 
 Note: lexical ordering is not temporal ordering!
 */
-std::int16_t uuid_compare(const uuid_t* u1, const uuid_t* u2);
+auto uuid_compare(const uuid_t* u1, const uuid_t* u2) -> std::int16_t;
 
 /**************************************************************************************************/
 

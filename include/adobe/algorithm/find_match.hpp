@@ -39,12 +39,14 @@ Linear: at most <code>last - first</code> applications of \c comp.
 
     \brief find_match implementation
 */
+// Preserve bind-expression arguments, reference wrappers, and typed conversions.
+// NOLINTBEGIN(modernize-avoid-bind,modernize-use-transparent-functors)
 template <class InputIterator, class T, class Compare>
 [[deprecated("Use std::ranges::find_if with a bound predicate.")]]
-inline InputIterator find_match(InputIterator first,
-                                InputIterator last,
-                                const T& value,
-                                Compare comp) {
+inline auto find_match(InputIterator first, InputIterator last, const T& value, Compare comp)
+    -> InputIterator {
+    // Preserve nested-bind and reference-wrapper semantics.
+    // NOLINTNEXTLINE(modernize-avoid-bind)
     return std::ranges::find_if(first, last, std::bind(comp, value, std::placeholders::_1));
 }
 
@@ -55,11 +57,12 @@ inline InputIterator find_match(InputIterator first,
 */
 template <class InputRange, class T, class Compare>
 [[deprecated("Use std::ranges::find_if with a bound predicate.")]]
-inline typename boost::range_iterator<InputRange>::type find_match(InputRange& range,
-                                                                   const T& value,
-                                                                   Compare comp) {
-    return std::ranges::find_if(boost::begin(range), boost::end(range),
-                                std::bind(comp, value, std::placeholders::_1));
+inline auto find_match(InputRange& range, const T& value, Compare comp) ->
+    typename boost::range_iterator<InputRange>::type {
+    return std::ranges::find_if(
+        boost::begin(range), boost::end(range),
+        std::bind(comp, value, std::placeholders::_1)); // NOLINT(modernize-avoid-bind): Preserve
+                                                        // bound-value semantics.
 }
 
 /*!
@@ -69,11 +72,12 @@ inline typename boost::range_iterator<InputRange>::type find_match(InputRange& r
 */
 template <class InputRange, class T, class Compare>
 [[deprecated("Use std::ranges::find_if with a bound predicate.")]]
-inline typename boost::range_const_iterator<InputRange>::type find_match(const InputRange& range,
-                                                                         const T& value,
-                                                                         Compare comp) {
-    return std::ranges::find_if(boost::begin(range), boost::end(range),
-                                std::bind(comp, value, std::placeholders::_1));
+inline auto find_match(const InputRange& range, const T& value, Compare comp) ->
+    typename boost::range_const_iterator<InputRange>::type {
+    return std::ranges::find_if(
+        boost::begin(range), boost::end(range),
+        std::bind(comp, value, std::placeholders::_1)); // NOLINT(modernize-avoid-bind): Preserve
+                                                        // bound-value semantics.
 }
 
 /*!
@@ -83,9 +87,13 @@ inline typename boost::range_const_iterator<InputRange>::type find_match(const I
 */
 template <class InputIterator, class T, class Compare = std::equal_to<T>>
 [[deprecated("Use std::ranges::find_if with a bound predicate.")]]
-inline InputIterator find_match(InputIterator first, InputIterator last, const T& value) {
-    return std::ranges::find_if(first, last,
-                                std::bind(std::equal_to<T>{}, value, std::placeholders::_1));
+inline auto find_match(InputIterator first, InputIterator last, const T& value) -> InputIterator {
+    return std::ranges::find_if(
+        first, last,
+        std::bind(std::equal_to<T>{}, value,
+                  std::placeholders::
+                      _1)); // NOLINT(modernize-avoid-bind,modernize-use-transparent-functors):
+                            // Preserve bound values and typed conversions.
 }
 
 /*!
@@ -95,10 +103,14 @@ inline InputIterator find_match(InputIterator first, InputIterator last, const T
 */
 template <class InputRange, class T, class Compare = std::equal_to<T>>
 [[deprecated("Use std::ranges::find_if with a bound predicate.")]]
-inline
-    typename boost::range_iterator<InputRange>::type find_match(InputRange& range, const T& value) {
-    return std::ranges::find_if(boost::begin(range), boost::end(range),
-                                std::bind(std::equal_to<T>{}, value, std::placeholders::_1));
+inline auto find_match(InputRange& range, const T& value) ->
+    typename boost::range_iterator<InputRange>::type {
+    return std::ranges::find_if(
+        boost::begin(range), boost::end(range),
+        std::bind(std::equal_to<T>{}, value,
+                  std::placeholders::
+                      _1)); // NOLINT(modernize-avoid-bind,modernize-use-transparent-functors):
+                            // Preserve bound values and typed conversions.
 }
 
 /*!
@@ -108,14 +120,19 @@ inline
 */
 template <class InputRange, class T, class Compare = std::equal_to<T>>
 [[deprecated("Use std::ranges::find_if with a bound predicate.")]]
-inline typename boost::range_const_iterator<InputRange>::type find_match(const InputRange& range,
-                                                                         const T& value) {
-    return std::ranges::find_if(boost::begin(range), boost::end(range),
-                                std::bind(std::equal_to<T>{}, value, std::placeholders::_1));
+inline auto find_match(const InputRange& range, const T& value) ->
+    typename boost::range_const_iterator<InputRange>::type {
+    return std::ranges::find_if(
+        boost::begin(range), boost::end(range),
+        std::bind(std::equal_to<T>{}, value,
+                  std::placeholders::
+                      _1)); // NOLINT(modernize-avoid-bind,modernize-use-transparent-functors):
+                            // Preserve bound values and typed conversions.
 }
 
 /**************************************************************************************************/
 
+// NOLINTEND(modernize-avoid-bind,modernize-use-transparent-functors)
 } // namespace adobe
 
 /**************************************************************************************************/

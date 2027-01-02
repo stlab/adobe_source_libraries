@@ -49,7 +49,7 @@ equivalent elements, minimum should return the first and maximum the second.
 */
 template <class T, class R>
 [[deprecated("Use stlab::select_0_2")]]
-inline const T& select_0_2(const T& a, const T& b, R r) {
+inline auto select_0_2(const T& a, const T& b, R r) -> const T& {
     return stlab::select_0_2(a, b, r);
 }
 
@@ -59,7 +59,7 @@ inline const T& select_0_2(const T& a, const T& b, R r) {
 */
 template <class T, class R>
 [[deprecated("Use stlab::select_0_2")]]
-inline T& select_0_2(T& a, T& b, R r) {
+inline auto select_0_2(T& a, T& b, R r) -> T& {
     return stlab::select_0_2(a, b, r);
 }
 
@@ -69,7 +69,7 @@ inline T& select_0_2(T& a, T& b, R r) {
 */
 template <class T, class R>
 [[deprecated("Use stlab::select_1_2")]]
-inline const T& select_1_2(const T& a, const T& b, R r) {
+inline auto select_1_2(const T& a, const T& b, R r) -> const T& {
     return stlab::select_1_2(a, b, r);
 }
 
@@ -79,7 +79,7 @@ inline const T& select_1_2(const T& a, const T& b, R r) {
 */
 template <class T, class R>
 [[deprecated("Use stlab::select_1_2")]]
-inline T& select_1_2(T& a, T& b, R r) {
+inline auto select_1_2(T& a, T& b, R r) -> T& {
     return stlab::select_1_2(a, b, r);
 }
 
@@ -89,7 +89,7 @@ inline T& select_1_2(T& a, T& b, R r) {
 */
 template <typename T, typename R>
 [[deprecated("Use stlab::select_1_3_ac")]]
-inline const T& select_1_3_ac(const T& a, const T& b, const T& c, R r) {
+inline auto select_1_3_ac(const T& a, const T& b, const T& c, R r) -> const T& {
     return stlab::select_1_3_ac(a, b, c, r);
 }
 
@@ -99,7 +99,7 @@ inline const T& select_1_3_ac(const T& a, const T& b, const T& c, R r) {
 */
 template <typename T, typename R>
 [[deprecated("Use stlab::select_1_3_ac")]]
-inline T& select_1_3_ac(T& a, T& b, T& c, R r) {
+inline auto select_1_3_ac(T& a, T& b, T& c, R r) -> T& {
     return stlab::select_1_3_ac(a, b, c, r);
 }
 
@@ -109,7 +109,7 @@ inline T& select_1_3_ac(T& a, T& b, T& c, R r) {
 */
 template <typename T, typename R>
 [[deprecated("Use stlab::select_1_3_ab")]]
-inline const T& select_1_3_ab(const T& a, const T& b, const T& c, R r) {
+inline auto select_1_3_ab(const T& a, const T& b, const T& c, R r) -> const T& {
     return stlab::select_1_3_ab(a, b, c, r);
 }
 
@@ -119,7 +119,7 @@ inline const T& select_1_3_ab(const T& a, const T& b, const T& c, R r) {
 */
 template <typename T, typename R>
 [[deprecated("Use stlab::select_1_3_ab")]]
-inline T& select_1_3_ab(T& a, T& b, T& c, R r) {
+inline auto select_1_3_ab(T& a, T& b, T& c, R r) -> T& {
     return stlab::select_1_3_ab(a, b, c, r);
 }
 
@@ -129,7 +129,7 @@ inline T& select_1_3_ab(T& a, T& b, T& c, R r) {
 */
 template <typename T, typename R>
 [[deprecated("Use stlab::select_1_3")]]
-inline const T& select_1_3(const T& a, const T& b, const T& c, R r) {
+inline auto select_1_3(const T& a, const T& b, const T& c, R r) -> const T& {
     return stlab::select_1_3(a, b, c, r);
 }
 
@@ -139,7 +139,7 @@ inline const T& select_1_3(const T& a, const T& b, const T& c, R r) {
 */
 template <typename T, typename R>
 [[deprecated("Use stlab::select_1_3")]]
-inline T& select_1_3(T& a, T& b, T& c, R r) {
+inline auto select_1_3(T& a, T& b, T& c, R r) -> T& {
     return stlab::select_1_3(a, b, c, r);
 }
 

@@ -145,7 +145,6 @@ release the layout state will be easily persisted including the current window s
 grow-able, and position.].
 */
 
-
 /**************************************************************************************************/
 
 namespace adobe {
@@ -153,6 +152,8 @@ namespace adobe {
 /**************************************************************************************************/
 
 struct eve_callback_suite_t {
+    // Preserve the public enum ABI.
+    // NOLINTNEXTLINE(performance-enum-size)
     enum cell_type_t { constant_k, logic_k, interface_k };
 
     struct relation_t {
@@ -165,22 +166,35 @@ struct eve_callback_suite_t {
 
     using position_t = std::any;
 
-    using add_view_proc_t = std::function<position_t(
-        const position_t& parent, const line_position_t& parse_location, name_t name,
-        const array_t& parameters, const std::string& brief, const std::string& detailed)>;
+    using add_view_proc_t = std::function<position_t(const position_t& parent,
+                                                     const line_position_t& parse_location,
+                                                     name_t name,
+                                                     const array_t& parameters,
+                                                     const std::string& brief,
+                                                     const std::string& detailed)>;
 
-    using add_cell_proc_t = std::function<void(
-        cell_type_t type, name_t name, const line_position_t& position, const array_t& initializer,
-        const std::string& brief, const std::string& detailed)>;
+    using add_cell_proc_t = std::function<void(cell_type_t type,
+                                               name_t name,
+                                               const line_position_t& position,
+                                               const array_t& initializer,
+                                               const std::string& brief,
+                                               const std::string& detailed)>;
 
-    using add_relation_proc_t = std::function<void(
-        const line_position_t& position, const array_t& conditional, const relation_t* first,
-        const relation_t* last, const std::string& brief, const std::string& detailed)>;
+    using add_relation_proc_t = std::function<void(const line_position_t& position,
+                                                   const array_t& conditional,
+                                                   const relation_t* first,
+                                                   const relation_t* last,
+                                                   const std::string& brief,
+                                                   const std::string& detailed)>;
 
-    using add_interface_proc_t = std::function<void(
-        name_t cell_name, bool linked, const line_position_t& position1, const array_t& initializer,
-        const line_position_t& position2, const array_t& expression, const std::string& brief,
-        const std::string& detailed)>;
+    using add_interface_proc_t = std::function<void(name_t cell_name,
+                                                    bool linked,
+                                                    const line_position_t& position1,
+                                                    const array_t& initializer,
+                                                    const line_position_t& position2,
+                                                    const array_t& expression,
+                                                    const std::string& brief,
+                                                    const std::string& detailed)>;
 
     using finalize_sheet_proc_t = std::function<void()>;
 
@@ -191,8 +205,10 @@ struct eve_callback_suite_t {
     add_interface_proc_t add_interface_proc_m;
 };
 
-line_position_t parse(std::istream& in, const line_position_t&,
-                      const eve_callback_suite_t::position_t&, const eve_callback_suite_t&);
+auto parse(std::istream& in,
+           const line_position_t&,
+           const eve_callback_suite_t::position_t&,
+           const eve_callback_suite_t&) -> line_position_t;
 
 /**************************************************************************************************/
 

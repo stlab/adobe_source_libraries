@@ -29,10 +29,10 @@ template <typename Op>
 struct identity_element {
     // Keep this legacy specialization point: adobe's reduction defaults consult it.
     /// the type of the identity is the same as the result tyupe of the operation
-    typedef typename Op::result_type result_type;
+    using result_type = typename Op::result_type;
 
     /// Yields the identitiy element
-    [[deprecated("Use stlab::identity_element")]] result_type operator()() const;
+    [[deprecated("Use stlab::identity_element")]] auto operator()() const -> result_type;
 };
 
 /*!
@@ -43,11 +43,13 @@ struct identity_element {
 template <typename T>
 struct identity_element<std::plus<T>> {
     /// the type of the identity is the same as the result tyupe of the operation
-    typedef T result_type;
+    using result_type = T;
 
     /// Yields the identitiy element for addition
     [[deprecated("Use stlab::identity_element")]]
-    result_type operator()() const {
+    auto operator()() const -> result_type {
+        // T selects the identity's type.
+        // NOLINTNEXTLINE(modernize-use-transparent-functors)
         return stlab::identity_element<std::plus<T>>{}();
     }
 };
@@ -60,11 +62,13 @@ struct identity_element<std::plus<T>> {
 template <typename T>
 struct identity_element<std::multiplies<T>> {
     /// the type of the identity is the same as the result tyupe of the operation
-    typedef T result_type;
+    using result_type = T;
 
     /// Yields the identitiy element for multiplication
     [[deprecated("Use stlab::identity_element")]]
-    result_type operator()() const {
+    auto operator()() const -> result_type {
+        // T selects the identity's type.
+        // NOLINTNEXTLINE(modernize-use-transparent-functors)
         return stlab::identity_element<std::multiplies<T>>{}();
     }
 };

@@ -121,7 +121,6 @@ blur_image(get_image("http:\\local\my_image.jpg"))
 \endverbatim
 */
 
-
 /**************************************************************************************************/
 
 namespace adobe {
@@ -129,6 +128,8 @@ namespace adobe {
 /**************************************************************************************************/
 
 struct adam_callback_suite_t {
+    // Preserve the public enum ABI.
+    // NOLINTNEXTLINE(performance-enum-size)
     enum cell_type_t {
         input_k,    // array_t is an initializer
         output_k,   // array_t is an expression
@@ -145,23 +146,34 @@ struct adam_callback_suite_t {
         std::string brief_m;
     };
 
-    using add_cell_proc_t = std::function<void(
-        cell_type_t type, name_t cell_name, const line_position_t& position,
-        const array_t& expr_or_init, const std::string& brief, const std::string& detailed)>;
+    using add_cell_proc_t = std::function<void(cell_type_t type,
+                                               name_t cell_name,
+                                               const line_position_t& position,
+                                               const array_t& expr_or_init,
+                                               const std::string& brief,
+                                               const std::string& detailed)>;
 
-    using add_relation_proc_t = std::function<void(
-        const line_position_t& position, const array_t& conditional, const relation_t* first,
-        const relation_t* last, const std::string& brief,
-        const std::string& detailed)>; // REVISIT (sparent) where's brief?
+    using add_relation_proc_t =
+        std::function<void(const line_position_t& position,
+                           const array_t& conditional,
+                           const relation_t* first,
+                           const relation_t* last,
+                           const std::string& brief,
+                           const std::string& detailed)>; // REVISIT (sparent) where's brief?
 
-    using add_interface_proc_t = std::function<void(
-        name_t cell_name, bool linked, const line_position_t& position1, const array_t& initializer,
-        const line_position_t& position2, const array_t& expression, const std::string& brief,
-        const std::string& detailed)>;
+    using add_interface_proc_t = std::function<void(name_t cell_name,
+                                                    bool linked,
+                                                    const line_position_t& position1,
+                                                    const array_t& initializer,
+                                                    const line_position_t& position2,
+                                                    const array_t& expression,
+                                                    const std::string& brief,
+                                                    const std::string& detailed)>;
 
-    using add_external_proc_t = std::function<void(
-        name_t cell_name, const line_position_t& position,
-        const std::string& brief, const std::string& detailed)>;
+    using add_external_proc_t = std::function<void(name_t cell_name,
+                                                   const line_position_t& position,
+                                                   const std::string& brief,
+                                                   const std::string& detailed)>;
 
     add_cell_proc_t add_cell_proc_m;
     add_relation_proc_t add_relation_proc_m;
@@ -171,12 +183,13 @@ struct adam_callback_suite_t {
 
 /**************************************************************************************************/
 
-void parse(std::istream& stream, const line_position_t& position,
+void parse(std::istream& stream,
+           const line_position_t& position,
            const adam_callback_suite_t& callbacks);
 
 /**************************************************************************************************/
 
-array_t parse_adam_expression(const std::string& expression);
+auto parse_adam_expression(const std::string& expression) -> array_t;
 
 /**************************************************************************************************/
 

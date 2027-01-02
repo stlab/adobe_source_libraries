@@ -4,10 +4,12 @@
     (See accompanying file LICENSE_1_0.txt or copy at http://www.boost.org/LICENSE_1_0.txt)
 */
 
+#include <boost/range/iterator.hpp>
 #include <doctest/doctest.h>
 
 #include <algorithm>
 #include <iostream>
+#include <string>
 #include <vector>
 
 #include <adobe/algorithm/find.hpp>
@@ -15,7 +17,7 @@
 
 template <typename R> // R is a depth adaptor range
 void output(const R& f) {
-    typedef typename boost::range_iterator<R>::type iterator;
+    using iterator = typename boost::range_iterator<R>::type;
 
     for (iterator first(boost::begin(f)), last(boost::end(f)); first != last; ++first) {
         for (typename iterator::difference_type i(first.depth()); i != 0; --i) {
@@ -30,10 +32,10 @@ void output(const R& f) {
 }
 
 TEST_CASE("forest insertion, traversal, copying, erasure, and splicing") {
-    typedef adobe::forest<std::string> forest;
-    typedef forest::iterator iterator;
+    using forest = adobe::forest<std::string>;
+    using iterator = forest::iterator;
 
-    std::cout << "<- default construction and insert ->" << std::endl;
+    std::cout << "<- default construction and insert ->" << '\n';
     forest f;
     iterator i(f.begin());
     i = adobe::trailing_of(f.insert(i, "grandmother"));
@@ -49,7 +51,7 @@ TEST_CASE("forest insertion, traversal, copying, erasure, and splicing") {
     }
     f.insert(i, "uncle");
 
-    const auto values = [](const auto& range) {
+    const auto values = [](const auto& range) -> auto {
         return std::vector<std::string>(range.begin(), range.end());
     };
     const std::vector<std::string> original{"grandmother", "mother", "me",     "sister",
@@ -58,7 +60,7 @@ TEST_CASE("forest insertion, traversal, copying, erasure, and splicing") {
     CHECK(f.size() == 8);
 
     output(adobe::depth_range(f));
-    std::cout << "<- copy construction and reverse ->" << std::endl;
+    std::cout << "<- copy construction and reverse ->" << '\n';
 
     forest f2(f);
     iterator f2_grandmother(adobe::find(adobe::preorder_range(f2), "grandmother").base());
@@ -71,15 +73,15 @@ TEST_CASE("forest insertion, traversal, copying, erasure, and splicing") {
 
     output(adobe::depth_range(f2));
 
-    std::cout << "<- reverse iterator ->" << std::endl;
+    std::cout << "<- reverse iterator ->" << '\n';
 
     output(adobe::depth_range(adobe::reverse_fullorder_range(f)));
 
     auto forward = values(f);
-    std::reverse(forward.begin(), forward.end());
+    std::ranges::reverse(forward);
     CHECK(values(adobe::reverse_fullorder_range(f)) == forward);
 
-    std::cout << "<- node deletion ->" << std::endl;
+    std::cout << "<- node deletion ->" << '\n';
 
     forest f3(f);
     iterator f3_aunt(adobe::find(adobe::preorder_range(f3), "aunt").base());
@@ -92,14 +94,14 @@ TEST_CASE("forest insertion, traversal, copying, erasure, and splicing") {
 
     output(adobe::depth_range(f3));
 
-    std::cout << "<- splicing 1 ->" << std::endl;
+    std::cout << "<- splicing 1 ->" << '\n';
 
     forest f4(f);
     forest f5(f);
     iterator f4_aunt(adobe::find(adobe::preorder_range(f4), "aunt").base());
 
-    std::cout << "Size of f4 pre-splice: " << static_cast<unsigned long>(f4.size()) << std::endl;
-    std::cout << "Size of f5 pre-splice: " << static_cast<unsigned long>(f5.size()) << std::endl;
+    std::cout << "Size of f4 pre-splice: " << static_cast<unsigned long>(f4.size()) << '\n';
+    std::cout << "Size of f5 pre-splice: " << static_cast<unsigned long>(f5.size()) << '\n';
 
     // Note that because f4_aunt is on the leading edge, the spliced forest's
     // top nodes will be siblings to f4_aunt.
@@ -116,17 +118,17 @@ TEST_CASE("forest insertion, traversal, copying, erasure, and splicing") {
 
     output(adobe::depth_range(f4));
 
-    std::cout << "Size of f4 post-splice: " << static_cast<unsigned long>(f4.size()) << std::endl;
-    std::cout << "Size of f5 post-splice: " << static_cast<unsigned long>(f5.size()) << std::endl;
+    std::cout << "Size of f4 post-splice: " << static_cast<unsigned long>(f4.size()) << '\n';
+    std::cout << "Size of f5 post-splice: " << static_cast<unsigned long>(f5.size()) << '\n';
 
-    std::cout << "<- splicing 2 ->" << std::endl;
+    std::cout << "<- splicing 2 ->" << '\n';
 
     forest f6(f);
     forest f7(f);
     iterator f6_aunt(adobe::find(adobe::preorder_range(f6), "aunt").base());
 
-    std::cout << "Size of f6 pre-splice: " << static_cast<unsigned long>(f6.size()) << std::endl;
-    std::cout << "Size of f7 pre-splice: " << static_cast<unsigned long>(f7.size()) << std::endl;
+    std::cout << "Size of f6 pre-splice: " << static_cast<unsigned long>(f6.size()) << '\n';
+    std::cout << "Size of f7 pre-splice: " << static_cast<unsigned long>(f7.size()) << '\n';
 
     f6_aunt = adobe::trailing_of(f6_aunt);
 
@@ -141,6 +143,6 @@ TEST_CASE("forest insertion, traversal, copying, erasure, and splicing") {
 
     output(adobe::depth_range(f6));
 
-    std::cout << "Size of f6 post-splice: " << static_cast<unsigned long>(f6.size()) << std::endl;
-    std::cout << "Size of f7 post-splice: " << static_cast<unsigned long>(f7.size()) << std::endl;
+    std::cout << "Size of f6 post-splice: " << static_cast<unsigned long>(f6.size()) << '\n';
+    std::cout << "Size of f7 post-splice: " << static_cast<unsigned long>(f7.size()) << '\n';
 }

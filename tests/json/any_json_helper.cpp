@@ -9,7 +9,13 @@
 // stdc++
 #include <any>
 #include <array>
+#include <cassert>
 #include <iostream>
+#include <iterator>
+#include <string>
+#include <typeinfo>
+#include <unordered_map>
+#include <utility>
 #include <vector>
 
 // boost
@@ -28,14 +34,14 @@ using namespace adobe;
 /**************************************************************************************************/
 
 struct any_json_helper_t {
-    typedef any value_type;
-    typedef string key_type;
-    typedef string string_type;
-    typedef unordered_map<key_type, value_type> object_type;
-    typedef vector<value_type> array_type;
-    typedef object_type::value_type pair_type;
+    using value_type = any;
+    using key_type = string;
+    using string_type = string;
+    using object_type = unordered_map<key_type, value_type>;
+    using array_type = vector<value_type>;
+    using pair_type = object_type::value_type;
 
-    static json_type type(const value_type& x) {
+    static auto type(const value_type& x) -> json_type {
         struct type_table_t {
             const std::type_info* type_info_;
             json_type type_;
@@ -47,13 +53,14 @@ struct any_json_helper_t {
             }
         };
 
-        static const auto table{[] {
-            array<type_table_t, 6> result{{{&typeid(object_type), json_type::object},
-                                           {&typeid(array_type), json_type::array},
-                                           {&typeid(string_type), json_type::string},
-                                           {&typeid(double), json_type::number},
-                                           {&typeid(bool), json_type::boolean},
-                                           {&typeid(void), json_type::null}}};
+        static const auto table{[]() -> array<type_table_t, 6> {
+            array<type_table_t, 6> result{
+                {{.type_info_ = &typeid(object_type), .type_ = json_type::object},
+                 {.type_info_ = &typeid(array_type), .type_ = json_type::array},
+                 {.type_info_ = &typeid(string_type), .type_ = json_type::string},
+                 {.type_info_ = &typeid(double), .type_ = json_type::number},
+                 {.type_info_ = &typeid(bool), .type_ = json_type::boolean},
+                 {.type_info_ = &typeid(void), .type_ = json_type::null}}};
 
             adobe::sort(result, adobe::less(), projection_t{});
 
@@ -68,7 +75,7 @@ struct any_json_helper_t {
     }
 
     template <typename T>
-    static const T& as(const value_type& x) {
+    static auto as(const value_type& x) -> const T& {
         return any_cast<const T&>(x);
     }
 
@@ -120,7 +127,7 @@ TEST_CASE("any_json_helper_smoke") {
     json_generator<any_json_helper_t, ostream_iterator<char>>(ostream_iterator<char>(cout))
         .generate(x);
 
-    cout << endl;
+    cout << '\n';
 }
 
 /******************************************************************************/

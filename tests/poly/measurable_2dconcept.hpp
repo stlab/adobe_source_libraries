@@ -17,14 +17,14 @@ namespace adobe_test {
 
 // define default implementation of size operation to call member function size
 template <typename T>
-double height(const T& t) {
+auto height(const T& t) -> double {
     return t.height();
 }
 
 template <class T>
 struct Measurable_2DConcept : MeasurableConcept<T> {
     // operations
-    static double height(const T& t) {
+    static auto height(const T& t) -> double {
         using ::adobe_test::height;
         return height(t);
     }

@@ -11,9 +11,13 @@
 #include <adobe/zuid.hpp>
 
 #include <array>
+#include <cctype>
+#include <cerrno>
 #include <cstdint>
 #include <cstdio>
+#include <cstdlib>
 #include <mutex>
+#include <stdexcept>
 #include <string>
 #include <vector>
 
@@ -104,18 +108,63 @@ void init_zuid_once() { call_once(init_zuid_flag, &init_zuid_once_); }
 void format_uuid(zuid_char_buffer_t& buffer, const adobe::uuid_t& uuid) {
     std::uint32_t temp_data1{uuid.data1_m};
 
-    std::snprintf(&buffer[0], std::size(buffer), "%08x-%04x-%04x-%02x%02x-%02x%02x%02x%02x%02x%02x",
-                  temp_data1, uuid.data2_m, uuid.data3_m, uuid.data4_m[0], uuid.data4_m[1],
-                  uuid.data4_m[2], uuid.data4_m[3], uuid.data4_m[4], uuid.data4_m[5],
-                  uuid.data4_m[6], uuid.data4_m[7]);
+    const int written = std::snprintf(
+        &buffer[0], std::size(buffer), "%08x-%04x-%04x-%02x%02x-%02x%02x%02x%02x%02x%02x",
+        temp_data1, uuid.data2_m, uuid.data3_m, uuid.data4_m[0], uuid.data4_m[1], uuid.data4_m[2],
+        uuid.data4_m[3], uuid.data4_m[4], uuid.data4_m[5], uuid.data4_m[6], uuid.data4_m[7]);
+    if (written != adobe::zuid_t::string_size_k) throw std::runtime_error("UUID formatting failed");
 }
 
 /**************************************************************************************************/
 
-const adobe::uuid_t& empty_uuid() {
-    static adobe::uuid_t uuid_s = {0, 0, 0, {0}};
+auto empty_uuid() noexcept -> const adobe::uuid_t& {
+    static adobe::uuid_t uuid_s = {.data1_m = 0, .data2_m = 0, .data3_m = 0, .data4_m = {0}};
 
     return uuid_s;
+}
+
+/**************************************************************************************************/
+
+/// Reads a bounded hexadecimal field, advancing cursor and writing value on success.
+///
+/// Requires width <= 8. Takes O(skipped whitespace + width) time.
+/// Returns false when no value is consumed or conversion overflows.
+auto read_hex_field(const char*& cursor, std::size_t width, unsigned long& value) -> bool {
+    while (std::isspace(static_cast<unsigned char>(*cursor)))
+        ++cursor;
+
+    std::array<char, 9> buffer{};
+    for (std::size_t i = 0; i < width && cursor[i] != '\0'; ++i)
+        buffer[i] = cursor[i];
+
+    char* end;
+    errno = 0;
+    unsigned long parsed = std::strtoul(buffer.data(), &end, 16);
+    if (end == buffer.data() || errno == ERANGE) return false;
+
+    cursor += end - buffer.data();
+    value = parsed;
+    return true;
+}
+
+/// Parses width-limited UUID fields, or returns null when a field or separator is missing.
+///
+/// Takes linear time in the consumed text.
+[[nodiscard]] auto parse_uuid(const char* cursor) -> adobe::uuid_t {
+    constexpr std::array<std::size_t, 11> widths{8, 4, 4, 2, 2, 2, 2, 2, 2, 2, 2};
+    std::array<unsigned long, 11> fields{};
+    for (std::size_t i = 0; i < fields.size(); ++i) {
+        if (!read_hex_field(cursor, widths[i], fields[i])) return empty_uuid();
+        if ((i < 3 || i == 4) && *cursor++ != '-') return empty_uuid();
+    }
+
+    adobe::uuid_t result;
+    result.data1_m = static_cast<std::uint32_t>(fields[0]);
+    result.data2_m = static_cast<std::uint16_t>(fields[1]);
+    result.data3_m = static_cast<std::uint16_t>(fields[2]);
+    for (std::size_t i = 0; i < 8; ++i)
+        result.data4_m[i] = static_cast<std::uint8_t>(fields[i + 3]);
+    return result;
 }
 
 /**************************************************************************************************/
@@ -149,36 +198,17 @@ zuid_t::zuid_t(const std::string& zuid) : uuid_m(empty_uuid()) {
     istream. It was rewritten to ensure it wouldn't fail.
     */
 
-    char buffer[zuid_t::string_size_k + 1] = {
+    std::array<char, zuid_t::string_size_k + 1> buffer = {
         0}; // Buffer large enough for a null terminated zuid_t
 
-    zuid.copy(buffer, zuid_t::string_size_k);
+    zuid.copy(buffer.data(), zuid_t::string_size_k);
 
     uuid_m = zuid_t(&buffer[0]).uuid_m;
 }
 
 /**************************************************************************************************/
 
-zuid_t::zuid_t(const char* zuid_t) : uuid_m(empty_uuid()) {
-    unsigned long temp_data1;
-    unsigned int temp_data[8];
-
-// Secure versions of sscanf is used on MSVC to avoid warnings.
-#ifdef _MSC_VER
-    ::sscanf_s(zuid_t, "%8lx-%4hx-%4hx-%2x%2x-%2x%2x%2x%2x%2x%2x", &temp_data1, &uuid_m.data2_m,
-               &uuid_m.data3_m, &temp_data[0], &temp_data[1], &temp_data[2], &temp_data[3],
-               &temp_data[4], &temp_data[5], &temp_data[6], &temp_data[7]);
-#else
-    std::sscanf(zuid_t, "%8lx-%4hx-%4hx-%2x%2x-%2x%2x%2x%2x%2x%2x", &temp_data1, &uuid_m.data2_m,
-                &uuid_m.data3_m, &temp_data[0], &temp_data[1], &temp_data[2], &temp_data[3],
-                &temp_data[4], &temp_data[5], &temp_data[6], &temp_data[7]);
-#endif
-
-    uuid_m.data1_m = static_cast<std::int32_t>(temp_data1);
-
-    for (int i = 0; i < 8; ++i)
-        uuid_m.data4_m[i] = static_cast<std::uint8_t>(temp_data[i]);
-}
+zuid_t::zuid_t(const char* zuid_t) : uuid_m(parse_uuid(zuid_t)) {}
 
 /**************************************************************************************************/
 
@@ -192,19 +222,19 @@ zuid_t::zuid_t(const zuid_t& name_space, const std::string& name) : uuid_m(empty
 /**************************************************************************************************/
 #if !defined(ADOBE_NO_DOCUMENTATION)
 
-zuid_t::zuid_t(zeroed) : uuid_m(empty_uuid()) {}
+zuid_t::zuid_t(zeroed) noexcept : uuid_m(empty_uuid()) {}
 
 /**************************************************************************************************/
 
-zuid_t& zuid_t::operator=(const zuid_t& zuid_t) {
-    uuid_m = zuid_t.uuid_m;
+auto zuid_t::operator=(const zuid_t& other) -> zuid_t& {
+    if (this != &other) uuid_m = other.uuid_m;
 
     return *this;
 }
 
 /**************************************************************************************************/
 
-zuid_t& zuid_t::operator=(const uuid_t& uuid) {
+auto zuid_t::operator=(const uuid_t& uuid) -> zuid_t& {
     uuid_m = uuid;
 
     return *this;
@@ -213,19 +243,19 @@ zuid_t& zuid_t::operator=(const uuid_t& uuid) {
 #endif
 /**************************************************************************************************/
 
-std::string zuid_t::str() const {
+auto zuid_t::str() const -> std::string {
     zuid_char_buffer_t buffer = {{0}};
 
     format_uuid(buffer, uuid_m);
 
     buffer[buffer.size() - 1] = 0;
 
-    return std::string(&buffer[0]);
+    return {&buffer[0]};
 }
 
 /**************************************************************************************************/
 
-char* zuid_t::c_str() const {
+auto zuid_t::c_str() const -> char* {
     init_zuid_once();
 
     zuid_char_buffer_t& buffer(ADOBE_THREAD_LOCAL_STORAGE_ACCESS(zuid_char_buffer));
@@ -239,13 +269,13 @@ char* zuid_t::c_str() const {
 
 /**************************************************************************************************/
 
-bool operator==(const zuid_t& a, const zuid_t& b) {
+auto operator==(const zuid_t& a, const zuid_t& b) -> bool {
     return uuid_compare(&a.uuid_m, &b.uuid_m) == 0;
 }
 
 /**************************************************************************************************/
 
-bool operator<(const zuid_t& a, const zuid_t& b) {
+auto operator<(const zuid_t& a, const zuid_t& b) -> bool {
     return uuid_compare(&a.uuid_m, &b.uuid_m) == -1;
 }
 
